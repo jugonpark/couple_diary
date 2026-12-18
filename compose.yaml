@@ -4,6 +4,8 @@ services:
     restart: unless-stopped
     environment:
       PUBLIC_ORIGIN: https://${DOMAIN:?Set DOMAIN}
+      DIARY_BETA_INVITES: ${DIARY_BETA_INVITES:-}
+      DIARY_PHOTO_BUDGET_BYTES: ${DIARY_PHOTO_BUDGET_BYTES:-104857600}
     volumes:
       - diary:/data
   proxy:

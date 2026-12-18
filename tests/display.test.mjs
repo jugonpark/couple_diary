@@ -1,3 +1,4 @@
+import { image as testWebp } from './betaFixtures.mjs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { collection, displayFor, setDisplay, recollections } from '../src/display.ts'
@@ -39,7 +40,7 @@ test('공동 액자는 같은 방의 공개 사진만 허용하며 동시 변경
       time: '',
       text: '한강에서 함께',
       kind: '사진',
-      image: 'data:image/webp;base64,UklGRg==',
+      image: testWebp,
     }
     const photo = run(a, 'write', { entry }).entries[0]
     const foreign = run(c, 'write', { entry }).entries[0]

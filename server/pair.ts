@@ -1,4 +1,4 @@
-import { saveOnce } from './saveOnce.ts'
+import { saveOnce, withPhotoTransaction } from './saveOnce.ts'
 import { initializePairSchema } from './pairSchema.ts'
 import { Postgres, databaseConfig } from './postgres.ts'
 import type { ClientConfig } from 'pg'
@@ -122,7 +122,10 @@ export function createPairService(file: string, options?: { uploadsDir?: string;
     db.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000; PRAGMA foreign_keys = ON;')
     initializePairSchema(db)
   }
-  const photos = createPhotoStorage(file, options?.uploadsDir)
+  const legacy = db.prepare(
+    "SELECT SUM((length(image)-23)/4*3 - CASE WHEN image LIKE '%==' THEN 2 WHEN image LIKE '%=' THEN 1 ELSE 0 END) AS bytes FROM entries WHERE image LIKE 'data:image/webp;base64,%'",
+  ).get()
+  const photos = createPhotoStorage(file, options?.uploadsDir, Number(legacy?.bytes ?? 0))
   const readProfiles = db.prepare('SELECT member,species,nickname,personality FROM profiles WHERE room=?')
   const getBasket = db.prepare('SELECT flowers,bouquets,received FROM baskets WHERE room=? AND member=?')
   const readGarden = db.prepare('SELECT bed,id,flowerId,planter,bloomAt FROM garden_beds WHERE room=?')
@@ -696,18 +699,18 @@ export function createPairService(file: string, options?: { uploadsDir?: string;
           !nearbySite(row.stage, input.houseChange.type === 'cast' ? fishing : input.houseChange.site, live.positions[role]))
       )
         throw Error('산책 중에 표시된 장소로 다가가 주세요.')
-      db.exec('BEGIN IMMEDIATE')
-      try {
+      const change = input.houseChange
+      withPhotoTransaction(db,photos,storePhoto=>{
         const before = houseFor(row.id)
         const { home, entry, stars } = changeHome(
           before,
-          input.houseChange,
+          change,
           role,
           now,
           furnitureFor(row.id),
           true,
           recent(live.atHome[1 - role]),
-          input.houseChange.type==='display'?{
+          change.type==='display'?{
             photoAllowed:id=>!!db.prepare("SELECT 1 FROM entries WHERE id=? AND room=? AND visibility='shared' AND kind='사진' AND image IS NOT NULL").get(id,row.id),
             bottle:spaces.state(row,role).bottle.every(v=>v!==null)
           }:undefined,
@@ -715,22 +718,19 @@ export function createPairService(file: string, options?: { uploadsDir?: string;
         putHome.run(row.id, JSON.stringify(home))
         if (stars) {
           const reward = db.prepare('UPDATE wardrobes SET earned=earned+? WHERE room=? AND member=?')
-          if (input.houseChange.type==='angle' && input.houseChange.mode==='pull'){
+          if (change.type==='angle' && change.mode==='pull'){
             for(const i of [0,1])reward.run(stars,row.id,i)
-          } else if (input.houseChange.type === 'serve') {
+          } else if (change.type === 'serve') {
             for (const i of [0, 1])
               if (before.cooking?.joined || before.cooking?.chef === i) reward.run(stars, row.id, i)
           } else reward.run(stars, row.id, role)
         }
         if (entry) {
+          if (entry.image) entry.image = storePhoto(entry.image)!
           storeMemory(row.id, entry)
           row.revision++
         }
-        db.exec('COMMIT')
-      } catch (error) {
-        db.exec('ROLLBACK')
-        throw error
-      }
+      })
     } else if (action === 'sendParcel' || action === 'openParcel') {
       db.exec('BEGIN IMMEDIATE')
       try {

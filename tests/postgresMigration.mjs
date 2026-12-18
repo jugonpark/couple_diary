@@ -1,3 +1,4 @@
+import { image as testWebp } from './betaFixtures.mjs'
 import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { randomBytes } from 'node:crypto'
@@ -34,7 +35,7 @@ try {
   service.execute({
     action: 'write',
     token,
-    entry: { ...entry, kind: '사진', image: 'data:image/webp;base64,UklGRlRlc3Q=' },
+    entry: { ...entry, kind: '사진', image: testWebp },
   })
   const original = service.execute({ action: 'sync', token: other })
   service.close()

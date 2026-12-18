@@ -22,7 +22,9 @@ test('수족관 먹이는 서울 날짜별 한 번, 보관해도 성장 유지',
   assert.equal(h.fish.meals, 2)
   assert.throws(() => act({ type: 'feed' }))
 })
-test('함께 거울 앞으로 이동한 뒤 유효한 사진만 공유', () => {
+test('함께 거울 앞으로 이동한 뒤 유효한 사진만 공유', (t) => {
+  process.env.DIARY_PHOTO_BUDGET_BYTES='42'
+  t.after(()=>{delete process.env.DIARY_PHOTO_BUDGET_BYTES})
   const service = createPairService(':memory:')
   try {
     const run = (token, action = 'sync', extra = {}) => service.execute({ token, action, ...extra })
@@ -43,6 +45,7 @@ test('함께 거울 앞으로 이동한 뒤 유효한 사진만 공유', () => {
     act(b, join)
     assert.throws(() => act(a, { ...photo, image: 'invalid' }))
     act(a, photo)
+    assert.throws(()=>act(a, photo),{status:413})
     assert.equal(run(b).entries[0].image, photo.image)
   } finally {
     service.close()

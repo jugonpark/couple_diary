@@ -1,3 +1,4 @@
+import { image as testWebp } from './betaFixtures.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
@@ -42,6 +43,7 @@ test('DB schema migration, WAL PRAGMAs, /uploads photo storage, authorization 40
 
   const origin = 'https://diary.example'
   process.env.PUBLIC_ORIGIN = origin
+  process.env.DIARY_BETA_INVITES=invites('bear01','raccoon02','stranger03')
   const service = createPairService(dbPath)
   const app = createServer((req, res) => service.handle(req, res, () => res.writeHead(404).end()))
   app.listen(0, '127.0.0.1')
@@ -50,6 +52,7 @@ test('DB schema migration, WAL PRAGMAs, /uploads photo storage, authorization 40
     app.close()
     service.close()
     delete process.env.PUBLIC_ORIGIN
+    delete process.env.DIARY_BETA_INVITES
     rmSync(dir, { recursive: true, force: true })
   })
 
@@ -81,7 +84,7 @@ test('DB schema migration, WAL PRAGMAs, /uploads photo storage, authorization 40
   await post('account', { action: 'register', name: 'bear01', password: 'short77' }, '', 400)
 
   async function register(name, pass = 'cozytrip9') {
-    const res = await post('account', { action: 'register', name, password: pass })
+    const res = await post('account', { action: 'register', name, password: pass,betaKey:betaKey(name) })
     assert.ok(res.user.createdAt > 0)
     assert.ok(res.user.lastLoginAt > 0)
     return { ...res.user, cookie: res.cookie.split(';')[0], password: pass }
@@ -136,7 +139,7 @@ test('DB schema migration, WAL PRAGMAs, /uploads photo storage, authorization 40
         day: '2026.12.15',
         time: '21:00',
         text: '나만 보는 비밀 일기',
-        image: 'data:image/webp;base64,UklGRg==',
+        image: testWebp,
       },
     },
     a.cookie,
@@ -199,3 +202,4 @@ test('DB schema migration, WAL PRAGMAs, /uploads photo storage, authorization 40
   assert.equal(bAfterLeave.space.homeData.wallpaper, 'sky')
   assert.equal(bAfterLeave.privateEntries.some((e) => e.id === bPriv.id), true)
 })
+import { betaKey, invites } from './betaFixtures.mjs'

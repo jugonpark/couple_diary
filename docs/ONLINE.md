@@ -44,5 +44,5 @@ docker compose up -d
 
 - `https://도메인/healthz` 응답이 `ok`인지 확인한다. 이전한 경우 원래 아이디로 로그인한다. 휴대폰 한 대는 Wi-Fi, 다른 한 대는 이동통신으로 접속해 양쪽 이동, 기록과 사진, 화면 잠금 후 복귀, 재로그인을 확인한다.
 - 운영 중 `docker compose exec diary node server/backup.mjs`로 서버 사본을 만들고 출력된 파일을 별도 비공개 저장소에 보관한다. 볼륨을 지우면 원본이 사라진다. 복원할 때는 빈 볼륨에서 먼저 확인한다.
-- 방별 실시간 상태는 프로세스 메모리에 있으므로 서버는 한 인스턴스만 실행한다. 새 사진은 데이터 폴더의 uploads에 저장하고 백업할 때 SQLite 사본에 포함한다. 원본 DB 파일만 복사하면 사진이 누락될 수 있다. 전용 URL로 요청할 때 방 소속을 확인한다. 계정 가입은 열려 있고 총 저장량 제한은 없다. 불특정 다수에게 공개하기 전 가입 정책과 저장 용량, 백업 및 삭제 정책을 정한다. 서버 운영자는 DB 내용을 읽을 수 있다.
+- 방별 실시간 상태와 사진 사용량은 단일 프로세스에서 관리한다. PostgreSQL 백업은 DB 덤프와 uploads를 세트로 보관한다. SQLite 호환 백업은 사진을 사본에 포함한다. 외부 신규 가입에는 계정별 베타 초대키가 필요하다. [가입 설정, 사진 총량, 복원 대조](P0-D.md)를 확인한다. 서버 운영자는 DB 내용을 읽을 수 있다.
 - 구현 참고 자료는 OWASP의 [비밀번호 저장](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html), [세션 관리](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html), [WebSocket 보안](https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html)이다. Docker와 외부 HTTPS, 실제 휴대폰 네트워크는 별도로 검증해야 한다.

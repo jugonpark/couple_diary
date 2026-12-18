@@ -152,7 +152,9 @@ export function accounts(db: GameDB) {
   async function handle(req: IncomingMessage, res: ServerResponse, input: Record<string, unknown>) {
     const u = current(req),
       action = input.action
-    if (action === 'me') return { user: info(u), requireLogin: !!process.env.PUBLIC_ORIGIN }
+    const invites = process.env.DIARY_BETA_INVITES
+    const inviteRequired = !!process.env.PUBLIC_ORIGIN || invites !== undefined
+    if (action === 'me') return { user: info(u), requireLogin: !!process.env.PUBLIC_ORIGIN, inviteRequired }
     if (action === 'logout') {
       db.prepare('DELETE FROM sessions WHERE hash=?').run(cookie(req))
       setCookie(res, '')
@@ -173,6 +175,12 @@ export function accounts(db: GameDB) {
     const ip = clientIp(req)
     limit('ip:' + ip, 40)
     limit('name:' + name, 12)
+    if (action === 'register' && inviteRequired) {
+      const key = typeof input.betaKey === 'string' ? input.betaKey.trim() : ''
+      const allowed = (invites ?? '').split(',').map(value => value.trim())
+      if (key.length < 16 || key.length > 128 || !allowed.includes(digest(name + ':' + key)))
+        throw new HttpError('베타 가입용 아이디와 초대키를 확인해 주세요.', 403)
+    }
     const old = lookup.get(name) as Account | undefined
     const invalid = '아이디와 로그인 정보를 다시 확인해 주세요.'
     if (

@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto'
 import { WebSocketServer, type WebSocket } from 'ws'
 import { accounts, clientIp, digest, HttpError, type Account } from './accounts.ts'
 import type { PhotoStorage } from './photoStorage.ts'
+import { withPhotoTransaction } from './saveOnce.ts'
 import { validEntry, type RequestData } from '../src/pair.ts'
 
 type PairCall = (
@@ -150,7 +151,8 @@ export function online(db: GameDB, execute: PairCall, photos: PhotoStorage) {
       const entry = input.entry as Record<string, unknown> | undefined
       if (!entry || !validEntry(entry as never)) throw new HttpError('기록의 날짜와 내용을 확인해 주세요.', 400)
       const id = randomUUID()
-      const storedImage = photos.save(typeof entry.image === 'string' ? entry.image : null)
+      return withPhotoTransaction(db,photos,save=>{
+      const storedImage = save(typeof entry.image === 'string' ? entry.image : null)
       db.prepare(
         'INSERT INTO entries(id,room,day,kind,time,author,text,image,mood,owner_id,visibility) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
       ).run(
@@ -171,6 +173,7 @@ export function online(db: GameDB, execute: PairCall, photos: PhotoStorage) {
         image: storedImage ? '/api/photo/' + id : null,
         visibility: 'private',
       }
+      })
     }
 
     if (action === 'listEntries') {

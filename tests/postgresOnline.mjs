@@ -34,7 +34,7 @@ export async function postgresOnline(dir) {
   await client.end()
   writeFileSync(join(dir, 'postgres.json'), JSON.stringify({ ...app, database }), { mode: 0o600 })
   return {
-    async restore(file) {
+    async restore(file, browserScenario = true) {
       const database = await create()
       const bin =
         process.env.PG_BIN || (process.platform === 'win32' ? 'C:/Program Files/PostgreSQL/18/bin' : '')
@@ -50,14 +50,19 @@ export async function postgresOnline(dir) {
       })
       const c = new pg.Client({ ...app, database })
       await c.connect()
-      assert.equal((await c.query('SELECT count(*) FROM sessions')).rows[0].count, '0')
-      assert.equal((await c.query("SELECT count(*) FROM entries WHERE kind='사진'")).rows[0].count, '1')
-      assert.equal(
-        (await c.query("SELECT count(*) FROM entries WHERE text='첫 번째 여행' AND visibility='shared'"))
-          .rows[0].count,
-        '1',
-      )
-      await c.end()
+      try {
+        assert.equal((await c.query('SELECT count(*) FROM sessions')).rows[0].count, '0')
+        if (browserScenario) {
+          assert.equal((await c.query("SELECT count(*) FROM entries WHERE kind='사진'")).rows[0].count, '1')
+          assert.equal(
+            (await c.query("SELECT count(*) FROM entries WHERE text='첫 번째 여행' AND visibility='shared'"))
+              .rows[0].count,
+            '1',
+          )
+        }
+      } finally {
+        await c.end()
+      }
       writeFileSync(join(dirname(file), 'postgres.json'), JSON.stringify({ ...app, database }), {
         mode: 0o600,
       })

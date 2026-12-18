@@ -1,3 +1,4 @@
+import { image as testWebp } from './betaFixtures.mjs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
@@ -18,7 +19,7 @@ test('pre-profile SQLite rooms retain member tokens, entries and saved photos', 
     const original = service.execute({
       action: 'write',
       token: a,
-      entry: { ...entry, kind: '사진', image: 'data:image/webp;base64,UklGRlRlc3Q=' },
+      entry: { ...entry, kind: '사진', image: testWebp },
     }).entries
     service.close()
     const legacy = new DatabaseSync(file)

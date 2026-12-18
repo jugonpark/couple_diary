@@ -1,3 +1,4 @@
+import { image as testWebp } from './betaFixtures.mjs'
 import { skyEvents, moonPath } from '../src/skyEvents.ts'
 import { skies, skySeason, focused, scopeSpot } from '../src/starAtlas.ts'
 import { test } from 'node:test'
@@ -99,7 +100,7 @@ test('daily prize, weekly reset, outfit and secret island follow server progress
       eventId,
       entry: {
         kind: '사진',
-        image: 'data:image/webp;base64,UklGRjEyMzQ=',
+        image: testWebp,
         text: '같이 본 행성',
         time: '',
         day: '2000.01.01',

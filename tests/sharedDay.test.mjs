@@ -1,3 +1,4 @@
+import { image as testWebp } from './betaFixtures.mjs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { tmpdir } from 'node:os'
@@ -69,7 +70,7 @@ test('three independent missions credit once each, and solo photos do not count'
           day: day.replaceAll('-', '.'),
           time: '',
           text: '산책',
-          image: 'data:image/webp;base64,UklGRlRlc3Q=',
+          image: testWebp,
         },
       })
     assert.equal(photo().daily.photo, false)

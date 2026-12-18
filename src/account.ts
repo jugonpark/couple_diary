@@ -1,6 +1,7 @@
 export type Viewer = { id: string; name: string; linked: boolean; room: string | null }
 export let viewer: Viewer | null = null
 export let loginRequired = false
+export let inviteRequired = false
 let scope = ''
 export function deviceKey(name: string) {
   return scope + name
@@ -15,7 +16,7 @@ export async function authCall(action: string, fields: Record<string, string> = 
   })
   const data = await response.json()
   if (!response.ok) throw Error(data.error || '계정에 연결할 수 없어요.')
-  return data as { user: Viewer | null; recovery?: string; requireLogin?: boolean }
+  return data as { user: Viewer | null; recovery?: string; requireLogin?: boolean; inviteRequired?: boolean }
 }
 // Existing keys stay in place. A new account can claim this device's guest journal, never another user's.
 const owners = 'our-trip-profiles'
@@ -33,8 +34,10 @@ export async function bootstrap() {
     const data = await authCall('me')
     viewer = data.user
     loginRequired = !!data.requireLogin
+    inviteRequired = !!data.inviteRequired
   } catch {
     loginRequired = typeof location !== 'undefined' && location.protocol === 'https:'
+    inviteRequired = loginRequired
   }
   try {
     const map = profiles()

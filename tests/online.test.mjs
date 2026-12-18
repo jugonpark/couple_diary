@@ -1,3 +1,4 @@
+import { image as testWebp } from './betaFixtures.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
@@ -8,10 +9,14 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createPairService } from '../server/pair.ts'
 import { newHome } from '../src/home.ts'
+import { execFileSync } from 'node:child_process'
+import { dirname } from 'node:path'
+import { betaKey, invites } from './betaFixtures.mjs'
 
 test('public origin, account ownership, photo isolation, recovery and leaving', async (t) => {
   const origin = 'https://diary.example'
   process.env.PUBLIC_ORIGIN = origin
+  process.env.DIARY_BETA_INVITES = invites('abc1', 'abc2', 'abc3', 'abc4', 'abc5')
   const dir = mkdtempSync(join(tmpdir(), 'diary-access-'))
   const fixture = process.env.DIARY_TEST_OWNER
     ? await (await import('./postgresOnline.mjs')).postgresOnline(dir)
@@ -28,6 +33,7 @@ test('public origin, account ownership, photo isolation, recovery and leaving', 
     await fixture?.close()
     rmSync(dir, { recursive: true, force: true })
     delete process.env.PUBLIC_ORIGIN
+    delete process.env.DIARY_BETA_INVITES
   })
   const base = 'http://127.0.0.1:' + app.address().port
   const password = 'test-password-only'
@@ -42,7 +48,12 @@ test('public origin, account ownership, photo isolation, recovery and leaving', 
     return { ...data, cookie: response.headers.get('set-cookie') }
   }
   async function register(name) {
-    const { user, cookie, recovery } = await post('account', { action: 'register', name, password })
+    const { user, cookie, recovery } = await post('account', {
+      action: 'register',
+      name,
+      password,
+      betaKey: betaKey(name),
+    })
     assert.match(cookie, /HttpOnly; SameSite=Strict; Max-Age=2592000; Secure/)
     return { ...user, cookie: 'other=x; ' + cookie.split(';')[0], recovery }
   }
@@ -70,7 +81,7 @@ test('public origin, account ownership, photo isolation, recovery and leaving', 
     time: '',
     id: 'abc',
     day: '2026.12.15',
-    image: 'data:image/webp;base64,UklGRg==',
+    image: testWebp,
   }
   await pair(a, 'copyEntry', { entry })
   await pair(a, 'copyEntry', { entry }, 400)
@@ -85,7 +96,10 @@ test('public origin, account ownership, photo isolation, recovery and leaving', 
   await post('space', { action: 'getEntry', id: entries[0].id }, '', 401)
   const personal = await post('space', { action: 'writePrivateEntry', entry }, b.cookie)
   await pair(b, 'space', { space: { kind: 'publish', view: newHome() } })
-  await pair(a, 'space', { requestId: crypto.randomUUID(), space: { kind: 'mail', gift: 0, text: 'old-mail' } })
+  await pair(a, 'space', {
+    requestId: crypto.randomUUID(),
+    space: { kind: 'mail', gift: 0, text: 'old-mail' },
+  })
   assert.equal((await pair(b, 'sync')).spaces.mail.length, 1)
   await post('space', { action: 'getEntry', id: personal.id }, a.cookie, 403)
   await pair(a, 'delete', { id: personal.id }, 400)
@@ -101,10 +115,36 @@ test('public origin, account ownership, photo isolation, recovery and leaving', 
   await once(ws, 'message')
   await pair(c, 'delete', { id: entries[0].id }, 400)
   const leave = { action: 'leave', userId: b.id, name: b.name, password, room: b.room }
+  let verify
+  if (fixture) {
+    const { checkRestore } = await import('../server/checkRestore.mjs')
+    const saved = await pair(b, 'write', {
+      entry: { kind: '일기', day: '2026.12.19', time: '', text: 'remove-after-backup' },
+    })
+    const id = saved.entries.find((e) => e.text === 'remove-after-backup').id
+    const dump = execFileSync(process.execPath, ['server/backup.mjs'], {
+      encoding: 'utf8',
+      windowsHide: true,
+      env: { ...process.env, DATA_DIR: dir, DIARY_PG_CONFIG: '' },
+    }).trim()
+    await fixture.restore(dump, false)
+    verify = () => checkRestore(dir, dirname(dump))
+    const report = await verify()
+    assert.equal(report.counts.space_mail, 1)
+    assert.ok(report.counts.entries >= 3)
+    assert.deepEqual(report.differences, [])
+    await pair(b, 'delete', { id })
+    assert.ok((await verify()).differences.includes('entries'))
+  }
   await post('account', { ...leave, password: 'wrong-password' }, b.cookie, 400)
   assert.equal(await photo(second), 200)
   const closed = once(ws, 'close')
   await post('account', leave, b.cookie)
+  if (verify) {
+    const { differences } = await verify()
+    for (const name of ['accounts', 'rooms', 'entries']) assert.ok(differences.includes(name))
+    console.log('restore comparison blocked stale membership and deleted journal')
+  }
   await pair(second, 'sync', {}, 401)
   await pair(second, 'delete', { id: owned.id }, 401)
   assert.equal(await photo(second), 404)

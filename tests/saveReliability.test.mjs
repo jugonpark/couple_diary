@@ -1,3 +1,4 @@
+import { image as testWebp } from './betaFixtures.mjs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
@@ -9,7 +10,7 @@ import { createPairService } from '../server/pair.ts'
 import { newHome } from '../src/home.ts'
 
 const entry = { day: '2026.12.18', kind: '일기', time: '', text: '오늘의 기록' }
-const image = 'data:image/webp;base64,UklGRlRlc3Q='
+const image = testWebp
 function setup(t) {
   const dir = mkdtempSync(join(tmpdir(), 'diary-save-'))
   const file = join(dir, 'pair.sqlite')

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Cloud, KeyRound, LogOut, Copy, Download, ShieldCheck, Smartphone, ChevronRight } from 'lucide-react'
-import { viewer, authCall, keepDevice, loginRequired } from './account'
+import { viewer, authCall, keepDevice, loginRequired, inviteRequired } from './account'
 import './online.css'
 
 export function LeaveRoom() {
@@ -72,6 +72,7 @@ export function AccountPanel({ legacy, status }: { legacy: string | null; status
   const [name, setName] = useState('')
   const [password, setPass] = useState('')
   const [code, setCode] = useState('')
+  const [betaKey, setBetaKey] = useState('')
   const [recovery, save] = useState('')
   const [error, warn] = useState('')
   const [busy, wait] = useState(false)
@@ -97,10 +98,11 @@ export function AccountPanel({ legacy, status }: { legacy: string | null; status
       const action = viewer ? 'logout' : mode!
       const result = await authCall(
         action,
-        viewer ? {} : { name, password, code, ...(legacy && action === 'register' ? { legacy } : {}) },
+        viewer ? {} : { name, password, code, ...(action === 'register' ? { betaKey, ...(legacy ? { legacy } : {}) } : {}) },
       )
       setPass('')
       setCode('')
+      setBetaKey('')
       if (action === 'register' && result.user) {
         try {
           keepDevice(result.user.id)
@@ -205,6 +207,7 @@ export function AccountPanel({ legacy, status }: { legacy: string | null; status
                 aria-pressed={mode === k}
                 onClick={() => {
                   show(k)
+                  setBetaKey('')
                   setPass('')
                   warn('')
                 }}
@@ -234,6 +237,13 @@ export function AccountPanel({ legacy, status }: { legacy: string | null; status
                   onChange={(e) => setName(e.target.value)}
                 />
               </label>
+              {mode === 'register' && inviteRequired && (
+                <label>
+                  베타 초대키
+                  <input type="password" autoComplete="off" required minLength={16} maxLength={128}
+                    placeholder="운영자가 발급한 가입용 키" value={betaKey} onChange={e=>setBetaKey(e.target.value)} />
+                </label>
+              )}
               {mode === 'recover' && (
                 <label>
                   복구 키

@@ -989,4 +989,6 @@ void bootstrap().then(() => {
     }
   }
   root.render(<App />)
+  if (new URLSearchParams(location.search).get('measure') === '1')
+    void import('./betaMeasure').then(module => module.installMeter())
 })

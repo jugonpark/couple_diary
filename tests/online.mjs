@@ -1,8 +1,9 @@
 import { chromium } from 'playwright-core'
+import { betaKey, invites } from './betaFixtures.mjs'
 import { loseReply } from './lostResponse.mjs'
 import { spawn, execFileSync } from 'node:child_process'
 import { DatabaseSync } from 'node:sqlite'
-import { mkdtemp, mkdir, rm } from 'node:fs/promises'
+import { mkdtemp, mkdir, rm, rename } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import assert from 'node:assert/strict'
@@ -16,7 +17,7 @@ await mkdir('.artifacts', { recursive: true })
 const url = 'http://127.0.0.1:4328/'
 async function start(dataDir = dir) {
   const app = spawn(process.execPath, ['--experimental-strip-types', 'server/start.ts'], {
-    env: { ...process.env, DATA_DIR: dataDir, PORT: '4328', HOST: '127.0.0.1', PUBLIC_ORIGIN: '' },
+    env: { ...process.env, DATA_DIR: dataDir, PORT: '4328', HOST: '127.0.0.1', PUBLIC_ORIGIN: '', DIARY_BETA_INVITES:invites('peach01','mint02','visitor03') },
     windowsHide: true,
     stdio: ['ignore', 'pipe', 'inherit'],
   })
@@ -61,7 +62,8 @@ async function account(p, name, mode = '회원가입', recovery = '') {
     await p.getByLabel('복구 키', { exact: true }).fill(recovery)
   } else await click(p, mode)
   await p.getByLabel('아이디', { exact: true }).fill(name)
-  await p.locator('input[type=password]').fill(mode === '복구' ? pass + '2' : pass)
+  if (mode === '회원가입') await p.getByLabel('베타 초대키').fill(betaKey(name))
+  await p.locator('input[type=password]').last().fill(mode === '복구' ? pass + '2' : pass)
   await click(
     p,
     mode === '회원가입' ? '계정 만들기' : mode === '복구' ? '비밀번호 재설정' : '로그인하고 이어가기',
@@ -150,6 +152,9 @@ try {
   await photo.evaluate((im) => im.decode())
   const photoURL = await photo.getAttribute('src')
   assert.ok(photoURL.startsWith('/api/photo/'))
+  const originalBytes = await photo.evaluate(async im => (await (await fetch(im.src)).blob()).size)
+  assert.ok(originalBytes > 0 && originalBytes <= 179982)
+  console.log('shared WebP bytes',originalBytes)
   assert.equal((await fetch(url.slice(0, -1) + photoURL)).status, 404)
   const guest = await fetch(url + 'api/pair', {
     method: 'POST',
@@ -235,7 +240,20 @@ try {
   const stopped = once(app, 'exit')
   app.kill()
   await stopped
+  await rename(join(dir,'uploads'), join(dir,'original-uploads-offline'))
   app = await start(dirname(file))
+  const outsider = await browser.newContext()
+  const post = async (path,data) => {
+    const response=await outsider.request.post(url+'api/'+path,{headers:{origin:url.slice(0,-1)},data})
+    return response
+  }
+  const registration=await post('account',{action:'register',name:'visitor03',password:pass,betaKey:betaKey('visitor03')})
+  assert.equal(registration.status(),200)
+  const visitor=(await registration.json()).user
+  assert.equal((await post('pair',{action:'create',userId:visitor.id,room:null,role:0})).status(),200)
+  assert.equal((await outsider.request.get(new URL(photoURL,url).href)).status(),404)
+  assert.equal((await post('space',{action:'getEntry',id:photoURL.split('/').pop()})).status(),403)
+  await outsider.close()
   const restored = await fresh()
   // WebSocket ready can precede the first room snapshot after sign-in.
   const gate = Promise.withResolvers()
@@ -259,6 +277,10 @@ try {
     .locator('.entries img')
     .first()
     .evaluate((im) => im.decode())
+  const restoredBytes = await restored.locator('.entries img').first().evaluate(async im =>
+    (await (await fetch(im.src)).blob()).size)
+  assert.equal(restoredBytes,originalBytes)
+  console.log('restored photo without original uploads, unrelated room denied')
   await restored.goto(url)
   await click(restored,'집 꾸미기')
   await click(restored,'둘만의 집으로')
