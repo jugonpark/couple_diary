@@ -1,8 +1,78 @@
 import { DatabaseSync, backup } from 'node:sqlite'
 import { mkdirSync, mkdtempSync, readFileSync, lstatSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { basename, resolve } from 'node:path'
+import { existsSync, renameSync, rmSync, copyFileSync } from 'node:fs'
+import pg from 'pg'
+import { execFileSync } from 'node:child_process'
 
 const root = resolve(process.env.DATA_DIR || '.diary')
+const configFile = process.env.DIARY_PG_CONFIG || resolve(root, 'postgres.json')
+if (process.env.DIARY_PG_CONFIG || existsSync(configFile) || existsSync(resolve(root, 'pg18'))) {
+  const { host, port, database, user, password } = JSON.parse(readFileSync(configFile, 'utf8'))
+  if (!host || !database || !user) throw Error('Missing PostgreSQL backup settings')
+  const backups = resolve(root, 'backups')
+  mkdirSync(backups, { recursive: true, mode: 0o700 })
+  const db = new pg.Client({ host, port, database, user, password, connectionTimeoutMillis: 5000 })
+  const dir = mkdtempSync(resolve(backups, '.pending-'))
+  const complete = resolve(backups, 'postgres-' + basename(dir).slice('.pending-'.length))
+  try {
+    await db.connect()
+    await db.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY')
+    const snapshot = (await db.query('SELECT pg_export_snapshot() AS snapshot')).rows[0].snapshot
+    const images = await db.query("SELECT DISTINCT image FROM public.entries WHERE image LIKE 'file:%'")
+    const uploads = resolve(root, 'uploads')
+    const target = resolve(dir, 'uploads')
+    mkdirSync(target)
+    if (images.rowCount && !lstatSync(uploads, { throwIfNoEntry: false })?.isDirectory())
+      throw Error('사진 폴더가 없거나 올바르지 않습니다.')
+    for (const { image } of images.rows) {
+      if (!/^file:[a-zA-Z0-9_-]+\.webp$/.test(image)) throw Error('잘못된 사진 경로')
+      const source = resolve(uploads, image.slice(5))
+      const dest = resolve(target, image.slice(5))
+      const info = lstatSync(source, { throwIfNoEntry: false })
+      if (!info?.isFile() || !info.size) throw Error('누락되거나 비어 있는 사진이 있습니다.')
+      copyFileSync(source, dest)
+      const bytes = readFileSync(dest)
+      if (bytes.length !== info.size || !bytes.equals(readFileSync(source)))
+        throw Error('사진 복사 검증 실패')
+    }
+    const file = resolve(dir, 'pair.dump')
+    const bin =
+      process.env.PG_BIN || (process.platform === 'win32' ? 'C:/Program Files/PostgreSQL/18/bin' : '')
+    execFileSync(
+      bin ? resolve(bin, 'pg_dump') : 'pg_dump',
+      [
+        '--no-password',
+        '--format=custom',
+        '--snapshot=' + snapshot,
+        '--exclude-table-data=public.sessions',
+        '--file',
+        file,
+      ],
+      {
+        windowsHide: true,
+        env: {
+          ...process.env,
+          PGHOST: host,
+          PGPORT: String(port || 5432),
+          PGDATABASE: database,
+          PGUSER: user,
+          PGPASSWORD: password,
+        },
+      },
+    )
+    if (!lstatSync(file).size) throw Error('빈 PostgreSQL 백업입니다.')
+    await db.query('COMMIT')
+    renameSync(dir, complete)
+    console.log(resolve(complete, 'pair.dump'))
+  } catch (error) {
+    rmSync(dir, { recursive: true, force: true })
+    throw error
+  } finally {
+    await db.end()
+  }
+  process.exit(0)
+}
 const source = new DatabaseSync(resolve(root, 'pair.sqlite'), { readOnly: true })
 const backups = resolve(root, 'backups')
 mkdirSync(backups, { recursive: true, mode: 0o700 })
@@ -22,7 +92,7 @@ try {
     const images = copy.prepare("SELECT DISTINCT image FROM entries WHERE image GLOB 'file:*'").all()
     const embed = copy.prepare('UPDATE entries SET image=? WHERE image=?')
     copy.exec('BEGIN')
-    for (const {image} of images) {
+    for (const { image } of images) {
       if (!/^file:[a-zA-Z0-9_-]+\.webp$/.test(image)) throw Error('잘못된 사진 경로')
       const photo = resolve(root, 'uploads', image.slice(5))
       if (!lstatSync(photo).isFile()) throw Error('사진 파일을 확인해 주세요.')

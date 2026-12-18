@@ -2,18 +2,31 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { once } from 'node:events'
+import { WebSocket } from 'ws'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { createPairService } from '../server/pair.ts'
+import { newHome } from '../src/home.ts'
 
 test('public origin, account ownership, photo isolation, recovery and leaving', async (t) => {
   const origin = 'https://diary.example'
   process.env.PUBLIC_ORIGIN = origin
-  const service = createPairService(':memory:')
+  const dir = mkdtempSync(join(tmpdir(), 'diary-access-'))
+  const fixture = process.env.DIARY_TEST_OWNER
+    ? await (await import('./postgresOnline.mjs')).postgresOnline(dir)
+    : null
+  const postgres = fixture && JSON.parse(readFileSync(join(dir, 'postgres.json'), 'utf8'))
+  const service = createPairService(':memory:', { postgres, uploadsDir: join(dir, 'uploads') })
   const app = createServer((req, res) => service.handle(req, res, () => res.writeHead(404).end()))
+  service.attach(app)
   app.listen(0, '127.0.0.1')
   await once(app, 'listening')
-  t.after(() => {
+  t.after(async () => {
     app.close()
     service.close()
+    await fixture?.close()
+    rmSync(dir, { recursive: true, force: true })
     delete process.env.PUBLIC_ORIGIN
   })
   const base = 'http://127.0.0.1:' + app.address().port
@@ -48,6 +61,8 @@ test('public origin, account ownership, photo isolation, recovery and leaving', 
   await pair(b, 'join', { code: invite })
   await pair(c, 'join', { code: invite }, 400)
   await pair(c, 'create', { role: 1 })
+  const d = await register('abc4')
+  await pair(d, 'join', { code: (await pair(c, 'sync')).invite })
   await pair(c, 'sync', { room: a.room, userId: a.id }, 401)
   const entry = {
     kind: '사진',
@@ -64,18 +79,59 @@ test('public origin, account ownership, photo isolation, recovery and leaving', 
   const photo = (u) => fetch(base + entries[0].image, { headers: { cookie: u.cookie } }).then((r) => r.status)
   assert.equal(await photo(b), 200)
   assert.equal(await photo(c), 404)
+  assert.equal(await photo(d), 404)
+  assert.equal(await photo({ cookie: '' }), 404)
+  await post('space', { action: 'getEntry', id: entries[0].id }, d.cookie, 403)
+  await post('space', { action: 'getEntry', id: entries[0].id }, '', 401)
+  const personal = await post('space', { action: 'writePrivateEntry', entry }, b.cookie)
+  await pair(b, 'space', { space: { kind: 'publish', view: newHome() } })
+  await pair(a, 'space', { requestId: crypto.randomUUID(), space: { kind: 'mail', gift: 0, text: 'old-mail' } })
+  assert.equal((await pair(b, 'sync')).spaces.mail.length, 1)
+  await post('space', { action: 'getEntry', id: personal.id }, a.cookie, 403)
+  await pair(a, 'delete', { id: personal.id }, 400)
+  assert.equal((await post('space', { action: 'getEntry', id: personal.id }, b.cookie)).entry.id, personal.id)
+  await pair(b, 'copyEntry', { entry: { ...entry, id: 'mine', text: 'old-room' } })
+  const owned = (await pair(a, 'sync')).entries.find((e) => e.text === 'old-room')
+  const other = await post('account', { action: 'login', name: b.name, password })
+  const second = { ...b, cookie: other.cookie.split(';')[0] }
+  const ws = new WebSocket(base.replace('http:', 'ws:') + '/api/live', {
+    origin,
+    headers: { cookie: second.cookie },
+  })
+  await once(ws, 'message')
   await pair(c, 'delete', { id: entries[0].id }, 400)
   const leave = { action: 'leave', userId: b.id, name: b.name, password, room: b.room }
   await post('account', { ...leave, password: 'wrong-password' }, b.cookie, 400)
+  assert.equal(await photo(second), 200)
+  const closed = once(ws, 'close')
   await post('account', leave, b.cookie)
+  await pair(second, 'sync', {}, 401)
+  await pair(second, 'delete', { id: owned.id }, 401)
+  assert.equal(await photo(second), 404)
+  assert.equal((await closed)[0], 4001)
   await pair(b, 'sync', {}, 401)
   const again = await post('account', { action: 'login', name: b.name, password })
   b.cookie = again.cookie.split(';')[0]
   b.room = again.user.room
   assert.equal(b.room, null)
+  const mine = async () => (await post('space', { action: 'listEntries' }, b.cookie)).entries.map((e) => e.id)
+  assert.deepEqual(await mine(), [personal.id])
+  await post('space', { action: 'getEntry', id: owned.id }, b.cookie, 403)
+  assert.equal((await post('space', { action: 'getEntry', id: owned.id }, a.cookie)).entry.text, 'old-room')
   await pair(b, 'create', { role: 1 })
+  const next = await register('abc5')
+  await pair(next, 'join', { code: (await pair(b, 'sync')).invite })
+  assert.equal(await photo(next), 404)
+  assert.deepEqual((await pair(next, 'sync')).spaces.mail, [])
+  assert.deepEqual((await pair(b, 'sync')).spaces.mail, [])
+  assert.deepEqual((await pair(next, 'sync')).entries, [])
+  await post('space', { action: 'getEntry', id: owned.id }, next.cookie, 403)
+  assert.deepEqual(await mine(), [personal.id])
   assert.equal(await photo(b), 404)
-  assert.equal((await pair(b, 'sync')).entries.length, 0)
+  assert.deepEqual(
+    (await pair(b, 'sync')).entries.map((e) => e.id),
+    [personal.id],
+  )
   assert.equal((await pair(a, 'sync')).departed, true)
   assert.equal(await photo(a), 200)
   const recover = { action: 'recover', name: a.name, code: a.recovery, password: password + 'new' }

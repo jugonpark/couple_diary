@@ -39,6 +39,7 @@ export function validProfile(p?: Profile): p is Profile {
 }
 export type Point = [number, number]
 export type Entry = {
+  version?: number
   visibility?: 'shared' | 'private'
   mood?: HeartMood | null
   reply?: string | null
@@ -104,6 +105,7 @@ export type Pair = {
   version: number
 }
 export type RequestData = {
+  requestId?: string
   starId?:string
   eventId?:string
   skyAim?:import('./starAtlas.ts').Aim

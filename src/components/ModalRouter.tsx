@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'rea
 import { Download, Heart, Gift, Camera, Trash2, X } from 'lucide-react'
 import { completed, destinations, goal, type Game } from '../game'
 import { useSnapshots } from '../Diary'
-import { animals, defaultProfiles, validProfile, species, type Species, type Profiles } from '../pair'
+import { animals, defaultProfiles, validProfile, species, type Profiles } from '../pair'
 import { artwork } from '../paper'
 import { names } from '../day'
 import { AlbumArt } from '../art'

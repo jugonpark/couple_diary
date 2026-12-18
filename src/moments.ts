@@ -173,7 +173,7 @@ export function sceneAt(
 export type MomentScene = ReturnType<typeof sceneAt>
 
 export function acting(scene: MomentScene, i: number) {
-  const { name, age, beat, speaker, left, contact, close, phase } = scene
+  const { name, beat, speaker, left, contact, close, phase } = scene
   const sign = i === left ? -1 : 1
   const a = beat - (i === left ? 0 : 0.32)
   let pose = '',

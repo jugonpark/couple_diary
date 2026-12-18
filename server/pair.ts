@@ -1,3 +1,7 @@
+import { saveOnce } from './saveOnce.ts'
+import { initializePairSchema } from './pairSchema.ts'
+import { Postgres, databaseConfig } from './postgres.ts'
+import type { ClientConfig } from 'pg'
 import { destination as walkTarget } from '../src/movement.ts'
 import { beaconWalkRadius } from '../src/travelCoast.ts'
 import type { Connect, Plugin } from 'vite'
@@ -112,125 +116,25 @@ import { changeHome, readHome } from '../src/home.ts'
 import { nearbySite, stamps, fishing } from '../src/trails.ts'
 import {choosePart,partIds} from '../src/spaces.ts'
 import {spaceStore} from './spaces.ts'
-export function createPairService(file: string, options?: { uploadsDir?: string }) {
-  const db = new DatabaseSync(file)
-  db.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000; PRAGMA foreign_keys = ON;')
-  const photos = createPhotoStorage(file, options?.uploadsDir)
-  db.exec(`
-  CREATE TABLE IF NOT EXISTS rooms(
-    id TEXT PRIMARY KEY, first TEXT UNIQUE, second TEXT UNIQUE, invite TEXT UNIQUE,
-    role INTEGER NOT NULL,stage INTEGER NOT NULL,revision INTEGER DEFAULT 0
-  );
-  CREATE TABLE IF NOT EXISTS last_positions(room TEXT PRIMARY KEY, stage INTEGER NOT NULL, path TEXT NOT NULL,garden TEXT NOT NULL);
-  CREATE TABLE IF NOT EXISTS entries(
-    id TEXT PRIMARY KEY,room TEXT,day TEXT,kind TEXT,time TEXT,author INTEGER,text TEXT,image TEXT
-  );
-  CREATE INDEX IF NOT EXISTS entries_room ON entries(room,day);
-  CREATE TABLE IF NOT EXISTS gardens(
-    room TEXT PRIMARY KEY, id TEXT NOT NULL, flowerId TEXT NOT NULL, planter INTEGER NOT NULL, bloomAt INTEGER
-  );
-  CREATE TABLE IF NOT EXISTS baskets(
-    room TEXT NOT NULL, member INTEGER NOT NULL, flowers INTEGER NOT NULL DEFAULT 0,
-    bouquets INTEGER NOT NULL DEFAULT 0, received INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(room,member)
-  );
-  CREATE TABLE IF NOT EXISTS bond_rewards(
-    room TEXT NOT NULL, day TEXT NOT NULL, moment TEXT NOT NULL, PRIMARY KEY(room,day,moment)
-  );
-  CREATE TABLE IF NOT EXISTS daily_answers(
-    room TEXT NOT NULL,day TEXT NOT NULL,role INTEGER NOT NULL,prompt TEXT NOT NULL,
-    answer TEXT NOT NULL,memory TEXT,PRIMARY KEY(room,day,role)
-  );
-  CREATE TABLE IF NOT EXISTS parcels(
-    id TEXT PRIMARY KEY, room TEXT NOT NULL, sender INTEGER NOT NULL, item TEXT NOT NULL,
-    price INTEGER NOT NULL, paper TEXT NOT NULL, ribbon TEXT NOT NULL, letter TEXT NOT NULL,
-    sent INTEGER NOT NULL, opened INTEGER, UNIQUE(room,sender,item)
-  );
-  CREATE TABLE IF NOT EXISTS wardrobes(
-    room TEXT NOT NULL, member INTEGER NOT NULL, earned INTEGER NOT NULL,
-    owned INTEGER NOT NULL, wearing INTEGER NOT NULL, PRIMARY KEY(room,member)
-  );
-  CREATE TABLE IF NOT EXISTS profiles(
-    room TEXT NOT NULL, member INTEGER NOT NULL, species TEXT NOT NULL,
-    nickname TEXT NOT NULL, personality TEXT NOT NULL, PRIMARY KEY(room,member)
-  );
-  CREATE TABLE IF NOT EXISTS camp_baskets(
-    room TEXT PRIMARY KEY, items TEXT NOT NULL, pickedBy INTEGER,
-    note TEXT NOT NULL DEFAULT '', updatedAt INTEGER NOT NULL DEFAULT 0,
-    status TEXT NOT NULL DEFAULT 'picking', version INTEGER NOT NULL DEFAULT 0
-  );
-  CREATE TABLE IF NOT EXISTS camp_dishes(
-    id TEXT PRIMARY KEY, room TEXT NOT NULL, stage INTEGER NOT NULL DEFAULT 2, recipeId TEXT NOT NULL,
-    dishName TEXT NOT NULL, ingredientsUsed TEXT NOT NULL,
-    pickedBy INTEGER NOT NULL, cookedBy INTEGER NOT NULL,
-    cookedAt INTEGER NOT NULL, note TEXT, tableSlotIndex INTEGER NOT NULL,
-    onTable INTEGER NOT NULL DEFAULT 1, reviews TEXT NOT NULL DEFAULT '[]'
-  );
-  CREATE INDEX IF NOT EXISTS camp_dishes_room ON camp_dishes(room,cookedAt DESC);
-  CREATE TABLE IF NOT EXISTS user_spaces(
-    owner_id TEXT PRIMARY KEY,
-    home_data TEXT NOT NULL DEFAULT '{}',
-    yard_data TEXT NOT NULL DEFAULT '{}',
-    visit_consent INTEGER NOT NULL DEFAULT 0,
-    updated_at INTEGER NOT NULL DEFAULT 0
-  );
-  CREATE TABLE IF NOT EXISTS shared_souvenirs(
-    pair_id TEXT NOT NULL,
-    spot_id TEXT NOT NULL,
-    pick_a TEXT,
-    pick_b TEXT,
-    result_id TEXT,
-    updated_at INTEGER NOT NULL DEFAULT 0,
-    PRIMARY KEY(pair_id, spot_id)
-  );`)
-  // Backwards-compatible column migrations for existing SQLite databases.
-  const journalCols = db.prepare('PRAGMA table_info(entries)').all()
-  if (!journalCols.some((c) => c.name === 'mood')) db.exec('ALTER TABLE entries ADD COLUMN mood TEXT')
-  if (!journalCols.some((c) => c.name === 'reply')) db.exec('ALTER TABLE entries ADD COLUMN reply TEXT')
-  if (!journalCols.some((c) => c.name === 'owner_id')) db.exec('ALTER TABLE entries ADD COLUMN owner_id TEXT')
-  if (!journalCols.some((c) => c.name === 'visibility'))
-    db.exec("ALTER TABLE entries ADD COLUMN visibility TEXT NOT NULL DEFAULT 'shared'")
-  db.exec('CREATE INDEX IF NOT EXISTS entries_owner ON entries(owner_id, visibility)')
-  const dishCols = new Set(
-    (db.prepare('PRAGMA table_info(camp_dishes)').all() as { name: string }[]).map((c) => c.name),
-  )
-  if (!dishCols.has('stage')) db.exec('ALTER TABLE camp_dishes ADD COLUMN stage INTEGER NOT NULL DEFAULT 2')
-  if (!dishCols.has('onTable'))
-    db.exec('ALTER TABLE camp_dishes ADD COLUMN onTable INTEGER NOT NULL DEFAULT 1')
-  if (!dishCols.has('reviews'))
-    db.exec("ALTER TABLE camp_dishes ADD COLUMN reviews TEXT NOT NULL DEFAULT '[]'")
-  if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='camp_stage_baskets'").get()) {
-    db.exec(`BEGIN IMMEDIATE;
-      CREATE TABLE camp_stage_baskets(
-        room TEXT NOT NULL, stage INTEGER NOT NULL, items TEXT NOT NULL, pickedBy INTEGER,
-        note TEXT NOT NULL DEFAULT '', updatedAt INTEGER NOT NULL DEFAULT 0,
-        status TEXT NOT NULL DEFAULT 'picking', version INTEGER NOT NULL DEFAULT 0,
-        PRIMARY KEY(room, stage)
-      );
-      INSERT OR IGNORE INTO camp_stage_baskets(room,stage,items,pickedBy,note,updatedAt,status,version)
-      SELECT room,2,items,pickedBy,note,updatedAt,status,version FROM camp_baskets;
-      COMMIT;`)
+export function createPairService(file: string, options?: { uploadsDir?: string; postgres?: ClientConfig }) {
+  const db = options?.postgres ? new Postgres(options.postgres) : new DatabaseSync(file)
+  if (db instanceof DatabaseSync) {
+    db.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000; PRAGMA foreign_keys = ON;')
+    initializePairSchema(db)
   }
+  const photos = createPhotoStorage(file, options?.uploadsDir)
   const readProfiles = db.prepare('SELECT member,species,nickname,personality FROM profiles WHERE room=?')
   const getBasket = db.prepare('SELECT flowers,bouquets,received FROM baskets WHERE room=? AND member=?')
-  // Copy the single pot once. Keep the old table intact, never re-import a harvested plant.
-  if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='garden_beds'").get()) {
-    db.exec(`BEGIN IMMEDIATE;
-      CREATE TABLE garden_beds(room TEXT NOT NULL,bed INTEGER NOT NULL,id TEXT NOT NULL,flowerId TEXT NOT NULL,planter INTEGER NOT NULL,bloomAt INTEGER,PRIMARY KEY(room,bed));
-      INSERT INTO garden_beds SELECT room,0,id,flowerId,planter,bloomAt FROM gardens;
-      COMMIT;`)
-  }
   const readGarden = db.prepare('SELECT bed,id,flowerId,planter,bloomAt FROM garden_beds WHERE room=?')
-  db.exec('CREATE TABLE IF NOT EXISTS garden_life(room TEXT PRIMARY KEY, data TEXT NOT NULL)')
   const getLife = db.prepare('SELECT data FROM garden_life WHERE room=?')
-  db.exec('CREATE TABLE IF NOT EXISTS homes(room TEXT PRIMARY KEY, data TEXT NOT NULL)')
   const getHome = db.prepare('SELECT data FROM homes WHERE room=?')
-  const putHome = db.prepare('INSERT OR REPLACE INTO homes(room,data) VALUES(?,?)')
+  const putHome = db.prepare('INSERT INTO homes(room,data) VALUES(?,?) ON CONFLICT(room) DO UPDATE SET data=excluded.data')
   const spaces=spaceStore(db)
   function houseFor(id: string) {
     const saved = getHome.get(id) as { data: string } | undefined
     return readHome(saved && JSON.parse(saved.data))
   }
-  const putLife = db.prepare('INSERT OR REPLACE INTO garden_life(room,data) VALUES(?,?)')
+  const putLife = db.prepare('INSERT INTO garden_life(room,data) VALUES(?,?) ON CONFLICT(room) DO UPDATE SET data=excluded.data')
   function lifeFor(room: string) {
     const row = getLife.get(room) as { data: string } | undefined
     return readLife(row ? JSON.parse(row.data) : null)
@@ -248,7 +152,7 @@ export function createPairService(file: string, options?: { uploadsDir?: string 
     'SELECT id,stage,recipeId,dishName,ingredientsUsed,pickedBy,cookedBy,cookedAt,note,tableSlotIndex,onTable,reviews FROM camp_dishes WHERE room=? ORDER BY cookedAt DESC, rowid DESC',
   )
   const writeCampStageBasket = db.prepare(
-    'INSERT OR REPLACE INTO camp_stage_baskets(room,stage,items,pickedBy,note,updatedAt,status,version) VALUES(?,?,?,?,?,?,?,?)',
+    'INSERT INTO camp_stage_baskets(room,stage,items,pickedBy,note,updatedAt,status,version) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(room,stage) DO UPDATE SET items=excluded.items,pickedBy=excluded.pickedBy,note=excluded.note,updatedAt=excluded.updatedAt,status=excluded.status,version=excluded.version',
   )
   const insertCampDish = db.prepare(
     'INSERT INTO camp_dishes(id,room,stage,recipeId,dishName,ingredientsUsed,pickedBy,cookedBy,cookedAt,note,tableSlotIndex,onTable,reviews) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',
@@ -331,7 +235,7 @@ export function createPairService(file: string, options?: { uploadsDir?: string 
     revise.run(room)
   }
   const collectFlower = db.prepare(
-    'INSERT INTO baskets(room,member,flowers) VALUES(?,?,?) ON CONFLICT(room,member) DO UPDATE SET flowers=flowers+excluded.flowers',
+    'INSERT INTO baskets(room,member,flowers) VALUES(?,?,?) ON CONFLICT(room,member) DO UPDATE SET flowers=baskets.flowers+excluded.flowers',
   )
   const wrapFlowers = db.prepare(
     'UPDATE baskets SET flowers=flowers-?, bouquets=bouquets+1 WHERE room=? AND member=? AND flowers>=?',
@@ -340,7 +244,7 @@ export function createPairService(file: string, options?: { uploadsDir?: string 
     'UPDATE baskets SET bouquets=bouquets-1 WHERE room=? AND member=? AND bouquets>0',
   )
   const receive = db.prepare(
-    'INSERT INTO baskets(room,member,received) VALUES(?,?,1) ON CONFLICT(room,member) DO UPDATE SET received=received+1',
+    'INSERT INTO baskets(room,member,received) VALUES(?,?,1) ON CONFLICT(room,member) DO UPDATE SET received=baskets.received+1',
   )
   function profilesFor(room: string) {
     const profiles = defaultProfiles()
@@ -359,18 +263,12 @@ export function createPairService(file: string, options?: { uploadsDir?: string 
     'SELECT id,sender,item,price,paper,ribbon,letter,sent,opened FROM parcels WHERE room=? ORDER BY sent DESC',
   )
   const credit = db.prepare(
-    'INSERT INTO wardrobes VALUES(?,?,?,?,?) ON CONFLICT(room,member) DO UPDATE SET earned=max(earned,excluded.earned)',
+    'INSERT INTO wardrobes VALUES(?,?,?,?,?) ON CONFLICT(room,member) DO UPDATE SET earned=CASE WHEN wardrobes.earned>excluded.earned THEN wardrobes.earned ELSE excluded.earned END',
   )
   const currentOwner = db.prepare('SELECT earned,owned,wearing FROM wardrobes WHERE room=? AND member=?')
-  db.exec(
-    'CREATE TABLE IF NOT EXISTS garden_goods(room TEXT NOT NULL,member INTEGER NOT NULL,item TEXT NOT NULL,PRIMARY KEY(room,member,item))',
-  )
   const getGoods = db.prepare('SELECT member,item FROM garden_goods WHERE room=?')
-  db.exec(
-    'CREATE TABLE IF NOT EXISTS furniture_goods(room TEXT NOT NULL,member INTEGER NOT NULL,item TEXT NOT NULL,PRIMARY KEY(room,member,item))',
-  )
   const getFurniture = db.prepare('SELECT member,item FROM furniture_goods WHERE room=?')
-  const addFurniture = db.prepare('INSERT OR IGNORE INTO furniture_goods VALUES(?,?,?)')
+  const addFurniture = db.prepare('INSERT INTO furniture_goods VALUES(?,?,?) ON CONFLICT DO NOTHING')
   function furnitureFor(room: string, role?: Role) {
     return furnitureOwned(
       getFurniture
@@ -379,7 +277,7 @@ export function createPairService(file: string, options?: { uploadsDir?: string 
         .map((r) => r.item),
     )
   }
-  const addGood = db.prepare('INSERT OR IGNORE INTO garden_goods(room,member,item) VALUES(?,?,?)')
+  const addGood = db.prepare('INSERT INTO garden_goods(room,member,item) VALUES(?,?,?) ON CONFLICT DO NOTHING')
   function goodsFor(room: string, role?: Role) {
     const rows = getGoods.all(room) as { member: Role; item: GoodId }[]
     return paidItems(rows.filter((r) => role === undefined || r.member === role).map((r) => r.item))
@@ -392,10 +290,7 @@ export function createPairService(file: string, options?: { uploadsDir?: string 
   )
   const active = new Map<string, Live>()
   let nextSweep = 0
-  const reward = db.prepare('INSERT OR IGNORE INTO bond_rewards VALUES(?,?,?)')
-  db.exec(`CREATE TABLE IF NOT EXISTS star_letters (
-    room TEXT PRIMARY KEY, round INTEGER NOT NULL, first TEXT, second TEXT, memory TEXT
-  )`)
+  const reward = db.prepare('INSERT INTO bond_rewards VALUES(?,?,?) ON CONFLICT DO NOTHING')
   const readLetters=db.prepare('SELECT round,first,second,memory FROM star_letters WHERE room=?')
   function letters(room:string){
     return (readLetters.get(room) as {round:number;first?:string;second?:string;memory?:string}|undefined)??{round:1}
@@ -404,26 +299,19 @@ export function createPairService(file: string, options?: { uploadsDir?: string 
     const row=letters(room)
     return {round:row.round,mine:row[role?'second':'first']??undefined,ready:!!row[role?'first':'second'],memory:row.memory??undefined}
   }
-  db.exec(`CREATE TABLE IF NOT EXISTS star_discoveries (
-    room TEXT NOT NULL, id TEXT NOT NULL, role INTEGER NOT NULL, day TEXT NOT NULL,
-    PRIMARY KEY(room,id,role)
-  )`)
-  db.exec(`CREATE TABLE IF NOT EXISTS sky_collection (
-    room TEXT NOT NULL,event TEXT NOT NULL,day TEXT NOT NULL,PRIMARY KEY(room,event));
-    CREATE TABLE IF NOT EXISTS sky_lamps (room TEXT PRIMARY KEY,target TEXT NOT NULL);`)
   const skyBook=db.prepare('SELECT event,day FROM sky_collection WHERE room=? ORDER BY rowid DESC')
   const lamp=db.prepare('SELECT target FROM sky_lamps WHERE room=?')
   const collect=db.prepare(`INSERT INTO sky_collection VALUES(?,?,?) ON CONFLICT(room,event)
-    DO UPDATE SET day=excluded.day WHERE excluded.day BETWEEN event AND ? AND day NOT BETWEEN event AND ?`)
+    DO UPDATE SET day=excluded.day WHERE excluded.day BETWEEN sky_collection.event AND ? AND sky_collection.day NOT BETWEEN sky_collection.event AND ?`)
   const observations=db.prepare('SELECT id,role,day FROM star_discoveries WHERE room=? ORDER BY rowid')
-  const discover=db.prepare('INSERT OR IGNORE INTO star_discoveries(room,id,role,day) VALUES(?,?,?,?)')
+  const discover=db.prepare('INSERT INTO star_discoveries(room,id,role,day) VALUES(?,?,?,?) ON CONFLICT DO NOTHING')
   const journeys = journeyRewards(db)
   const points = db.prepare('SELECT COUNT(*) AS total FROM bond_rewards WHERE room=?')
   const collected = db.prepare('SELECT moment FROM bond_rewards WHERE room=? AND day=?')
   const readAnswers = db.prepare('SELECT role,prompt,answer,memory FROM daily_answers WHERE room=? AND day=?')
   const submitAnswer = db.prepare('INSERT INTO daily_answers(room,day,role,prompt,answer) VALUES(?,?,?,?,?)')
   const loadPositions = db.prepare('SELECT * FROM last_positions WHERE room=?')
-  const savePositions = db.prepare('INSERT OR REPLACE INTO last_positions VALUES(?,?,?,?)')
+  const savePositions = db.prepare('INSERT INTO last_positions(room,stage,path,garden) VALUES(?,?,?,?) ON CONFLICT(room) DO UPDATE SET stage=excluded.stage,path=excluded.path,garden=excluded.garden')
   const readSouvenirs = db.prepare(
     'SELECT spot_id,pick_a,pick_b,result_id,updated_at FROM shared_souvenirs WHERE pair_id=? ORDER BY updated_at DESC',
   )
@@ -431,7 +319,7 @@ export function createPairService(file: string, options?: { uploadsDir?: string 
     'SELECT spot_id,pick_a,pick_b,result_id,updated_at FROM shared_souvenirs WHERE pair_id=? AND spot_id=?',
   )
   const putSouvenir = db.prepare(
-    'INSERT OR REPLACE INTO shared_souvenirs(pair_id,spot_id,pick_a,pick_b,result_id,updated_at) VALUES(?,?,?,?,?,?)',
+    'INSERT INTO shared_souvenirs(pair_id,spot_id,pick_a,pick_b,result_id,updated_at) VALUES(?,?,?,?,?,?) ON CONFLICT(pair_id,spot_id) DO UPDATE SET pick_a=excluded.pick_a,pick_b=excluded.pick_b,result_id=excluded.result_id,updated_at=excluded.updated_at',
   )
   function souvenirsFor(pairId: string) {
     return (
@@ -461,7 +349,8 @@ export function createPairService(file: string, options?: { uploadsDir?: string 
     member?: string,
     accountId?: string,
   ) {
-    const { action, token, code, entry, point } = input
+    const { action, token, code, point } = input
+    const entry = input.entry && { ...input.entry }
     if (action === 'create' || action === 'join') {
       if (input.profile !== undefined && !validProfile(input.profile))
         throw Error('캐릭터 선택을 확인해 주세요.')
@@ -620,7 +509,7 @@ export function createPairService(file: string, options?: { uploadsDir?: string 
         !(eventFor(target)&&skyBook.all(row.id).some(e=>e.event===target))&&
         !(Object.values(skies).flat().some(s=>s.id===target)&&observations.all(row.id).some(s=>s.id===target))))
         throw Error('우리 도감에 모은 별빛만 켤 수 있어요.')
-      db.prepare('INSERT OR REPLACE INTO sky_lamps VALUES(?,?)').run(row.id,target)
+      db.prepare('INSERT INTO sky_lamps(room,target) VALUES(?,?) ON CONFLICT(room) DO UPDATE SET target=excluded.target').run(row.id,target)
     }else if(action==='discoverStar'){
       const visitor=live.beacon[role]
       const aim=input.skyAim
@@ -787,7 +676,10 @@ export function createPairService(file: string, options?: { uploadsDir?: string 
       }
     } else if(action==='space'){
       if(!row.second||departed)throw Error('먼저 커플로 연결해 주세요.')
-      spaces.act(row,role,input.space)
+      if (input.space?.kind === 'mail') {
+        if (!spaces.state(row,role).guestRoom) throw Error('공개된 집에만 편지를 남길 수 있어요.')
+        saveOnce(db, photos, row.id, hash, input, () => spaces.act(row, role, input.space))
+      } else spaces.act(row,role,input.space)
     } else if (action === 'house') {
       if(live.encounter && live.encounter.place!=='garden' && input.houseChange?.type!=='message') throw Error('교감을 먼저 마쳐 주세요.')
       if (!input.houseChange) throw Error('할 일을 골라 주세요.')
@@ -1042,7 +934,7 @@ export function createPairService(file: string, options?: { uploadsDir?: string 
         )
         if (next) {
           db.prepare(
-            'INSERT OR REPLACE INTO garden_beds(room,bed,id,flowerId,planter,bloomAt) VALUES(?,?,?,?,?,?)',
+            'INSERT INTO garden_beds(room,bed,id,flowerId,planter,bloomAt) VALUES(?,?,?,?,?,?) ON CONFLICT(room,bed) DO UPDATE SET id=excluded.id,flowerId=excluded.flowerId,planter=excluded.planter,bloomAt=excluded.bloomAt',
           ).run(row.id, bed, next.id, next.flowerId, next.planter, next.bloomAt)
           if (action === 'water') {
             reward.run(row.id, today, 'daily:water')
@@ -1277,40 +1169,42 @@ export function createPairService(file: string, options?: { uploadsDir?: string 
       live.hug = 0
       end('여행지를 바꿔 교감을 마쳤어요.')
     } else if (action === 'copyEntry') {
-      if (!entry || !validEntry(entry) || typeof entry.id !== 'string' || !entry.id || entry.id.length > 160)
-        throw Error('공유할 기록을 확인해 주세요.')
-      const id =
-        'copy-' +
-        digest(
-          JSON.stringify([
+      saveOnce(db, photos, row.id, hash, input, (storePhoto) => {
+        if (!entry || !validEntry(entry) || typeof entry.id !== 'string' || !entry.id || entry.id.length > 160)
+          throw Error('공유할 기록을 확인해 주세요.')
+        const id =
+          'copy-' +
+          digest(
+            JSON.stringify([
+              row.id,
+              role,
+              entry.kind,
+              entry.id,
+              entry.day,
+              entry.image ? digest(entry.image) : null,
+            ]),
+          )
+        if (!db.prepare('SELECT 1 FROM entries WHERE room=? AND id=?').get(row.id, id)) {
+          const storedImage = storePhoto(entry.image ?? null)
+          db.prepare(
+            'INSERT INTO entries(id,room,day,kind,time,author,text,image,mood,owner_id,visibility) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
+          ).run(
+            id,
             row.id,
-            role,
-            entry.kind,
-            entry.id,
             entry.day,
-            entry.image ? digest(entry.image) : null,
-          ]),
-        )
-      if (!db.prepare('SELECT 1 FROM entries WHERE room=? AND id=?').get(row.id, id)) {
-        const storedImage = photos.save(entry.image ?? null)
-        db.prepare(
-          'INSERT INTO entries(id,room,day,kind,time,author,text,image,mood,owner_id,visibility) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
-        ).run(
-          id,
-          row.id,
-          entry.day,
-          entry.kind,
-          entry.time,
-          role,
-          entry.text,
-          storedImage,
-          entry.mood ?? null,
-          accountId ?? null,
-          'shared',
-        )
-        revise.run(row.id)
-        row.revision++
-      } else throw Error('이미 공유한 기록이에요. 우리 달력에서 확인해 주세요.')
+            entry.kind,
+            entry.time,
+            role,
+            entry.text,
+            storedImage,
+            entry.mood ?? null,
+            accountId ?? null,
+            'shared',
+          )
+          revise.run(row.id)
+          row.revision++
+        } else throw Error('이미 공유한 기록이에요. 우리 달력에서 확인해 주세요.')
+      })
     } else if ((action as string) === 'souvenirPick') {
       const spotId = typeof input.spotId === 'string' ? input.spotId.trim() : ''
       const pick = typeof input.pick === 'string' ? input.pick.trim() : ''
@@ -1329,6 +1223,8 @@ export function createPairService(file: string, options?: { uploadsDir?: string 
       putSouvenir.run(row.id, spotId, pickA, pickB, resultId, now)
       if (spotId==='beach' && !(role===0 ? existing?.pick_a : existing?.pick_b)) spaces.notify(row,role,'bottle')
     } else if (action === 'write' || action === 'delete' || action === 'reply') {
+      const owned = "id=? AND room=? AND ((visibility='shared' AND author=?) OR (visibility='private' AND owner_id=?))"
+      const owner = [input.id ?? null, row.id, role, accountId ?? null] as const
       if (input.id && (typeof input.id !== 'string' || isDailyRecord(input.id)))
         throw Error('둘이 함께 남긴 답변은 수정할 수 없어요.')
       if (action === 'reply') {
@@ -1342,68 +1238,75 @@ export function createPairService(file: string, options?: { uploadsDir?: string 
           .run(reply.trim() || null, input.id, row.id, 1 - role)
         if (!changed.changes) throw Error('상대가 쓴 공유 일기에만 답장할 수 있어요.')
       } else if (action === 'write') {
-        if(input.eventId!==undefined){
-          const event=eventFor(input.eventId)
-          if(!event||!row.second||departed||!live.beacon.every(v=>v?.point.event===event.day&&recent(v.time)))
-            throw Error('둘이 같은 천문 이벤트를 보고 있을 때 저장할 수 있어요.')
-          if(input.id||input.visibility==='private'||!entry||entry.kind!=='사진'||typeof entry.text!=='string'||entry.text.length>100)
-            throw Error('기념사진과 한 줄 기록을 확인해 주세요.')
-          entry.day=today.replaceAll('-','.')
-          entry.text='별빛 등대섬 · '+eventTitle(event,today)+'\n'+(entry.text.trim()||'둘이 함께 본 하늘')
-        }
-        let existingStoredImage: string | null = null
-        if (member && input.id && entry?.kind === '사진' && entry.image === '/api/photo/' + input.id) {
-          const photo = db
-            .prepare("SELECT image FROM entries WHERE id=? AND room=? AND author=? AND kind='사진'")
-            .get(input.id, row.id, role)
-          if (photo && typeof photo.image === 'string') {
-            existingStoredImage = photo.image
-            const buf = photos.read(photo.image)
-            if (buf) entry.image = 'data:image/webp;base64,' + buf.toString('base64')
+        saveOnce(db, photos, row.id, hash, input, (storePhoto) => {
+          if(input.eventId!==undefined){
+            const event=eventFor(input.eventId)
+            if(!event||!row.second||departed||!live.beacon.every(v=>v?.point.event===event.day&&recent(v.time)))
+              throw Error('둘이 같은 천문 이벤트를 보고 있을 때 저장할 수 있어요.')
+            if(input.id||input.visibility==='private'||!entry||entry.kind!=='사진'||typeof entry.text!=='string'||entry.text.length>100)
+              throw Error('기념사진과 한 줄 기록을 확인해 주세요.')
+            entry.day=today.replaceAll('-','.')
+            entry.text='별빛 등대섬 · '+eventTitle(event,today)+'\n'+(entry.text.trim()||'둘이 함께 본 하늘')
           }
-        }
-        if (!entry || !validEntry(entry)) throw Error('기록의 날짜와 내용을 확인해 주세요.')
-        if (input.id) {
-          const result = db
-            .prepare('UPDATE entries SET text=?,time=?,mood=? WHERE id=? AND room=? AND author=? AND kind=?')
-            .run(entry.text, entry.time, entry.mood ?? null, input.id, row.id, role, entry.kind)
-          if (!result.changes) throw Error('직접 쓴 기록만 수정할 수 있어요.')
-        } else {
-          const visibility = input.visibility === 'private' ? 'private' : 'shared'
-          const storedImage = existingStoredImage ?? photos.save(entry.image || null)
-          db.prepare(
-            'INSERT INTO entries(id,room,day,kind,time,author,text,image,mood,owner_id,visibility) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
-          ).run(
-            randomUUID(),
-            row.id,
-            entry.day,
-            entry.kind,
-            entry.time,
-            role,
-            entry.text,
-            storedImage,
-            entry.mood ?? null,
-            accountId ?? null,
-            visibility,
-          )
-          if (visibility === 'shared' && entry.kind==='일기') spaces.notify(row,role,'diary')
-          if (
-            visibility === 'shared' &&
-            entry.kind === '사진' &&
-            live.walking.every(recent) &&
-            entry.day === today.replaceAll('-', '.')
-          )
-            reward.run(row.id, today, 'daily:photo')
-        }
+          let existingStoredImage: string | null = null
+          if (member && input.id && entry?.kind === '사진' && entry.image === '/api/photo/' + input.id) {
+            const photo = db
+              .prepare("SELECT image FROM entries WHERE " + owned + " AND kind='사진'")
+              .get(...owner)
+            if (photo && typeof photo.image === 'string') {
+              existingStoredImage = photo.image
+              const buf = photos.read(photo.image)
+              if (buf) entry.image = 'data:image/webp;base64,' + buf.toString('base64')
+            }
+          }
+          if (!entry || !validEntry(entry)) throw Error('기록의 날짜와 내용을 확인해 주세요.')
+          if (input.id) {
+            const version = entry.version
+            if ((version !== undefined || input.requestId) && (!Number.isSafeInteger(version) || version! < 0))
+              throw Error('최신 글을 다시 열어 수정해 주세요.')
+            const result = db.prepare(
+              'UPDATE entries SET text=?,time=?,mood=?,version=version+1 WHERE ' + owned + ' AND kind=? AND version=COALESCE(?,version)',
+            ).run(entry.text,entry.time,entry.mood ?? null,...owner,entry.kind,version ?? null)
+            if (!result.changes) throw Error('이미 수정되었거나 수정할 수 없는 글이에요. 최신 글과 작성 중인 내용을 확인해 주세요.')
+          } else {
+            const visibility = input.visibility === 'private' ? 'private' : 'shared'
+            const storedImage = existingStoredImage ?? storePhoto(entry.image || null)
+            db.prepare(
+              'INSERT INTO entries(id,room,day,kind,time,author,text,image,mood,owner_id,visibility) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
+            ).run(
+              randomUUID(),
+              row.id,
+              entry.day,
+              entry.kind,
+              entry.time,
+              role,
+              entry.text,
+              storedImage,
+              entry.mood ?? null,
+              accountId ?? null,
+              visibility,
+            )
+            if (visibility === 'shared' && entry.kind==='일기') spaces.notify(row,role,'diary')
+            if (
+              visibility === 'shared' &&
+              entry.kind === '사진' &&
+              live.walking.every(recent) &&
+              entry.day === today.replaceAll('-', '.')
+            )
+              reward.run(row.id, today, 'daily:photo')
+          }
+          revise.run(row.id)
+          row.revision++
+        })
       } else {
         const existing = input.id
           ? (db
-              .prepare('SELECT image FROM entries WHERE id=? AND room=? AND author=?')
-              .get(input.id, row.id, role) as { image: string | null } | undefined)
+              .prepare('SELECT image FROM entries WHERE ' + owned)
+              .get(...owner) as { image: string | null } | undefined)
           : undefined
         if (
           !input.id ||
-          !db.prepare('DELETE FROM entries WHERE id=? AND room=? AND author=?').run(input.id, row.id, role)
+          !db.prepare('DELETE FROM entries WHERE ' + owned).run(...owner)
             .changes
         )
           throw Error('직접 쓴 기록만 지울 수 있어요.')
@@ -1417,8 +1320,10 @@ export function createPairService(file: string, options?: { uploadsDir?: string 
           }
         }
       }
-      db.prepare('UPDATE rooms SET revision=revision+1 WHERE id=?').run(row.id)
-      row.revision++
+      if (action !== 'write') {
+        revise.run(row.id)
+        row.revision++
+      }
     } else if (action !== 'sync') throw Error('지원하지 않는 요청이에요.')
     if (['move', 'gardenMove', 'trip','stopMoment','endEncounter'].includes(action))
       savePositions.run(
@@ -1532,8 +1437,8 @@ export function createPairService(file: string, options?: { uploadsDir?: string 
           : (db
               .prepare(
                 member
-                  ? "SELECT id,day,kind,time,author,text,CASE WHEN image IS NOT NULL THEN '/api/photo/'||id END AS image,mood,reply,visibility FROM entries WHERE (owner_id=? AND visibility='private') OR (room=? AND visibility='shared') ORDER BY rowid DESC"
-                  : "SELECT id,day,kind,time,author,text,image,mood,reply,visibility FROM entries WHERE room=? AND visibility='shared' ORDER BY rowid DESC",
+                  ? "SELECT id,day,kind,time,author,text,CASE WHEN image IS NOT NULL THEN '/api/photo/'||id END AS image,mood,reply,visibility,version FROM entries WHERE (owner_id=? AND visibility='private') OR (room=? AND visibility='shared') ORDER BY rowid DESC"
+                  : "SELECT id,day,kind,time,author,text,image,mood,reply,visibility,version FROM entries WHERE room=? AND visibility='shared' ORDER BY rowid DESC",
               )
               .all(...(member ? [accountId ?? '', row.id] : [row.id])) as Entry[]).map(entry=>{
                 if(!member && entry.image?.startsWith('file:')){
@@ -1550,7 +1455,9 @@ export function pairPlugin(): Plugin {
   function setup(server: { middlewares: Connect.Server; httpServer: unknown }) {
     const test = process.env.DIARY_TEST === '1'
     if (!test) mkdirSync('.diary', { recursive: true })
-    const service = createPairService(test ? ':memory:' : '.diary/pair.sqlite')
+    const service = createPairService(test ? ':memory:' : '.diary/pair.sqlite', {
+      postgres: test ? undefined : databaseConfig('.diary'),
+    })
     server.middlewares.use(service.handle)
     const http = server.httpServer as import('node:http').Server | null
     if (http) {

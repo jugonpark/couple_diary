@@ -1,5 +1,7 @@
 # 프로그램 전체 흐름도 및 작동 시스템 분석
 
+> **2026-12-18 로컬 DB 전환** 이 PC에서는 PostgreSQL 18을 사용한다. [전용 서버 시작과 백업·복원 방법](POSTGRES.md)을 먼저 확인한다. 아래 SQLite 설명은 기존 설치와 호환 시험에 해당한다.
+
 > 대상 프로젝트: **우리의 작은 여행 (`our-little-trip`)** — 커플 산책·다이어리 3D 웹 게임  
 > 기술 스택: React 19 · TypeScript · Vite 7 · Tailwind CSS 4 · Three.js 0.180 · Node.js HTTP/WebSocket(`ws`) · SQLite(`node:sqlite`)
 

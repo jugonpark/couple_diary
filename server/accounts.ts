@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto'
-import type { DatabaseSync } from 'node:sqlite'
+import type { GameDB } from './postgres.ts'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 
 export const digest = (s: string) => createHash('sha256').update(s).digest('hex')
@@ -78,30 +78,31 @@ function derive(password: string, salt: string) {
   )
 }
 
-export function accounts(db: DatabaseSync) {
-  db.exec(`CREATE TABLE IF NOT EXISTS accounts(
-    id TEXT PRIMARY KEY,
-    name TEXT UNIQUE NOT NULL,
-    password TEXT NOT NULL,
-    recovery TEXT NOT NULL,
-    member TEXT UNIQUE,
-    created_at INTEGER NOT NULL DEFAULT 0,
-    last_login_at INTEGER NOT NULL DEFAULT 0
-  );
-  CREATE TABLE IF NOT EXISTS sessions(hash TEXT PRIMARY KEY,account TEXT NOT NULL,expires INTEGER NOT NULL);
-  CREATE INDEX IF NOT EXISTS account_sessions ON sessions(account);`)
+export function accounts(db: GameDB) {
+  if (!('postgres' in db)) {
+    db.exec(`CREATE TABLE IF NOT EXISTS accounts(
+      id TEXT PRIMARY KEY,
+      name TEXT UNIQUE NOT NULL,
+      password TEXT NOT NULL,
+      recovery TEXT NOT NULL,
+      member TEXT UNIQUE,
+      created_at INTEGER NOT NULL DEFAULT 0,
+      last_login_at INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE TABLE IF NOT EXISTS sessions(hash TEXT PRIMARY KEY,account TEXT NOT NULL,expires INTEGER NOT NULL);
+    CREATE INDEX IF NOT EXISTS account_sessions ON sessions(account);`)
 
-  // Safe migration for existing SQLite databases created before created_at / last_login_at
-  const accountCols = new Set(
-    (db.prepare('PRAGMA table_info(accounts)').all() as { name: string }[]).map((c) => c.name),
-  )
-  if (!accountCols.has('created_at')) {
-    db.exec('ALTER TABLE accounts ADD COLUMN created_at INTEGER NOT NULL DEFAULT 0')
+    // Safe migration for existing SQLite databases created before created_at / last_login_at
+    const accountCols = new Set(
+      (db.prepare('PRAGMA table_info(accounts)').all() as { name: string }[]).map((c) => c.name),
+    )
+    if (!accountCols.has('created_at')) {
+      db.exec('ALTER TABLE accounts ADD COLUMN created_at INTEGER NOT NULL DEFAULT 0')
+    }
+    if (!accountCols.has('last_login_at')) {
+      db.exec('ALTER TABLE accounts ADD COLUMN last_login_at INTEGER NOT NULL DEFAULT 0')
+    }
   }
-  if (!accountCols.has('last_login_at')) {
-    db.exec('ALTER TABLE accounts ADD COLUMN last_login_at INTEGER NOT NULL DEFAULT 0')
-  }
-
   const lookup = db.prepare('SELECT * FROM accounts WHERE name=?')
   const find = db.prepare(
     'SELECT a.* FROM accounts a JOIN sessions s ON s.account=a.id WHERE s.hash=? AND s.expires>?',

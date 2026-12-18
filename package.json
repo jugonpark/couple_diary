@@ -5,6 +5,9 @@
   "scripts": {
     "dev": "vite",
     "backup": "node server/backup.mjs",
+    "test:postgres-start": "node --experimental-strip-types --test tests/postgresStartup.mjs",
+    "test:postgres": "node --experimental-strip-types --test tests/postgresReliability.mjs tests/online.test.mjs && node --experimental-strip-types tests/postgresMigration.mjs && node --experimental-strip-types tests/postgres.mjs && node tests/online.mjs",
+    "test:personal-backup": "npm run build && node tests/personalBackup.mjs",
     "test:online": "npm run build && node tests/online.mjs",
     "test:notebook": "npm run build && node tests/notebook.mjs",
     "test:life": "npm run build && node tests/life.mjs",
@@ -20,6 +23,7 @@
   "dependencies": {
     "@fontsource/jua": "^5.2.5",
     "lucide-react": "^0.544.0",
+    "pg": "^8.23.1",
     "pretendard": "^1.3.9",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
@@ -29,6 +33,7 @@
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.13",
     "@types/node": "^24.19.5",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/three": "0.180.0",

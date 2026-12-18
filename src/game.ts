@@ -111,6 +111,7 @@ function award(g: Game, kind: 'check' | 'focus' | 'test') {
   const snapshots: Shot[] = []
   let { stage, serial } = g
   function plan(reason: Shot['reason']) {
+    while (g.photos.some(photo => photo.id === serial + 1)) serial++
     snapshots.push({
       id: ++serial,
       reason,

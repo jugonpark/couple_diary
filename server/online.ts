@@ -1,5 +1,5 @@
 import type { Connect } from 'vite'
-import type { DatabaseSync } from 'node:sqlite'
+import type { GameDB } from './postgres.ts'
 import type { IncomingMessage, Server } from 'node:http'
 import { randomUUID } from 'node:crypto'
 import { WebSocketServer, type WebSocket } from 'ws'
@@ -21,7 +21,7 @@ type SpaceRow = {
   updated_at: number
 }
 
-export function online(db: DatabaseSync, execute: PairCall, photos: PhotoStorage) {
+export function online(db: GameDB, execute: PairCall, photos: PhotoStorage) {
   const auth = accounts(db)
   const site = process.env.PUBLIC_ORIGIN
   const originOk = (req: IncomingMessage) => {
@@ -36,7 +36,7 @@ export function online(db: DatabaseSync, execute: PairCall, photos: PhotoStorage
     'SELECT owner_id,home_data,yard_data,visit_consent,updated_at FROM user_spaces WHERE owner_id=?',
   )
   const upsertSpace = db.prepare(
-    'INSERT OR REPLACE INTO user_spaces(owner_id,home_data,yard_data,visit_consent,updated_at) VALUES(?,?,?,?,?)',
+    'INSERT INTO user_spaces(owner_id,home_data,yard_data,visit_consent,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(owner_id) DO UPDATE SET home_data=excluded.home_data,yard_data=excluded.yard_data,visit_consent=excluded.visit_consent,updated_at=excluded.updated_at',
   )
 
   function ensureSpace(ownerId: string): SpaceRow {
@@ -174,17 +174,9 @@ export function online(db: DatabaseSync, execute: PairCall, photos: PhotoStorage
     }
 
     if (action === 'listEntries') {
-      const rows = currentRoom
-        ? db
-            .prepare(
-              "SELECT id,room,day,kind,time,author,owner_id,visibility,text,CASE WHEN image IS NOT NULL THEN '/api/photo/'||id END AS image,mood,reply FROM entries WHERE owner_id=? OR (room=? AND visibility='shared') ORDER BY rowid DESC",
-            )
-            .all(user.id, currentRoom)
-        : db
-            .prepare(
-              "SELECT id,room,day,kind,time,author,owner_id,visibility,text,CASE WHEN image IS NOT NULL THEN '/api/photo/'||id END AS image,mood,reply FROM entries WHERE owner_id=? ORDER BY rowid DESC",
-            )
-            .all(user.id)
+      const rows = db.prepare(
+        "SELECT id,room,day,kind,time,author,owner_id,visibility,text,CASE WHEN image IS NOT NULL THEN '/api/photo/'||id END AS image,mood,reply FROM entries WHERE (owner_id=? AND visibility='private') OR (room=? AND visibility='shared') ORDER BY rowid DESC",
+      ).all(user.id, currentRoom ?? null)
       return { entries: rows }
     }
 
@@ -201,7 +193,7 @@ export function online(db: DatabaseSync, execute: PairCall, photos: PhotoStorage
       if (row.visibility === 'private' && row.owner_id !== user.id) {
         throw new HttpError('비공개 개인 일기는 작성자 본인만 볼 수 있어요.', 403)
       }
-      if (row.visibility === 'shared' && row.room !== currentRoom && row.owner_id !== user.id) {
+      if (row.visibility === 'shared' && (!currentRoom || row.room !== currentRoom)) {
         throw new HttpError('접근할 수 없는 기록이에요.', 403)
       }
       return { entry: row }
@@ -214,11 +206,13 @@ export function online(db: DatabaseSync, execute: PairCall, photos: PhotoStorage
   const ws = new WebSocketServer({ noServer: true, maxPayload: 1024, perMessageDeflate: false })
   const check = (socket: WebSocket) => {
     const peer = sockets.get(socket)
-    if (!peer || auth.current(peer.req)?.id !== peer.user) {
+    try {
+      if (peer && auth.current(peer.req)?.id === peer.user) return true
       socket.close(4001)
-      return false
+    } catch {
+      socket.close(1013)
     }
-    return true
+    return false
   }
   const timer = setInterval(() => {
     for (const [socket, peer] of sockets) {
@@ -236,8 +230,15 @@ export function online(db: DatabaseSync, execute: PairCall, photos: PhotoStorage
   function attach(server: Server) {
     server.on('upgrade', (req, stream, head) => {
       if (req.url !== '/api/live') return
-      const u = auth.current(req)
-      const room = u?.member && roomFor.get(u.member, u.member)
+      let u: Account | undefined
+      let room
+      try {
+        u = auth.current(req)
+        room = u?.member && roomFor.get(u.member, u.member)
+      } catch {
+        stream.destroy()
+        return
+      }
       if (!originOk(req) || !u || !room) {
         stream.destroy()
         return
@@ -266,55 +267,55 @@ export function online(db: DatabaseSync, execute: PairCall, photos: PhotoStorage
       }
   }
   const handle: Connect.NextHandleFunction = async (req, res, next) => {
-    if (req.url?.startsWith('/api/photo/')) {
-      const u = auth.current(req)
-      const room = u?.member ? (roomFor.get(u.member, u.member) as { id: string } | undefined) : undefined
-      const photoId = req.url.slice(11)
-      const entry =
-        req.method === 'GET'
-          ? (db
-              .prepare("SELECT image, room, owner_id, visibility FROM entries WHERE id=? AND kind='사진'")
-              .get(photoId) as
-              | { image: string | null; room: string | null; owner_id: string | null; visibility: string }
-              | undefined)
-          : undefined
-      res.setHeader('Cache-Control', 'private, no-store')
-      res.setHeader('Cross-Origin-Resource-Policy', 'same-origin')
-      if (!entry || !entry.image) {
-        res.statusCode = 404
-        res.end()
-        return
-      }
-      if (entry.visibility === 'private') {
-        if (!u || entry.owner_id !== u.id) {
-          res.statusCode = 403
+    try {
+      if (req.url?.startsWith('/api/photo/')) {
+        const u = auth.current(req)
+        const room = u?.member ? (roomFor.get(u.member, u.member) as { id: string } | undefined) : undefined
+        const photoId = req.url.slice(11)
+        const entry =
+          req.method === 'GET'
+            ? (db
+                .prepare("SELECT image, room, owner_id, visibility FROM entries WHERE id=? AND kind='사진'")
+                .get(photoId) as
+                | { image: string | null; room: string | null; owner_id: string | null; visibility: string }
+                | undefined)
+            : undefined
+        res.setHeader('Cache-Control', 'private, no-store')
+        res.setHeader('Cross-Origin-Resource-Policy', 'same-origin')
+        if (!entry || !entry.image) {
+          res.statusCode = 404
           res.end()
           return
         }
-      } else if (!room || entry.room !== room.id) {
-        res.statusCode = 404
-        res.end()
+        if (entry.visibility === 'private') {
+          if (!u || entry.owner_id !== u.id) {
+            res.statusCode = 403
+            res.end()
+            return
+          }
+        } else if (!room || entry.room !== room.id) {
+          res.statusCode = 404
+          res.end()
+          return
+        }
+        const data = photos.read(entry.image)
+        if (!data) {
+          res.statusCode = 404
+          res.end()
+          return
+        }
+        res.setHeader('Content-Type', 'image/webp')
+        res.end(data)
         return
       }
-      const data = photos.read(entry.image)
-      if (!data) {
-        res.statusCode = 404
-        res.end()
+      if (req.url !== '/api/pair' && req.url !== '/api/account' && req.url !== '/api/space') return next()
+      res.setHeader('Cache-Control', 'no-store')
+      res.setHeader('Content-Type', 'application/json; charset=utf-8')
+      if (req.method !== 'POST' || req.headers['content-type'] !== 'application/json' || !originOk(req)) {
+        res.statusCode = 403
+        res.end('{}')
         return
       }
-      res.setHeader('Content-Type', 'image/webp')
-      res.end(data)
-      return
-    }
-    if (req.url !== '/api/pair' && req.url !== '/api/account' && req.url !== '/api/space') return next()
-    res.setHeader('Cache-Control', 'no-store')
-    res.setHeader('Content-Type', 'application/json; charset=utf-8')
-    if (req.method !== 'POST' || req.headers['content-type'] !== 'application/json' || !originOk(req)) {
-      res.statusCode = 403
-      res.end('{}')
-      return
-    }
-    try {
       let raw = ''
       req.setEncoding('utf8')
       for await (const part of req) {
@@ -323,7 +324,11 @@ export function online(db: DatabaseSync, execute: PairCall, photos: PhotoStorage
       }
       const input = JSON.parse(raw)
       if (req.url === '/api/account') {
-        res.end(JSON.stringify(await auth.handle(req, res, input)))
+        const result = await auth.handle(req, res, input)
+        if (input.action === 'leave') {
+          for (const [socket, peer] of sockets) if (peer.user === input.userId) socket.close(4001)
+        }
+        res.end(JSON.stringify(result))
         return
       }
       const user = auth.current(req)
@@ -364,6 +369,8 @@ export function online(db: DatabaseSync, execute: PairCall, photos: PhotoStorage
       if (user && !user.member) throw Error('먼저 둘만의 방을 연결해 주세요.')
       if (!user && (typeof input.token !== 'string' || auth.claimed(digest(input.token))))
         throw Error('연결된 계정으로 로그인해 주세요.')
+      if (input.action === 'write' && input.id && !Number.isSafeInteger(input.entry?.version))
+        throw new HttpError('최신 글을 다시 열어 수정해 주세요.', 409)
       const result = execute(input, user?.member ?? undefined, user?.id)
       res.end(JSON.stringify(result))
       if (input.action !== 'sync') {
@@ -382,7 +389,9 @@ export function online(db: DatabaseSync, execute: PairCall, photos: PhotoStorage
         )
       }
     } catch (e) {
-      res.statusCode = e instanceof HttpError ? e.status : 400
+      if (res.writableEnded) return
+      res.statusCode = e instanceof HttpError ? e.status :
+        e instanceof Error && e.message.startsWith('PostgreSQL') ? 503 : 400
       res.end(
         JSON.stringify({
           error: e instanceof Error && /[가-힣]/.test(e.message) ? e.message : '기록을 처리하지 못했어요.',

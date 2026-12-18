@@ -1,5 +1,5 @@
 import { moods, type Trace } from '../src/spaces.ts'
-import type { DatabaseSync } from 'node:sqlite'
+import type { GameDB } from './postgres.ts'
 import {
   keepsakes,
   type Postcard,
@@ -12,22 +12,24 @@ import {
 import type { Role } from '../src/pair.ts'
 type Room = { id: string; first: string; second: string | null; role: Role }
 type Saved = { home_data: string; visit_consent: number }
-export function spaceStore(db: DatabaseSync) {
-  db.exec(
-    'CREATE TABLE IF NOT EXISTS space_greetings(room TEXT NOT NULL, recipient INTEGER NOT NULL, sent INTEGER NOT NULL, PRIMARY KEY(room,recipient))',
-  )
-  db.exec(
-    'CREATE TABLE IF NOT EXISTS space_mail(id INTEGER PRIMARY KEY, room TEXT NOT NULL, recipient INTEGER NOT NULL, sent INTEGER NOT NULL, text TEXT NOT NULL, gift INTEGER NOT NULL); CREATE INDEX IF NOT EXISTS mail_recipient ON space_mail(room,recipient,id)',
-  )
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS space_mood(room TEXT, role INTEGER, mood INTEGER, PRIMARY KEY(room,role));
-    CREATE TABLE IF NOT EXISTS space_news(id INTEGER PRIMARY KEY AUTOINCREMENT,room TEXT,recipient INTEGER,kind TEXT,sent INTEGER,seen INTEGER DEFAULT 0, UNIQUE(room,recipient,kind));
-  `)
+export function spaceStore(db: GameDB) {
+  if (!('postgres' in db)) {
+    db.exec(
+      'CREATE TABLE IF NOT EXISTS space_greetings(room TEXT NOT NULL, recipient INTEGER NOT NULL, sent INTEGER NOT NULL, PRIMARY KEY(room,recipient))',
+    )
+    db.exec(
+      'CREATE TABLE IF NOT EXISTS space_mail(id INTEGER PRIMARY KEY, room TEXT NOT NULL, recipient INTEGER NOT NULL, sent INTEGER NOT NULL, text TEXT NOT NULL, gift INTEGER NOT NULL); CREATE INDEX IF NOT EXISTS mail_recipient ON space_mail(room,recipient,id)',
+    )
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS space_mood(room TEXT, role INTEGER, mood INTEGER, PRIMARY KEY(room,role));
+      CREATE TABLE IF NOT EXISTS space_news(id INTEGER PRIMARY KEY AUTOINCREMENT,room TEXT,recipient INTEGER,kind TEXT,sent INTEGER,seen INTEGER DEFAULT 0, UNIQUE(room,recipient,kind));
+    `)
+  }
   const mood = db.prepare('SELECT mood FROM space_mood WHERE room=? AND role=?')
   const news = db.prepare(
     'SELECT id,kind,sent,seen FROM space_news WHERE room=? AND recipient=? ORDER BY id DESC',
   )
-  const push = db.prepare('INSERT OR REPLACE INTO space_news(room,recipient,kind,sent) VALUES(?,?,?,?)')
+  const push = db.prepare('INSERT INTO space_news(room,recipient,kind,sent) VALUES(?,?,?,?) ON CONFLICT(room,recipient,kind) DO UPDATE SET sent=excluded.sent,seen=0,id=excluded.id')
   function notify(row: Room, role: Role, kind: Trace['kind']) {
     if (row.second && !row.second.startsWith('left:') && !row.first.startsWith('left:'))
       push.run(row.id, 1 - role, kind, Date.now())
@@ -80,7 +82,7 @@ export function spaceStore(db: DatabaseSync) {
       case 'mood':
         if (!owner(row, 1 - role) || !Number.isInteger(a.value) || a.value < -1 || a.value >= moods.length)
           throw Error('함께 나눌 상태를 골라 주세요.')
-        db.prepare('INSERT OR REPLACE INTO space_mood(room,role,mood) VALUES(?,?,?)').run(
+        db.prepare('INSERT INTO space_mood(room,role,mood) VALUES(?,?,?) ON CONFLICT(room,role) DO UPDATE SET mood=excluded.mood').run(
           row.id,
           role,
           a.value,
@@ -130,7 +132,7 @@ export function spaceStore(db: DatabaseSync) {
       case 'greet':
         if (!state(row, role).guestRoom) throw Error('공개된 집만 방문할 수 있어요.')
         if (a.kind === 'greet')
-          db.prepare('INSERT OR REPLACE INTO space_greetings(room,recipient,sent) VALUES(?,?,?)').run(
+          db.prepare('INSERT INTO space_greetings(room,recipient,sent) VALUES(?,?,?) ON CONFLICT(room,recipient) DO UPDATE SET sent=excluded.sent').run(
             row.id,
             1 - role,
             Date.now(),

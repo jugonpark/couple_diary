@@ -1,3 +1,27 @@
+.save-recovery, .save-check, .save-conflict {
+  color: var(--ink, #583d35);
+  background: var(--surface-strong, #fffcf5);
+  border: 1px solid #dcbda9;
+  border-radius: 16px;
+  padding: 16px;
+  overflow-wrap: anywhere;
+}
+.save-recovery { margin: auto; width: min(360px, 92vw); max-height: 85dvh; }
+.save-recovery::backdrop { background: #2d1b17a8; }
+.save-recovery h2 { font-size: 19px; }
+.save-recovery p, .save-conflict p { margin: 10px 0; }
+.save-recovery button, .save-conflict button { min-height: 44px; padding: 8px 12px; }
+.save-check {
+  position: fixed;
+  z-index: 10000;
+  top: max(16px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 90vw;
+}
+.save-conflict { max-height: 28dvh; overflow: auto; }
+.save-conflict button { color: var(--accent); text-decoration: underline; }
 .diary-launch {
   display: flex;
   align-items: center;

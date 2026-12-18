@@ -2,6 +2,7 @@ import { createServer } from 'node:http'
 import { createReadStream, mkdirSync, statSync } from 'node:fs'
 import { resolve, sep, extname } from 'node:path'
 import { createPairService } from './pair.ts'
+import { databaseConfig } from './postgres.ts'
 
 const host = process.env.HOST || '127.0.0.1'
 const site = process.env.PUBLIC_ORIGIN
@@ -15,7 +16,7 @@ const web = resolve('dist')
 statSync(resolve(web, 'index.html'))
 if (dir === web || dir.startsWith(web + sep)) throw Error('데이터 폴더는 dist 밖에 두세요.')
 mkdirSync(dir, { recursive: true })
-const service = createPairService(resolve(dir, 'pair.sqlite'))
+const service = createPairService(resolve(dir, 'pair.sqlite'), { postgres: databaseConfig(dir) })
 const mime: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css',

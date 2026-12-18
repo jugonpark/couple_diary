@@ -8,7 +8,7 @@ export default defineConfig({
     host: '127.0.0.1',
     port: 5174,
     strictPort: true,
-    fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/.diary/**', '**/*.sqlite*'] },
+    fs: { deny: ['.env', '.env.*', '*.{crt,pem,secret}', '**/.git/**', '**/.diary/**', '**/.artifacts/**', '**/*.sqlite*'] },
     watch: { ignored: ['**/.diary/**'] },
   },
   build: {

@@ -1,4 +1,5 @@
 import { audit } from './mobileAudit.mjs'
+import { loseReply } from './lostResponse.mjs'
 import { preview, createServer } from 'vite'
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
@@ -225,8 +226,10 @@ try {
   await tap(a, '별빛 쿠키')
   await a.waitForTimeout(400)
   await a.screenshot({ path: '.artifacts/mobile/mail.png' })
+  const checkMail = await loseReply(a,data=>data.space?.kind==='mail')
   await tap(a, '편지 보내기')
   await a.getByText(/우편함에 넣었어요/).waitFor()
+  await checkMail()
   await tap(a, '접기')
   await tap(a, '인사 남기기')
   await btn(a, '인사 완료').waitFor()

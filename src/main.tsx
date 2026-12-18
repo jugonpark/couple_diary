@@ -17,6 +17,7 @@ const GardenWalk = lazy(async () => ({ default: (await import('./GardenWalk')).G
 import { spokenOff } from './Companion'
 import { useSnapshots } from './Diary'
 import { bootstrap, deviceKey } from './account'
+import { recoverBackup } from './personalBackup'
 import { grow } from './growth'
 import './growth.css'
 import { feeling, surprise } from './feelings'
@@ -165,7 +166,10 @@ function useTrip() {
   const [campMenuOpen, setCampMenuOpen] = useState(false)
   const [testsOpen, setTestsOpen] = useState(false)
   const [target, aim] = useState<Target>({ index: 0, x: 0, y: 0 })
-  const diary = useDiary(game, recordJournal, (stars) => send({ type: 'lifeReward', stars }))
+  const diary = useDiary(game, recordJournal, (stars) => send({ type: 'lifeReward', stars }), photos => {
+    current.current = {...current.current, photos}
+    setGame(current.current)
+  })
   const [mobile, setMobile] = useState(() => matchMedia('(max-width: 760px)').matches)
   useEffect(() => {
     const query = matchMedia('(max-width: 760px)')
@@ -860,6 +864,7 @@ function App() {
       data-period={period}
     >
       <Sky />
+      {trip.diary.recovery}
       <div className="orb" aria-hidden />
       <canvas
         ref={canvas}
@@ -973,4 +978,15 @@ function App() {
     </main>
   )
 }
-void bootstrap().then(() => createRoot(document.getElementById('root')!).render(<App />))
+void bootstrap().then(() => {
+  const root = createRoot(document.getElementById('root')!)
+  try {
+    recoverBackup(localStorage)
+  } catch (e) {
+    if (!(e instanceof DOMException && e.name === 'SecurityError')) {
+      root.render(<p role="alert">중단된 복원을 정리하지 못했어요. 저장 공간을 확보한 뒤 다시 열어 주세요.</p>)
+      return
+    }
+  }
+  root.render(<App />)
+})

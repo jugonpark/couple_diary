@@ -56,8 +56,10 @@ import { isHeart, type HeartMood } from './reflections'
 import { changeHome, readHome, type HomeChange } from './home'
 
 import { viewer, deviceKey, legacyKey, loginRequired } from './account'
+import { PersonalBackup } from './PersonalBackup.tsx'
 import { Meadow, MoodFace, draftFor, draftKey } from './Notebook'
 import { AccountPanel, LeaveRoom } from './AccountPanel'
+import { SaveRejected, useReliableSave } from './SaveRecovery'
 async function call(input: RequestData, token?: string, revision?: number) {
   const response = await fetch('/api/pair', {
     method: 'POST',
@@ -73,7 +75,11 @@ async function call(input: RequestData, token?: string, revision?: number) {
   })
   const data = await response.json()
   if (response.status === 401) location.reload()
-  if (!response.ok) throw Error(data.error || '연결할 수 없어요.')
+  if (!response.ok) {
+    const message = data.error || '연결할 수 없어요.'
+    if (response.status < 500) throw new SaveRejected(message)
+    throw Error(message)
+  }
   return data
 }
 function read(key: string) {
@@ -98,7 +104,7 @@ export function useSnapshots(game: Game) {
     [game.photos],
   )
 }
-export function useDiary(game: Game, onJournal: () => void, onReward: (stars: number) => void) {
+export function useDiary(game: Game, onJournal: () => void, onReward: (stars: number) => void, onPhotos: (photos: Game['photos']) => void) {
   const memberKey = deviceKey(legacyKey),
     journalKey = deviceKey('our-trip-notes')
   const account = useRef(game)
@@ -134,6 +140,7 @@ export function useDiary(game: Game, onJournal: () => void, onReward: (stars: nu
   const [pair, setPair] = useState<Pair | null>(null)
   const [answerDrafts, setAnswerDrafts] = useState<Record<string, string>>({})
   const last = useRef<Pair | null>(null)
+  const reliable = useReliableSave()
   const [error, setError] = useState('')
   const [shared, share] = useState(Boolean(token))
   const [observation,setObservation]=useState<string>()
@@ -223,11 +230,23 @@ export function useDiary(game: Game, onJournal: () => void, onReward: (stars: nu
         return await command({ action: 'sync' }, next)
       }
       if (!secret) return false
-      const data = await call(
-        input.action === 'sync' ? { ...input, wallet: wallet(account.current) } : input,
+      const data = await reliable.send(input, request => call(
+        request.action === 'sync' ? { ...request, wallet: wallet(account.current) } : request,
         secret,
         last.current?.revision,
-      )
+      ))
+      // A recovery after refresh has no original editor callback to clear its draft.
+      if (input.requestId && input.action === 'write' && !input.id && input.entry) {
+        const entry = input.entry
+        const key = draftKey(entry.day, true)
+        const draft = draftFor(key)
+        if (draft.kind === entry.kind && draft.text.trim() === entry.text &&
+          (entry.kind !== '약속' || draft.time === entry.time) &&
+          (entry.kind !== '일기' || draft.mood === (entry.mood ?? null))) {
+          try { sessionStorage.removeItem(key) } catch {}
+        }
+        if (entry.kind === '일기') onJournal()
+      }
       if (!last.current || data.version > last.current.version) {
         const next = { ...data, entries: data.entries ?? last.current?.entries ?? [] }
         if (
@@ -252,6 +271,9 @@ export function useDiary(game: Game, onJournal: () => void, onReward: (stars: nu
       else setError((prev) => (prev.startsWith('서버') ? '' : prev))
       return true
     } catch (e) {
+      if (input.action === 'write' && input.id && e instanceof SaveRejected) {
+        await command({action:'sync'},secret)
+      }
       if (input.action === 'sync') setSyncFailed(true)
       if (viewer && input.action === 'sync') setStatus('다시 연결하는 중…')
       setError(
@@ -399,6 +421,7 @@ export function useDiary(game: Game, onJournal: () => void, onReward: (stars: nu
     onIsland:!!beacon,setBeacon,setObservation,setTripStop,walking,
     walk,
     command,
+    recovery: reliable.recovery(command),
     keepGift(entry: Entry, sharedGift: boolean) {
       if (sharedGift) return command({ action: 'anniversary' })
       return changeBook((current) =>
@@ -409,6 +432,10 @@ export function useDiary(game: Game, onJournal: () => void, onReward: (stars: nu
     },
     save,
     personal: book.entries,
+    refreshPersonal(photos: Game['photos']) {
+      setBook(readDiary(localStorage.getItem(journalKey)))
+      onPhotos(photos)
+    },
     atHome,
     enterHome,
     house: readHome(book.house),
@@ -629,6 +656,7 @@ function Pairing({
   return (
     <div className="pairing">
       <AccountPanel legacy={viewer ? null : d.token} status={d.status} />
+      <PersonalBackup refresh={d.refreshPersonal} />
       {(!loginRequired || viewer || d.token) && (
         <>
           <h3>{p ? '우리의 캐릭터' : '내 캐릭터를 골라 주세요'}</h3>
@@ -795,6 +823,7 @@ export function Diary({
   const [saving, pending] = useState(false)
   const p = d.pair
   const shared = d.shared
+  const loadingCalendar = !!d.token && !p
   const linked = !!p && !p.invite && !p.departed
   const publishable = !shared || linked || !!(p?.departed && edit)
   const scope = !shared
@@ -805,6 +834,8 @@ export function Diary({
         ? '연결이 끊어져 새 기록은 남길 수 없어요'
         : '연결이 끝나면 함께 쓸 수 있어요'
   const entries = shared ? (p?.entries ?? []) : d.personal
+  const latest = shared && edit ? entries.find(e => e.id === edit.id) : undefined
+  const conflict = latest && latest.version !== edit?.version
   const photos = useSnapshots(game)
   const all = shared ? entries : [...entries, ...photos]
   const records = all.filter((e) => e.day === day).sort((a, b) => a.time.localeCompare(b.time))
@@ -891,11 +922,12 @@ export function Diary({
     run()
   }
   async function submit() {
-    if ((!text.trim() && !feeling) || saving || !publishable) return
+    if ((!text.trim() && !feeling) || saving || !publishable || conflict) return
     editor.current?.blur()
     pending(true)
     const ok = await d.save({
       id: edit?.id || '',
+      version: edit?.version,
       author: edit?.author ?? p?.role ?? 0,
       mood: feeling,
       day,
@@ -936,6 +968,8 @@ export function Diary({
         </button>
         <button
           aria-pressed={shared && !tab}
+          disabled={loadingCalendar}
+          aria-busy={loadingCalendar}
           onClick={() =>
             change(() => {
               if (!p || p.invite) {
@@ -949,6 +983,7 @@ export function Diary({
         >
           <Heart size={15} />
           우리 달력
+          {loadingCalendar && <span aria-hidden="true">…</span>}
         </button>
         <button aria-pressed={tab} onClick={() => change(() => setTab(true))}>
           <Users size={16} />
@@ -1128,6 +1163,12 @@ export function Diary({
                 )}
               </div>
               {kind === '일기' && <MoodPicker value={mood} choose={chooseMood} />}
+              {conflict && <section role="alert" className="save-conflict">
+                <b>다른 기기에서 수정한 글이에요</b>
+                <p>{latest.time} {latest.mood} {latest.text}</p>
+                <p>아래 작성 중인 내용은 그대로 남아 있어요.</p>
+                <button type="button" onClick={()=>{setEdit(latest); d.setError('')}}>내 초안을 유지하고 다시 편집</button>
+              </section>}
               <textarea
                 ref={editor}
                 onKeyDown={(e) => {
@@ -1157,7 +1198,7 @@ export function Diary({
                 <button
                   className="action"
                   title="Ctrl / ⌘ + Enter"
-                  disabled={saving || (!text.trim() && !feeling) || !publishable}
+                  disabled={saving || conflict || (!text.trim() && !feeling) || !publishable}
                   onClick={submit}
                 >
                   {saving ? '저장 중…' : edit ? '수정 완료' : shared ? '함께 기록하기' : '내 달력에 저장'}

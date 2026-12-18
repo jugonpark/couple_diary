@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite'
+import type { GameDB } from './postgres.ts'
 import {
   passportPrizes,
   calendar,
@@ -9,19 +9,21 @@ import {
 } from '../src/seasonPass.ts'
 import type { Role, RequestData } from '../src/pair.ts'
 
-export function journeyRewards(db: DatabaseSync) {
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS passports(room TEXT PRIMARY KEY, stamps INTEGER DEFAULT 0);
-    CREATE TABLE IF NOT EXISTS journey_claims(
-      room TEXT,member INTEGER,kind TEXT,period TEXT, PRIMARY KEY(room,member,kind,period)
-    );
-    CREATE TABLE IF NOT EXISTS journey_unlocks(
-      room TEXT PRIMARY KEY,ribbons INTEGER DEFAULT 0,lights INTEGER DEFAULT 0
-    );
-  `)
+export function journeyRewards(db: GameDB) {
+  if (!('postgres' in db)) {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS passports(room TEXT PRIMARY KEY, stamps INTEGER DEFAULT 0);
+      CREATE TABLE IF NOT EXISTS journey_claims(
+        room TEXT,member INTEGER,kind TEXT,period TEXT, PRIMARY KEY(room,member,kind,period)
+      );
+      CREATE TABLE IF NOT EXISTS journey_unlocks(
+        room TEXT PRIMARY KEY,ribbons INTEGER DEFAULT 0,lights INTEGER DEFAULT 0
+      );
+    `)
+  }
   const book = db.prepare('SELECT stamps FROM passports WHERE room=?')
   const mark = db.prepare(
-    'INSERT INTO passports VALUES(?,?) ON CONFLICT(room) DO UPDATE SET stamps=stamps | excluded.stamps',
+    'INSERT INTO passports VALUES(?,?) ON CONFLICT(room) DO UPDATE SET stamps=passports.stamps | excluded.stamps',
   )
   function stamp(room: string, stop: number) {
     if (!Number.isInteger(stop) || stop < 0 || stop > 3) return
@@ -34,7 +36,7 @@ export function journeyRewards(db: DatabaseSync) {
     "SELECT kind FROM journey_claims WHERE room=? AND member=? AND ((kind='week' AND period=?) OR (kind!='week' AND period=?) OR period='passport')",
   )
   const unlocks = db.prepare('SELECT ribbons,lights FROM journey_unlocks WHERE room=?')
-  const claim = db.prepare('INSERT OR IGNORE INTO journey_claims VALUES(?,?,?,?)')
+  const claim = db.prepare('INSERT INTO journey_claims VALUES(?,?,?,?) ON CONFLICT DO NOTHING')
   const credit = db.prepare('UPDATE wardrobes SET earned=earned+? WHERE room=? AND member=?')
   function state(room: string, role: Role, day: string): JourneyRewards {
     const { start, quest } = calendar(day)
@@ -91,7 +93,7 @@ export function journeyRewards(db: DatabaseSync) {
         if (!unlocked(total, 3) || typeof ribbon !== 'boolean') throw Error('친밀도 3부터 입을 수 있어요.')
         const bit = 1 << role
         db.prepare(
-          'INSERT INTO journey_unlocks(room,ribbons) VALUES(?,?) ON CONFLICT(room) DO UPDATE SET ribbons=(ribbons & ?) | excluded.ribbons',
+          'INSERT INTO journey_unlocks(room,ribbons) VALUES(?,?) ON CONFLICT(room) DO UPDATE SET ribbons=(journey_unlocks.ribbons & ?) | excluded.ribbons',
         ).run(room, ribbon ? bit : 0, ~bit)
       } else {
         if (

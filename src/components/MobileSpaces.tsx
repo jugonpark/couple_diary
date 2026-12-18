@@ -35,6 +35,7 @@ import {
 import { keepsakes, publicRoom, partIds, picks, bottleName, type Bottle } from '../spaces'
 import type { Home } from '../home'
 import { ProfileCard, ParcelKey, JourneyList, QuestKey } from './Explorer'
+import { PersonalBackup } from '../PersonalBackup.tsx'
 import { Talk, CoupleKey } from './Couple'
 import { deviceKey } from '../account'
 
@@ -245,6 +246,7 @@ export function HomeBar({
               <>
                 <textarea
                   aria-label="편지 내용"
+                  disabled={busy}
                   rows={4}
                   maxLength={160}
                   placeholder="오늘 네 생각이 났어…"
@@ -259,6 +261,7 @@ export function HomeBar({
                       key={name}
                       className="m-secondary"
                       aria-pressed={gift === i}
+                      disabled={busy}
                       onClick={() => pickGift(i)}
                     >
                       <Icon />
@@ -277,7 +280,7 @@ export function HomeBar({
                   }
                 >
                   <Mail />
-                  편지 보내기
+                  {busy ? '편지 보내는 중…' : '편지 보내기'}
                 </button>
                 {d.error && <p role="alert">{d.error}</p>}
               </>
@@ -417,6 +420,7 @@ export function HomeBar({
           ) : sheet === 'mood' ? (
             <>
               <ProfileCard trip={trip} />
+              <PersonalBackup refresh={d.refreshPersonal} />
               <NameEditor key={p?.role ?? 'solo'} trip={trip} />
               <button className="m-secondary" onClick={() => trip.setModal('별빛 잡화점')}>
                 <Star />

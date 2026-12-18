@@ -1,5 +1,7 @@
 # 둘이서 떠나요
 
+> **2026-12-18 로컬 DB 전환** 이 PC에서는 PostgreSQL 18을 사용한다. [전용 서버 시작과 백업·복원 방법](docs/POSTGRES.md)을 먼저 확인한다. 아래 SQLite 설명은 기존 설치와 호환 시험에 해당한다.
+
 [6단계 · 휴대폰 로그인, 기존 방 이전과 HTTPS 배포](docs/ONLINE.md)
 
 [단계별 구현 로드맵과 v0.2 기획](docs/GDD.md) · [후속 여행지와 협동 콘텐츠 제안](docs/NEXT_DATES.md)

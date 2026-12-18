@@ -1,0 +1,74 @@
+.personal-backup {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  margin: 8px 0;
+  border: 1px solid #e8cdbc;
+  border-radius: 16px;
+  padding: 0 14px;
+  background: #fffbf4;
+  color: #59392f;
+  font-size: 14px;
+  line-height: 1.6;
+  text-align: left;
+}
+.personal-backup summary {
+  cursor: pointer;
+  padding: 12px 0;
+  font-weight: 700;
+}
+main details.personal-backup p,
+.personal-backup strong,
+.personal-backup [role='status']:not(:empty) {
+  display: block;
+  margin: 0 0 10px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: inherit;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.personal-backup .backup-actions {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0;
+}
+.personal-backup .backup-actions button {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  background: #f8e6db;
+  color: #59392f;
+  min-height: 44px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 4px;
+}
+.personal-backup .backup-actions button:last-child {
+  background: #954052;
+  color: white;
+}
+.personal-backup button:disabled {
+  opacity: 0.55;
+}
+.personal-backup label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+}
+.personal-backup input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  accent-color: #954052;
+}
+.personal-backup input[hidden] {
+  display: none;
+}
+.personal-backup section {
+  border-top: 1px solid #e8cdbc;
+  padding-top: 12px;
+}
