@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 156" width="360" height="234">
+<defs>
+ <radialGradient id="knit" cx=".41" cy=".25" r=".79"><stop stop-color="#caedd1"/><stop offset=".6" stop-color="#80c5ac"/><stop offset="1" stop-color="#39766b"/></radialGradient>
+ <linearGradient id="band"><stop stop-color="#65978c"/><stop offset=".24" stop-color="#a9dec4"/><stop offset=".48" stop-color="#d1efd2"/><stop offset=".82" stop-color="#9bd8bb"/><stop offset="1" stop-color="#50887c"/></linearGradient>
+ <radialGradient id="wool" cx=".4" cy=".3" r=".7"><stop stop-color="#fff8ed"/><stop offset=".72" stop-color="#ffebd0"/><stop offset="1" stop-color="#d99579"/></radialGradient>
+</defs>
+<g stroke="#674637" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round">
+ <circle cx="120" cy="23" r="21" fill="url(#wool)"/>
+ <path fill="url(#knit)" d="M15 125C22 73 49 34 119 34S218 73 225 125Q120 67 15 125Z"/>
+ <path fill="none" stroke="#457f6f" stroke-width="5" opacity=".68" d="M43 99Q51 62 86 43M76 86Q83 55 101 40M106 84Q105 59 113 40M134 84Q135 59 127 40M164 86Q157 55 139 40M197 99Q189 62 154 43"/>
+ <path fill="url(#band)" d="M7 115C21 65 86 65 120 65S219 65 233 115Q241 159 220 150C176 118 65 118 20 150Q-1 159 7 115Z"/>
+ <path fill="none" stroke="#37695d" opacity=".36" stroke-dasharray="4 11" stroke-linecap="butt" stroke-width="39" d="M21 127C39 85 201 85 219 127"/>
+ <path fill="none" stroke="#fff4dc" stroke-width="3" d="M17 112C40 59 205 64 224 112"/>
+ <path d="M166 94C155 78 141 100 165 115C191 102 181 81 166 94Z" fill="#ed7979" stroke="#9b554b"/>
+</g></svg>

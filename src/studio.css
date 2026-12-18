@@ -1,0 +1,255 @@
+.house-view {
+  grid-template-rows: auto auto 1fr;
+}
+.house-nav {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  grid-column: 1/-1;
+  padding: 4px;
+  background: #f6ede1;
+  border-radius: 18px;
+}
+.house-nav button,
+.home-dates button,
+.place-controls button,
+.store-link span,
+.furniture-grid button,
+.furniture-grid small {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.house-nav button {
+  padding: 7px 15px;
+  font-size: 16px;
+}
+.house-nav .store-link {
+  margin-left: auto;
+  background: #fffaf2;
+  color: var(--hot);
+}
+.store-link span {
+  background: #fff0c4;
+  border-radius: 20px;
+  color: #885128;
+  padding: 4px 9px;
+}
+.store-link svg + span svg,
+.furniture-grid small svg {
+  color: #c28124;
+}
+.house-panel {
+  min-width: 0;
+}
+.house-tools strong {
+  margin-right: 8px;
+  color: var(--hot);
+}
+.home-dates,
+.place-controls,
+.furniture-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.home-dates button {
+  background: var(--pale);
+  padding: 12px 4px;
+  color: var(--hot);
+}
+.home-dates button[aria-pressed='true'],
+.house-view .furn-primary {
+  color: white;
+  background: var(--hot);
+}
+.home-dates small,
+.nudges {
+  grid-column: 1/-1;
+  text-align: center;
+}
+.furniture-grid {
+  max-height: 316px;
+  overflow: auto;
+  padding: 1px 3px 3px 0;
+  scrollbar-width: thin;
+  margin-top: 0;
+}
+.furniture-grid button {
+  background: white;
+  padding: 9px 5px;
+  justify-content: flex-start;
+  border: 1px solid #ecdac9;
+  font-size: 15px;
+  text-align: left;
+  line-height: 1.15;
+}
+.furniture-grid button > svg {
+  flex: none;
+  background: #ffe6d3;
+  color: #ad5543;
+  border-radius: 12px;
+  padding: 7px;
+  width: 37px;
+  height: 37px;
+}
+.furniture-grid button:nth-child(3n + 2) > svg {
+  background: #dfefd9;
+  color: #51754e;
+}
+.furniture-grid button:nth-child(3n) > svg {
+  background: #efe6ff;
+  color: #896998;
+}
+.furniture-grid small {
+  justify-content: start;
+  gap: 3px;
+  margin-top: 4px;
+}
+.house-panel > .furn-primary {
+  width: 100%;
+  margin-top: 10px;
+}
+.house-panel .furn-primary:disabled {
+  background: #eddfd3;
+  color: #876653;
+}
+.place-controls {
+  align-items: center;
+}
+.place-controls button {
+  background: #f5e7d8;
+  padding: 10px 4px;
+}
+.place-controls strong {
+  font-weight: normal;
+  color: var(--hot);
+}
+.nudges {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin: 7px 0;
+}
+.nudges button {
+  font-size: 20px;
+  background: white;
+  border: 1px solid #eee0cf;
+}
+@media (max-width: 840px) {
+  .house-nav button {
+    font-size: 14px;
+    padding: 6px 8px;
+    gap: 3px;
+  }
+  .store-link span {
+    padding: 3px 6px;
+    gap: 2px;
+  }
+  .house-nav {
+    gap: 1px;
+  }
+  .house-nav .store-link > svg {
+    display: none;
+  }
+  .furniture-grid {
+    max-height: 199px;
+  }
+  .house-stage {
+    grid-row: auto;
+  }
+  .house-place {
+    max-width: 90%;
+    font-size: 11px;
+  }
+}
+@media (max-width: 370px) {
+  .house-nav button {
+    padding: 6px 4px;
+    font-size: 13px;
+  }
+  .house-nav .store-link span {
+    padding: 2px;
+  }
+  .house-nav svg {
+    display: none;
+  }
+}
+.activity-tabs,
+.home-hobby,
+.home-hobby button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.activity-tabs {
+  background: #f3e9dc;
+  border-radius: 16px;
+  padding: 3px;
+  margin-bottom: 10px;
+}
+.activity-tabs button {
+  flex: 1;
+  font-size: 15px;
+}
+.house-view .activity-tabs button[aria-pressed='true'] {
+  background: white;
+  box-shadow: 0 1px 4px #ad74542b;
+}
+.home-hobby {
+  justify-content: space-between;
+  padding: 10px 12px;
+  background: var(--pale);
+  color: var(--hot);
+  border-radius: 16px;
+  margin-bottom: 10px;
+  font-size: 15px;
+}
+.home-hobby button {
+  flex: none;
+  padding: 0 11px;
+  background: var(--hot);
+  color: white;
+  font-size: 14px;
+}
+.home-hobby button:disabled {
+  opacity: 0.58;
+}
+.house-panel:has(.activity-tabs) .house-actions {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.house-panel:has(.activity-tabs) .house-actions button {
+  flex-direction: column;
+  font-size: 14px;
+  gap: 3px;
+  min-height: 62px;
+  padding: 4px 0;
+}
+.house-tools {
+  background: #f6ede1;
+  border-radius: 16px;
+  padding: 3px;
+}
+.house-tools button {
+  flex: 1;
+  justify-content: center;
+  background: transparent;
+}
+.house-tools button:first-child {
+  background: white;
+  color: var(--hot);
+}
+.house-view .house-tabs small {
+  line-height: 1.2;
+}
+@media (max-width: 840px) {
+  .house-stage {
+    aspect-ratio: 1.55;
+  }
+  .house-nav {
+    z-index: 2;
+  }
+}

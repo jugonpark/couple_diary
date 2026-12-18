@@ -1,0 +1,177 @@
+.day-switch,
+.book-row,
+.reward-row,
+.reward-book button,
+.heart-track,
+.reward-row > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: space-between;
+}
+.day-switch {
+  border-radius: 28px;
+  background: #f2e5d5;
+  padding: 4px;
+  margin-bottom: 18px;
+}
+.day-switch button,
+.reward-book button,
+.night-trip .book-row button {
+  border-radius: 22px;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 750;
+  padding: 0 14px;
+  color: #674534;
+}
+.day-switch button {
+  flex: 1;
+  padding: 0 5px;
+}
+.day-switch [aria-pressed='true'] {
+  background: #fffdf7;
+  color: #97354d;
+  box-shadow: var(--edge-shadow);
+}
+.reward-book {
+  display: grid;
+  gap: 12px;
+  font-size: 14px;
+}
+.reward-book button,
+.night-trip .book-row button {
+  background: #266955;
+  color: white;
+  white-space: nowrap;
+}
+.reward-book button:disabled {
+  opacity: 1;
+  color: #456152;
+  background: #e2efdc;
+}
+.quest-paper,
+.week-paper {
+  padding: 15px;
+  border-radius: 23px;
+  box-shadow: var(--cushion), var(--edge-shadow);
+  background: #ffedc7;
+}
+.quest-paper h3 {
+  margin: 4px 0 10px;
+}
+.week-paper {
+  background: #ffe5e1;
+}
+.heart-track {
+  margin: 10px 0;
+  color: #ad4056;
+  justify-content: center;
+  gap: 16px;
+}
+.reward-book .book-row small,
+.reward-row small,
+.reward-book .quest-paper small {
+  display: block;
+  color: #745041;
+  line-height: 1.45;
+  font-size: 12px;
+}
+.reward-row {
+  border-top: 1px dashed #dcbfa8;
+  padding-top: 10px;
+  gap: 10px;
+  min-height: 54px;
+}
+.reward-row > div {
+  flex: 1;
+}
+.reward-row > span {
+  white-space: nowrap;
+  color: #735647;
+  font-size: 13px;
+}
+.reward-note:not(:empty) {
+  color: #85334c;
+  font-size: 14px;
+  text-align: center;
+  padding: 8px;
+  background: #ffe1db;
+  border-radius: 14px;
+}
+.reward-note:empty {
+  display: none;
+}
+.constellation {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 300/330;
+  border-radius: 28px;
+  margin: 12px auto;
+  max-width: 395px;
+  box-shadow: var(--shadow-soft);
+}
+.constellation > svg {
+  width: 100%;
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+}
+.constellation button {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  translate: -50% -50%;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #fff7cb26;
+  color: #ffdf73;
+  border: 1px dashed #fff4b3;
+}
+.constellation button:disabled {
+  opacity: 1;
+  background: transparent;
+  color: #cebdf6;
+  border-color: transparent;
+}
+.constellation button[data-lit='true'] {
+  color: #fffbd2;
+  filter: drop-shadow(0 0 7px #fff291);
+}
+.isle-friend {
+  position: absolute;
+  bottom: 23%;
+  height: 22%;
+  width: 22%;
+  object-fit: contain;
+  left: 28%;
+}
+.isle-friend + .isle-friend {
+  left: 50%;
+}
+.constellation[data-finale='true']::before {
+  content: '';
+  position: absolute;
+  inset: -10% -20% 50%;
+  z-index: -1;
+  transform: rotate(-13deg);
+  background: repeating-linear-gradient(90deg, #bc95f33b 0%, #a2ffe9a6 15%, #ffcce734 32%);
+  mask-image: linear-gradient(transparent, #000 46%, transparent);
+  filter: blur(7px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .constellation[data-finale='true']::before {
+    animation: aurora-flow 6s ease-in-out infinite alternate;
+  }
+  .constellation button:enabled svg {
+    animation: cozy-float 3s ease-in-out infinite;
+  }
+}
+@keyframes aurora-flow {
+  to {
+    translate: 15% 6%;
+    rotate: 11deg;
+  }
+}

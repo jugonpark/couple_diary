@@ -1,0 +1,329 @@
+main[data-weather] {
+  --edge-x: max(10px, env(safe-area-inset-left), env(safe-area-inset-right), 1.5vw);
+  --edge-y: max(10px, env(safe-area-inset-top), env(safe-area-inset-bottom), 1.8dvh);
+  min-height: 0;
+}
+.hud-shell {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+  grid-template-areas: 'top-left top-left top-right' 'feedback feedback feedback' '. . .' 'context context context' 'bottom-left bottom-right bottom-right';
+  padding: var(--edge-y) var(--edge-x);
+  gap: 8px;
+  align-items: center;
+}
+.top-left,
+.top-right,
+.bottom-left,
+.bottom-right {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.top-left {
+  grid-area: top-left;
+  justify-self: start;
+}
+.top-right {
+  grid-area: top-right;
+  justify-self: end;
+}
+.bottom-left {
+  grid-area: bottom-left;
+}
+.bottom-right {
+  grid-area: bottom-right;
+  justify-self: end;
+}
+.hud-context,
+.hud-feedback {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.hud-context {
+  grid-area: context;
+  max-height: 42dvh;
+  overflow: auto;
+  padding-bottom: 4px;
+}
+.hud-feedback {
+  grid-area: feedback;
+}
+.hud-shell :is(button, input, .glass, .invitation) {
+  pointer-events: auto;
+}
+.hud-shell .walk {
+  display: contents;
+}
+.hud-shell:has(:popover-open) :is(.hud-context, .hud-feedback) {
+  visibility: hidden;
+}
+.hud-shell :is(.drive, .near-actions, .walk-actions, .walk-status, .toast, .companion) {
+  max-width: 100%;
+  min-width: 0;
+}
+.hud-shell .toast:empty,
+.hud-context:empty,
+.hud-feedback:not(:has(.companion, .invitation, .toast:not(:empty))) {
+  display: none;
+}
+.more-key.glass,
+.routine-key.glass {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 46px;
+  padding: 8px 14px;
+  font: 17px var(--face);
+  background: var(--surface-strong);
+  color: var(--ink);
+  box-shadow: var(--shadow-soft);
+  border-radius: var(--radius-lg);
+}
+.more-key svg,
+.routine-key svg {
+  color: var(--accent);
+}
+main #trip-menu,
+main #routine,
+main[data-weather] #moments {
+  position: fixed;
+  inset: auto var(--edge-x) var(--edge-y) auto;
+  width: min(380px, 100vw - var(--edge-x) * 2);
+  max-height: calc(100dvh - 2 * var(--edge-y));
+  background: var(--surface-strong);
+  box-shadow: var(--shadow-soft);
+  border-radius: var(--radius-lg);
+  border: 2px solid white;
+  color: var(--ink);
+  padding: 14px;
+}
+main #routine {
+  inset: auto auto var(--edge-y) var(--edge-x);
+}
+main #trip-menu {
+  inset: var(--edge-y) var(--edge-x) auto auto;
+  max-height: 80dvh;
+}
+@supports (top: anchor(bottom)) {
+  .more-key {
+    anchor-name: --menu-key;
+  }
+  .routine-key {
+    anchor-name: --routine-key;
+  }
+  .moment-launch {
+    anchor-name: --moment-key;
+  }
+  main #trip-menu {
+    position-anchor: --menu-key;
+    top: calc(anchor(bottom) + 8px);
+    max-height: min(79dvh, calc(100dvh - var(--edge-y) * 2 - 5rem));
+  }
+  main #routine {
+    position-anchor: --routine-key;
+    bottom: calc(anchor(top) + 8px);
+    max-height: 76dvh;
+  }
+  main[data-weather] #moments {
+    position-anchor: --moment-key;
+    bottom: calc(anchor(top) + 14px);
+    max-height: 76dvh;
+  }
+}
+#trip-menu section {
+  padding: 0;
+  margin: 0;
+  background: none;
+}
+@media (max-height: 800px) {
+  main #trip-menu {
+    padding: 9px;
+  }
+  #trip-menu section .trip-grid button {
+    min-height: 42px;
+    padding: 4px 2px;
+    gap: 1px;
+  }
+  #trip-menu section h3 {
+    margin: 5px 0 3px;
+  }
+  #trip-menu .menu-settings .zoom {
+    margin: 5px 0;
+  }
+}
+#trip-menu h3 {
+  font: 16px var(--face);
+  color: var(--accent);
+  margin: 10px 0 6px;
+}
+#trip-menu .trip-grid {
+  margin: 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+#trip-menu .trip-grid button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 6px 2px;
+  min-height: 53px;
+  width: 100%;
+  margin: 0;
+  font: 14px var(--face);
+  color: var(--ink);
+  background: #f8ecdf;
+  border-radius: var(--radius-md);
+  box-shadow: none;
+  border: 0;
+}
+#trip-menu .trip-grid svg {
+  width: 20px;
+  height: 20px;
+}
+#trip-menu .trip-grid button:hover,
+#trip-menu .trip-grid button:focus-visible {
+  background: var(--accent-soft);
+}
+#trip-menu .day-link :is(small, svg:last-child) {
+  display: none;
+}
+#trip-menu .day-link b {
+  font: inherit;
+}
+#trip-menu .menu-settings {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+#trip-menu .menu-settings .sound-key {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+#trip-menu .plaza-key {
+  margin: 6px 0;
+  padding: 6px;
+  min-height: 40px;
+}
+#trip-menu .camp-menu-trigger {
+  min-height: 40px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+#trip-menu:has(.camp-menu-panel)
+  :is(section:not(:has(.camp-menu-panel)), .trip-grid, .plaza-key, .menu-settings, .tests) {
+  display: none;
+}
+#trip-menu:has(.tests-panel) :is(section:last-of-type, section:has(.camp-menu-wrap) .trip-grid, h3, .plaza-key) {
+  display: none;
+}
+@media (max-width: 760px) {
+  .hud-shell {
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
+    grid-template-areas: 'top-left top-left top-right' 'meter meter meter' 'feedback feedback feedback' '. . .' 'context context context' 'bottom-left bottom-right bottom-right';
+    gap: 6px;
+  }
+  .top-left {
+    display: contents;
+  }
+  .hud-shell:has(#trip-menu:popover-open) .meter {
+    visibility: hidden;
+  }
+  .top-right {
+    gap: 5px;
+  }
+  .hud-shell .location {
+    grid-area: top-left;
+    justify-self: start;
+  }
+  .hud-shell .meter {
+    grid-area: meter;
+  }
+  main .bottom-right .right-dock.glass {
+    width: max-content;
+  }
+  .more-key.glass,
+  .routine-key.glass {
+    padding: 5px 9px;
+    min-height: 43px;
+    font-size: 14px;
+  }
+  .hud-shell .counter {
+    padding: 4px 8px;
+    gap: 3px;
+    font-size: 16px;
+  }
+  .hud-shell .counter svg {
+    width: 25px;
+  }
+  .hud-shell .routine-key {
+    flex-direction: column;
+    min-width: 56px;
+    min-height: 60px;
+  }
+}
+@media (max-width: 370px) {
+  .more-key.glass {
+    flex-direction: column;
+    gap: 0;
+    font-size: 12px;
+  }
+  .hud-shell .location > svg {
+    display: none;
+  }
+  .hud-shell .counter svg {
+    width: 18px;
+  }
+  main #trip-menu {
+    padding: 10px;
+  }
+  #trip-menu .trip-grid button {
+    font-size: 13px;
+  }
+}
+
+@media (max-height: 740px) {
+  #trip-menu section .trip-grid button {
+    flex-direction: row;
+    gap: 3px;
+    font-size: 13px;
+    min-height: 40px;
+  }
+  #trip-menu section .trip-grid svg {
+    height: 16px;
+    width: 16px;
+  }
+  #trip-menu .trip-grid {
+    gap: 3px;
+  }
+  #trip-menu .menu-settings .zoom button {
+    height: 34px;
+  }
+  #trip-menu .menu-settings .zoom {
+    padding: 2px;
+  }
+  #trip-menu section .plaza-key,
+  #trip-menu section .camp-menu-trigger {
+    min-height: 36px;
+    padding: 4px;
+  }
+  #trip-menu section .plaza-key {
+    margin: 4px 0;
+  }
+}
+@media (max-width: 370px) and (max-height: 740px) {
+  #trip-menu section .trip-grid button {
+    font-size: 12px;
+    letter-spacing: -0.45px;
+  }
+}

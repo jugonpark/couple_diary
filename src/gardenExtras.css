@@ -1,0 +1,317 @@
+.garden-hud header {
+  position: static;
+  pointer-events: auto;
+}
+.garden-book form {
+  display: block;
+  height: auto;
+  border: 0;
+  padding: 0;
+}
+.in-garden:has([data-season='겨울']) .petal {
+  background: white;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  box-shadow: 0 0 7px white;
+}
+.in-garden:has([data-season='가을']) .petal {
+  background: linear-gradient(30deg, #ed7739, #ffcc5e);
+}
+.in-garden:has([data-season='여름']) .petal {
+  background: linear-gradient(30deg, #97ce69, #e0f9a5);
+}
+.in-garden[data-period='day']:has([data-season='가을']) {
+  background: linear-gradient(#f4ccab, #ffedca, #ffdbb3);
+}
+.in-garden[data-period='day']:has([data-season='여름']) {
+  background: linear-gradient(#98dbee, #c9f2ef, #fff7d8);
+}
+.in-garden[data-period='day']:has([data-season='겨울']) {
+  background: linear-gradient(#b5cee7, #e6f3ff, #fff4f2);
+}
+.garden-hud .garden-menu {
+  top: var(--pad);
+  left: 50%;
+  translate: -50% 0;
+  padding: 6px;
+  gap: 2px;
+  white-space: nowrap;
+  z-index: 2;
+}
+.garden-menu > button,
+.garden-menu label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-radius: 18px;
+  position: relative;
+  padding: 10px 13px;
+  font: 16px var(--face);
+}
+.garden-menu label {
+  background: #e2edcf;
+  color: #526b36;
+}
+[data-season='겨울'] .garden-menu label {
+  background: #dceffa;
+  color: #45719b;
+}
+[data-season='가을'] .garden-menu label {
+  background: #ffe4bf;
+  color: #a65b29;
+}
+[data-season='봄'] .garden-menu label {
+  background: #ffdfec;
+  color: #a14869;
+}
+.garden-menu select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  cursor: pointer;
+}
+.garden-menu label:focus-within {
+  outline: 2px solid #9a7256;
+}
+.garden-menu > button svg {
+  color: #bc7050;
+}
+.garden-menu > button:nth-of-type(2) svg {
+  color: #698e49;
+}
+.garden-menu > button:nth-of-type(3) svg {
+  color: #c25a7c;
+}
+.garden-menu > button:hover,
+.garden-menu > button[aria-pressed='true'] {
+  background: #ffe1dd;
+}
+.garden-menu > button[data-ready='true']::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  right: 6px;
+  width: 7px;
+  height: 7px;
+  background: #ed627c;
+  border-radius: 50%;
+}
+.garden-hud[data-decorating='true'] :is(.garden-tools, .garden-crew, .garden-zoom) {
+  display: none;
+}
+.garden-hud dialog.garden-book {
+  width: min(480px, 95%);
+  border-radius: 27px;
+}
+.garden-book section {
+  padding: 22px;
+}
+.garden-book header,
+.tree-care,
+.rare-count,
+.hybrid {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+}
+.garden-book header button {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #f4e3d2;
+  width: 33px;
+  height: 33px;
+}
+.garden-book h2,
+.garden-book b,
+.garden-book button,
+.rare-count {
+  font-family: var(--face);
+  font-weight: 400;
+}
+.garden-book h2 {
+  font-size: 26px;
+}
+.garden-book b {
+  font-size: 18px;
+}
+.garden-book p,
+.garden-book label,
+.tree-care {
+  font-size: 14px;
+  line-height: 1.5;
+  word-break: keep-all;
+}
+.rare-count {
+  justify-content: start;
+  margin: 17px 0 9px;
+  color: #b14660;
+}
+.hybrid {
+  background: #fffdf5;
+  padding: 11px 10px;
+  border-radius: 17px;
+  margin-top: 7px;
+  border: 1px solid #f3dfc4;
+}
+.hybrid img {
+  width: 54px;
+}
+.hybrid > div {
+  flex: 1;
+}
+.hybrid p {
+  margin: 0;
+  font-size: 13px;
+}
+.hybrid small {
+  font-size: 12px;
+  color: #836357;
+  word-break: keep-all;
+}
+.hybrid [data-grown='true'] {
+  color: #4d792a;
+  font-weight: 700;
+}
+.garden-book .life-action {
+  color: white;
+  background: #648349;
+  padding: 10px;
+  border-radius: 15px;
+  font-size: 15px;
+}
+.garden-book .life-action:disabled {
+  background: #f4e8d7;
+  color: #856452;
+}
+.garden-book .life-action:disabled[aria-label] {
+  background: #f7eadd;
+}
+.garden-book > section > .life-action,
+.garden-book form .life-action,
+.life-switch {
+  width: 100%;
+  padding: 12px;
+  margin-top: 12px;
+  font-size: 17px;
+}
+.tree-hero {
+  background: linear-gradient(125deg, #e5efcf, #fff0ca);
+  border-radius: 19px;
+  margin: 15px 0;
+  padding: 16px;
+  text-align: center;
+  color: #587341;
+}
+.tree-hero > svg {
+  margin: auto;
+  fill: #bed68c;
+}
+.tree-hero b {
+  font-size: 21px;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 6px;
+}
+.tree-hero p {
+  margin-top: 3px;
+}
+.garden-book label {
+  display: block;
+  font-weight: 600;
+  margin-top: 12px;
+}
+.garden-book input {
+  display: block;
+  padding: 12px;
+  background: #fff;
+  border: 1px solid #ead5bc;
+  width: 100%;
+  margin: 5px 0;
+  border-radius: 14px;
+}
+.tree-steps {
+  display: flex;
+  justify-content: space-between;
+  margin: 20px 0;
+  text-align: center;
+  color: #8d7465;
+  font-size: 13px;
+}
+.tree-steps span {
+  flex: 1;
+}
+.tree-steps svg {
+  margin: 0 auto 5px;
+}
+.tree-steps [data-reached='true'] {
+  color: #c44b68;
+  font-weight: 700;
+}
+.tree-care {
+  background: #f8ead7;
+  border-radius: 14px;
+  margin-top: 8px;
+  padding: 9px 13px;
+}
+.tree-care b {
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.tree-care span {
+  white-space: nowrap;
+}
+.garden-book [role='alert'] {
+  color: #b34155;
+}
+@media (max-width: 960px) {
+  .garden-hud .garden-menu {
+    top: calc(var(--pad) + 69px);
+    width: min(440px, 96%);
+    justify-content: space-between;
+    padding: 5px;
+  }
+  .garden-menu > button,
+  .garden-menu label {
+    font-size: 14px;
+    gap: 3px;
+    padding: 9px 7px;
+  }
+  .garden-hud .garden-notice {
+    top: calc(var(--pad) + 121px);
+    padding: 7px 10px;
+  }
+}
+@media (max-width: 415px) {
+  .garden-menu > button,
+  .garden-menu label {
+    font-size: clamp(12px, 3.5vw, 14px);
+    padding: 9px 3px;
+    gap: 2px;
+  }
+  .garden-menu svg {
+    width: 14px;
+  }
+  .garden-menu label svg:first-child {
+    display: none;
+  }
+  .garden-book section {
+    padding: 16px 12px;
+  }
+  .hybrid {
+    padding: 9px 6px;
+    gap: 6px;
+  }
+  .hybrid img {
+    width: 36px;
+  }
+  .hybrid .life-action {
+    font-size: 13px;
+    padding: 8px 6px;
+  }
+}

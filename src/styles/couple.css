@@ -1,0 +1,180 @@
+main[data-mobile] .space-dock button.couple-key {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  color: var(--story-ink);
+  background: var(--story-cream);
+  box-shadow: var(--cushion), var(--edge-shadow);
+}
+main:has(#near-travel:popover-open) .couple-key {
+  visibility: hidden;
+}
+.couple-key img {
+  width: 30px;
+  height: 34px;
+  object-fit: contain;
+}
+.couple-key > svg {
+  order: 1;
+}
+.explorer-key,
+.desk-chat {
+  position: relative;
+}
+.partner-dot {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  background: #a49592;
+  border-radius: 50%;
+  border: 2px solid var(--story-cream, #fff9ed);
+  box-shadow: 0 0 0 1px #754a3833;
+}
+.partner-dot[data-online='true'] {
+  background: #36c68d;
+}
+:is(.explorer-key, .couple-key) .partner-dot {
+  position: absolute;
+  bottom: 5px;
+  right: 5px;
+}
+.explorer-key .partner-dot {
+  right: auto;
+  left: 29px;
+}
+.space-top:has(.inbox-key) .explorer-key .partner-dot {
+  left: 19px;
+}
+.chat-unread {
+  position: absolute;
+  right: 0;
+  top: -5px;
+  background: var(--rose);
+  color: var(--on-action, white);
+  min-width: 21px;
+  height: 21px;
+  border-radius: 20px;
+  display: grid;
+  place-items: center;
+  padding-inline: 4px;
+  font:
+    800 11px/1 'Pretendard Variable',
+    sans-serif;
+  border: 2px solid var(--story-cream, #fff9ed);
+}
+.bond-meter {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  flex: none;
+  font: 14px/1 var(--face);
+}
+.bond-meter span {
+  display: flex;
+  gap: 2px;
+  color: var(--rose, #b84a5e);
+}
+main .space-dock button.couple-key .bond-meter svg,
+.chat-profile .bond-meter svg {
+  width: 13px;
+  height: 13px;
+}
+.chat-profile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.chat-profile img {
+  width: 42px;
+  height: 48px;
+  object-fit: contain;
+}
+.chat-profile div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+main .life-talk .chat-profile small,
+main .life-talk .bond-caption small {
+  display: block;
+  margin-top: 3px;
+  color: var(--paper-muted);
+  line-height: 1.5;
+}
+.bond-caption {
+  margin-top: 10px;
+  padding: 10px 14px;
+  background: var(--linen);
+  border-radius: 18px;
+  font-size: 14px;
+}
+main .space-sheet:has(.life-talk) {
+  grid-template-columns: minmax(0, 1fr);
+}
+main .space-sheet .life-talk [role='log'] {
+  height: clamp(120px, 34dvh, 310px);
+  background: var(--linen);
+  overscroll-behavior: contain;
+}
+main .space-sheet .life-talk [role='log'] small {
+  color: var(--paper-muted);
+}
+main .space-sheet .life-talk [data-mine] p {
+  color: #583b35;
+  white-space: pre-wrap;
+}
+main .space-sheet .life-talk input {
+  color: #583b35;
+  height: 44px;
+  background: #fffcf5;
+}
+main .space-sheet .life-talk input::placeholder {
+  color: #78594c;
+}
+main .space-sheet .life-talk form button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: var(--pine);
+  color: white;
+  flex: none;
+}
+main .space-sheet .life-talk form button:disabled {
+  background: var(--linen);
+  color: var(--paper-muted);
+  opacity: 1;
+}
+.profile-sky {
+  margin-top: 10px;
+  font-size: 13px;
+}
+@media (max-width: 365px) {
+  .space-top:has(.inbox-key) .explorer-key .partner-dot {
+    display: none;
+  }
+}
+@media (max-width: 340px) {
+  main[data-mobile] .space-dock:has(.couple-key) .quest-key {
+    font-size: 12px;
+    padding-inline: 9px;
+  }
+}
+
+main dialog.space-shade[open]:has(.life-talk) {
+  top: var(--chat-top, 0px);
+  bottom: auto;
+  height: var(--chat-height, 100dvh);
+}
+main dialog.space-shade .space-sheet:has(.life-talk) {
+  max-height: calc(var(--chat-height, 100dvh) - 52px);
+}
+main .space-sheet .life-talk [role='log'] {
+  height: clamp(100px, calc(var(--chat-height, 100dvh) - 340px), 310px);
+}
+@media (max-height: 520px) {
+  .space-sheet .life-talk .bond-caption {
+    display: none;
+  }
+}

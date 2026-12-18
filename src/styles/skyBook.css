@@ -1,0 +1,226 @@
+main[data-mobile] .space-top button.sky-notice,
+main .house-view button.sky-desktop,
+.stargaze .event-content button.sky-deck {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  border-radius: 24px;
+  border: 1px solid #ffeca735;
+  color: #ffe7a9;
+  background: linear-gradient(125deg, #433b68, #282848);
+  font-size: 13px;
+  font-weight: 800;
+  padding: 0 14px;
+  box-shadow: 0 4px 12px #29194225;
+}
+main[data-mobile] .space-top button.sky-notice {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 52px);
+  max-width: 100%;
+}
+main .house-view button.sky-desktop {
+  max-width: 190px;
+}
+.sky-key span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+button.sky-key svg {
+  width: 17px;
+  height: 17px;
+  color: inherit;
+}
+.stargaze .event-content button.sky-deck {
+  width: 100%;
+  margin-top: 8px;
+}
+@media (max-height: 670px) {
+  main[data-mobile] .space-top button.sky-notice {
+    display: none;
+  }
+}
+dialog.sky-book {
+  margin: auto;
+  width: min(420px, calc(100vw - 24px));
+  max-height: 90dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #fff9ed;
+  color: #47324a;
+  border: 0;
+  border-radius: 26px;
+  padding: 0;
+  box-shadow: 0 18px 70px #211c52aa;
+  font-size: 14px;
+  text-align: left;
+  line-height: 1.45;
+}
+.sky-book::backdrop {
+  background: #191833a8;
+  backdrop-filter: blur(5px);
+}
+.sky-book button,
+.sky-book select {
+  border: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 800;
+  min-height: 44px;
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: none;
+  cursor: pointer;
+}
+.sky-book button:active {
+  scale: 0.98;
+}
+.sky-book header,
+.sky-book h3,
+.sky-next,
+.sky-next label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sky-book header {
+  position: sticky;
+  top: 0;
+  background: #302952;
+  color: #ffedbd;
+  padding: 7px 12px 7px 20px;
+  z-index: 1;
+}
+.sky-book h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.sky-book header button {
+  margin-left: auto;
+  width: 44px;
+  background: #ffffff17;
+}
+.sky-book section {
+  padding: 14px 16px 20px;
+}
+.sky-next {
+  border-radius: 20px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  background: radial-gradient(ellipse at 4% 25%, #645286, #29294e 78%);
+  color: #fff1cd;
+}
+.sky-next strong,
+.sky-item small {
+  display: block;
+}
+.sky-next strong {
+  font-size: 16px;
+}
+.sky-book canvas {
+  position: static;
+  pointer-events: none;
+  filter: none;
+  width: 54px;
+  height: 54px;
+  border-radius: 18px;
+  flex: none;
+}
+.sky-next label {
+  width: 100%;
+  border-top: 1px solid #ffffff30;
+  padding-top: 6px;
+  font-size: 13px;
+}
+.sky-next select {
+  margin-left: auto;
+  background: #f9e2ad;
+  color: #423152;
+  padding: 0 8px;
+}
+.sky-book h3 {
+  margin: 15px 0 6px;
+  font-size: 16px;
+  min-height: 30px;
+}
+.sky-book h3 small,
+.sky-book h3 button {
+  margin-left: auto;
+  color: #745377;
+  font-size: 13px;
+}
+.sky-medals,
+.sky-book nav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.sky-medals div {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 7px;
+  align-items: center;
+  background: #eee9ef;
+  color: #675e73;
+  border-radius: 16px;
+  padding: 9px;
+  font-size: 13px;
+}
+.sky-medals svg {
+  grid-row: span 2;
+}
+.sky-medals [data-earned='true'] {
+  background: linear-gradient(130deg, #ffdd87, #ffedc6);
+  color: #764425;
+}
+.sky-book p,
+.sky-book footer {
+  font-size: 13px;
+  color: #716075;
+  margin: 0 0 10px;
+}
+.sky-book footer {
+  margin: 12px 2px 0;
+}
+.sky-book nav {
+  background: #ece5ed;
+  border-radius: 20px;
+  padding: 3px;
+}
+.sky-book nav [aria-pressed='true'] {
+  background: #443967;
+  color: #fff4c9;
+}
+.sky-book button.sky-item {
+  margin-top: 8px;
+  background: #fffdf8;
+  border: 1px solid #eedecf;
+  text-align: left;
+  justify-content: start;
+  width: 100%;
+  padding: 7px 10px;
+  gap: 10px;
+}
+.sky-item canvas {
+  background: #332f56;
+}
+.sky-item small {
+  font-size: 11px;
+  color: #695e70;
+}
+.sky-item b {
+  margin-left: auto;
+  color: #286653;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.sky-book button.sky-item[aria-pressed='true'] {
+  border-color: #549d85;
+  background: #e0f4ea;
+}

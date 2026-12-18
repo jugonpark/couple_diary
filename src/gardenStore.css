@@ -1,0 +1,322 @@
+.garden-hud .store-launch {
+  z-index: 2;
+  top: var(--pad);
+  right: var(--pad);
+  font: 17px var(--face);
+  padding: 10px 13px;
+  color: #784127;
+  gap: 7px;
+}
+.store-launch > svg,
+.store-title h2 > svg {
+  color: #c45063;
+}
+.store-launch span,
+.store-title span,
+.store-grid span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: #925b29;
+  background: #ffedc8;
+  padding: 5px 9px;
+  border-radius: 20px;
+}
+.garden-hud .garden-count {
+  top: calc(var(--pad) + 65px);
+  font-size: 15px;
+  padding: 8px 12px;
+  gap: 4px;
+}
+.garden-hud .garden-count svg {
+  width: 17px;
+}
+.garden-hud .decor-store {
+  width: min(640px, 96vw);
+  max-height: 94dvh;
+  overflow: hidden;
+  font-family: var(--face);
+}
+.decor-store section {
+  padding: 22px 23px 15px;
+  display: flex;
+  flex-direction: column;
+  max-height: 93dvh;
+}
+.store-title,
+.store-title h2,
+.store-confirm,
+.store-confirm > button,
+.layout-row,
+.layout-actions,
+.layout-actions button,
+.layout-row > p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.store-title h2 {
+  font: 24px var(--face);
+  margin-right: auto;
+}
+.store-title > button {
+  padding: 7px;
+  border-radius: 50%;
+  background: #f3e5d6;
+}
+.store-title small {
+  font-size: 13px;
+}
+.decor-store p,
+.layout-row p {
+  font:
+    500 13px/1.4 'Pretendard Variable',
+    sans-serif;
+  margin: 5px 0 0;
+  color: #876659;
+  word-break: keep-all;
+}
+.store-grid {
+  margin: 16px -3px 8px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  padding: 3px;
+  overflow: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+.store-grid button,
+.layout-items button {
+  border-radius: 18px;
+  background: linear-gradient(#ffefdd, #fffdf8);
+  padding: 6px 2px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  line-height: 1.25;
+  border: 1px solid #efdfc8;
+}
+.store-grid button:nth-child(4n + 2) {
+  background: linear-gradient(#ffebe5, #fffdf7);
+}
+.store-grid button:nth-child(4n + 3) {
+  background: linear-gradient(#ebf4db, #fffdf7);
+}
+.store-grid button:nth-child(4n + 4) {
+  background: linear-gradient(#e5f3fb, #fffdf7);
+}
+.store-grid button[aria-pressed='true'] {
+  border-color: #df7381;
+  outline: 2px solid #df7381;
+}
+.store-grid img {
+  height: clamp(52px, 9dvh, 82px);
+  filter: drop-shadow(0 6px 4px #8c4e3f2e);
+}
+.store-grid b,
+.store-confirm b,
+.layout-row b {
+  font: 16px var(--face);
+}
+.store-grid span {
+  font-size: 14px;
+  padding: 2px 10px;
+  margin-top: 2px;
+}
+.store-grid span.owned {
+  color: #567342;
+  background: #e6f2d6;
+}
+.store-confirm {
+  border-top: 1px dashed #dfc8b6;
+  padding-top: 12px;
+  justify-content: space-between;
+}
+.store-confirm b {
+  font-size: 19px;
+}
+.store-confirm > button,
+.layout-tools .confirm {
+  background: #628449;
+  padding: 12px 19px;
+  color: #fffdf0;
+  border-radius: 17px;
+  white-space: nowrap;
+  font: 17px var(--face);
+}
+.store-confirm > button:disabled,
+.layout-tools .confirm:disabled {
+  background: #eee0cc;
+  color: #876a58;
+}
+.decor-board {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: crosshair;
+}
+.garden-hud[data-decorating='true'] .characters,
+.garden-hud[data-decorating='true'] .garden-count {
+  pointer-events: none;
+}
+.garden-hud .layout-tools {
+  bottom: var(--pad);
+  left: 50%;
+  translate: -50% 0;
+  width: min(510px, 96%);
+  flex-direction: column;
+  padding: 10px 13px;
+  gap: 6px;
+}
+.layout-row,
+.layout-actions,
+.layout-items {
+  width: 100%;
+}
+.layout-row b {
+  white-space: nowrap;
+}
+.layout-row > img {
+  width: 41px;
+  height: 41px;
+}
+.layout-row p {
+  margin: 0;
+  font-size: 13px;
+  gap: 3px;
+}
+.layout-row p[data-invalid='true'] {
+  color: #ba3850;
+}
+.layout-tools .confirm {
+  padding: 9px 14px;
+  font-size: 16px;
+  margin-left: auto;
+}
+.layout-actions button:not(.confirm) {
+  padding: 9px 13px;
+  font-size: 15px;
+  border-radius: 17px;
+  background: #f8e8d9;
+}
+.layout-items {
+  display: flex;
+  gap: 7px;
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 2px;
+}
+.layout-items button {
+  flex: 1 0 80px;
+  padding: 1px 3px 5px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.layout-items img {
+  height: 45px;
+}
+.garden-hud[data-decorating='true'] .garden-notice {
+  top: calc(var(--pad) + 71px);
+  bottom: auto;
+  pointer-events: none;
+}
+@media (max-width: 960px) {
+  .garden-hud .store-launch {
+    padding: 8px 10px;
+    font-size: 15px;
+    gap: 4px;
+  }
+  .garden-hud .garden-count {
+    top: auto;
+    bottom: calc(var(--pad) + 157px);
+    font-size: 14px;
+  }
+  .garden-hud[data-decorating='true'] .garden-count {
+    display: none;
+  }
+  .garden-hud[data-decorating='true'] .garden-notice {
+    top: calc(var(--pad) + 125px);
+  }
+}
+@media (max-width: 550px) {
+  .decor-store section {
+    padding: 16px 11px 11px;
+  }
+  .store-title {
+    gap: 4px;
+  }
+  .store-title h2 {
+    font-size: 19px;
+    gap: 5px;
+  }
+  .store-title small,
+  .layout-row > p svg {
+    display: none;
+  }
+  .store-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .store-grid b {
+    font-size: 14px;
+  }
+  .store-grid span {
+    font-size: 12px;
+  }
+  .store-grid img {
+    height: clamp(40px, 7dvh, 61px);
+  }
+  .store-confirm > button {
+    padding: 11px;
+    font-size: 15px;
+  }
+  .store-confirm p,
+  .layout-row p {
+    font-size: 12px;
+  }
+  .garden-hud .layout-tools {
+    padding: 8px;
+  }
+  .layout-row,
+  .layout-actions,
+  .layout-actions button {
+    gap: 4px;
+  }
+  .layout-actions button:not(.confirm),
+  .layout-tools .confirm {
+    font-size: 14px;
+    padding: 9px;
+  }
+  .layout-row b {
+    font-size: 14px;
+  }
+  .garden-hud .store-launch span {
+    padding: 4px 6px;
+  }
+}
+@media (max-width: 390px) {
+  .store-launch > svg {
+    display: none;
+  }
+  .garden-hud .store-launch {
+    padding: 7px;
+    font-size: 14px;
+  }
+}
+@media (max-width: 345px) {
+  .garden-hud .garden-title small {
+    font-size: 10px;
+  }
+  .garden-hud .garden-title {
+    padding: 8px 6px;
+    gap: 4px;
+  }
+  .garden-hud .garden-title h1 {
+    font-size: 17px;
+  }
+}

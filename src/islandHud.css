@@ -1,0 +1,93 @@
+/* The same parchment, caramel edge and mint selection on every island. */
+main[data-weather],
+dialog:has(.house-view) {
+  --island-ink: var(--ink);
+  --island-paper: var(--surface);
+  --island-green: #287b69;
+  --island-shadow: var(--shadow-soft);
+}
+main[data-weather]
+  :is(
+    .right-dock.glass,
+    .near-actions,
+    .drive.glass,
+    .walk-actions,
+    .garden-hud :is(.garden-title, .garden-count, .garden-crew, .garden-zoom, .garden-tools, .garden-notice),
+    .location.glass,
+    .meter.glass,
+    .routine-key.glass,
+    .counter.glass
+  ) {
+  background: var(--island-paper);
+  border: 2px solid #fffdf5;
+  box-shadow: var(--island-shadow);
+  color: var(--island-ink);
+  border-radius: 36px;
+}
+main[data-weather] .right-dock.glass :is(.pair-key, .more-key, .moment-launch, .diary-launch) {
+  color: var(--island-ink);
+  font-size: clamp(14px, 1.4vw, 17px);
+}
+main[data-weather] .right-dock.glass .pair-key {
+  background: var(--accent-soft);
+  color: var(--accent);
+  box-shadow: none;
+}
+main[data-weather] .right-dock.glass :is(.more-key, .moment-launch, .diary-launch) svg {
+  background: var(--accent-soft);
+  color: #844926;
+  padding: 4px;
+  box-sizing: border-box;
+  width: 29px;
+  height: 29px;
+  border-radius: 50%;
+}
+main[data-weather] .right-dock.glass :is(.more-key, .diary-launch) svg {
+  background: #b9e7cf;
+  color: #266755;
+}
+dialog[aria-label='둘만의 집'] .house-view .yard-launch {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 16px;
+  background: var(--island-green);
+  color: white;
+  border-radius: 32px;
+  border: 2px solid #fffdf5;
+  box-shadow: var(--island-shadow);
+}
+dialog[aria-label='둘만의 집'] .house-view[data-outside='true'] .house-nav {
+  display: none;
+}
+dialog[aria-label='둘만의 집']:has(.house-view) .house-view[data-outside='true'] .house-panel.yard-panel {
+  width: min(94vw, 430px);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+dialog[aria-label='둘만의 집']:has(.house-view)
+  .house-view[data-outside='true']
+  .house-panel.yard-panel
+  button {
+  width: 100%;
+}
+@media (max-width: 900px) {
+  dialog[aria-label='둘만의 집'] .house-view .yard-launch {
+    font-size: 14px;
+    padding: 6px 12px;
+  }
+}
+@media (max-width: 600px) {
+  main[data-weather] .right-dock.glass :is(.more-key, .moment-launch, .diary-launch) svg {
+    width: 20px;
+    height: 20px;
+    padding: 2px;
+  }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  dialog[aria-label='둘만의 집'] .house-view .yard-launch {
+    min-height: 30px;
+    padding: 4px 9px;
+    font-size: 12px;
+  }
+}

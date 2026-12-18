@@ -1,0 +1,193 @@
+.traveler-face {
+  width: 34px;
+  height: 36px;
+  object-fit: contain;
+  flex: none;
+}
+main[data-mobile] .space-top button.explorer-key {
+  gap: 6px;
+  padding-right: 6px;
+}
+.explorer-key .traveler-face {
+  margin-left: -8px;
+}
+main .space-top .explorer-key span {
+  min-width: 0;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  font-size: 15px;
+}
+main .space-top:has(.inbox-key) .explorer-key .traveler-face {
+  width: 26px;
+}
+.parcel-key {
+  position: relative;
+}
+main[data-mobile] .space-top .explorer-key small {
+  font-size: 10px;
+}
+main[data-mobile] :is(.space-top, .space-dock) button.quest-key {
+  position: absolute;
+  left: 0;
+  bottom: 100%;
+  max-width: 100%;
+  color: var(--story-ink);
+  background: var(--story-cream);
+  box-shadow: var(--cushion), var(--edge-shadow);
+}
+main[data-mobile] .space-top button.quest-key {
+  top: 100%;
+  bottom: auto;
+}
+.quest-key b {
+  border-radius: 999px;
+  padding: 5px 8px;
+  background: var(--story-amber);
+  color: var(--story-ink);
+}
+main:has(#near-travel:popover-open) .quest-key {
+  visibility: hidden;
+}
+.quest-key svg {
+  color: var(--story-teal);
+}
+.passport,
+.quest-story {
+  padding: 16px;
+  border-radius: 22px;
+  background: var(--linen);
+  color: var(--story-ink);
+}
+.passport div,
+.passport span,
+.journey-list button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.passport strong {
+  overflow-wrap: anywhere;
+}
+.passport span {
+  margin-left: auto;
+}
+.passport progress {
+  width: 100%;
+  height: 12px;
+  accent-color: var(--story-teal);
+}
+.passport .earned-titles {
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.passport svg,
+.journey-list svg {
+  flex: none;
+}
+.journey-list {
+  display: grid;
+  gap: 10px;
+}
+.journey-list button {
+  padding: 12px 16px;
+  border-radius: 18px;
+  text-align: left;
+  background: var(--linen);
+  color: var(--story-ink);
+}
+.journey-list span {
+  flex: 1;
+  font-weight: 800;
+}
+.journey-list small {
+  display: block;
+  margin-top: 5px;
+  font-weight: 600;
+}
+.quest-story {
+  margin: 12px 0;
+  background: #e2f2e6;
+  color: #225e50;
+}
+.quest-story h3 {
+  margin: 4px 0;
+  font: 23px var(--face);
+}
+.quest-story small {
+  font-weight: 700;
+}
+@media (max-width: 365px) {
+  main .space-top:has(.inbox-key) .explorer-key .traveler-face {
+    display: none;
+  }
+  main[data-mobile] .space-top:has(.inbox-key) button.explorer-key small {
+    display: block;
+  }
+}
+
+main[data-mobile] .space-top button.star-key {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  color: var(--story-ink);
+}
+main[data-mobile] .space-top .star-key svg {
+  stroke: #96551f;
+}
+main[data-mobile] .space-top:has(.inbox-key) button.explorer-key span {
+  font-size: 13px;
+}
+main[data-mobile] .space-top:has(.inbox-key) button.explorer-key img {
+  width: 21px;
+  margin-left: -10px;
+}
+main[data-mobile] .space-top button.quest-key {
+  right: auto;
+  left: 0;
+}
+main .passport progress {
+  appearance: none;
+  border: none;
+  border-radius: 999px;
+  background: var(--paper);
+  overflow: hidden;
+  height: 9px;
+  margin-block: 10px 5px;
+}
+.passport progress::-webkit-progress-bar {
+  background: var(--paper);
+}
+.passport progress::-webkit-progress-value {
+  background: var(--story-teal);
+  border-radius: 999px;
+}
+.passport progress::-moz-progress-bar {
+  background: var(--story-teal);
+}
+main .trail-guide button:disabled {
+  opacity: 1;
+  background: #f0ebe2;
+  color: #694e42;
+}
+@media (max-width: 365px), (max-height: 540px) {
+  main[data-mobile] .space-top button.star-key {
+    display: none;
+  }
+}
+
+.journey-list > p { margin: 0 0 2px; color: var(--paper-muted); line-height: 1.55; }
+.journey-list button[data-scene] {
+  min-height: 72px;
+  border: 1px solid var(--postcard-edge, #dfcbb6);
+  background: var(--postcard-paper, #fffaf2);
+  gap: 11px;
+}
+.journey-list button[data-scene="park"] { --postcard-paper: #f9f1e8; --postcard-edge: #e8d1bc; --postcard-ink: #655035; }
+.journey-list button[data-scene="river"] { --postcard-paper: #ecf4f0; --postcard-edge: #c2dbd4; --postcard-ink: #25594f; }
+.journey-list button[data-scene="beach"] { --postcard-paper: #fff4e3; --postcard-edge: #ecd1b1; --postcard-ink: #744822; }
+.journey-list .journey-illustration, .journey-list .journey-task { color: var(--postcard-ink, #654b3e); }
+.journey-list button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.journey-list button > span { min-width: 0; }
+.journey-list button small { font-weight: 600; line-height: 1.35; }
+.journey-list .journey-task { font-size: 12px; }

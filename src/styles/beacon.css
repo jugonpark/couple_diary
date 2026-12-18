@@ -1,0 +1,317 @@
+dialog.beacon-trip {
+  position: fixed;
+  inset: 0;
+  max-width: none;
+  max-height: none;
+  width: 100%;
+  height: 100dvh;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  overflow: hidden;
+  color: #fff5d9;
+  background: #181938;
+  animation: none;
+}
+.beacon-trip canvas,
+.isle-sky,
+.isle-sea {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+.isle-sky {
+  height: 40%;
+  overflow: hidden;
+  background: linear-gradient(#151632, #373271 51%, #ac78a1 87%, #ffc19b);
+}
+.isle-sky[data-aurora='true']:before {
+  content: '';
+  position: absolute;
+  inset: -40%;
+  background: repeating-radial-gradient(
+    ellipse 65% 25% at 20% 30%,
+    transparent 52%,
+    #97fff543 77%,
+    #aea0ff29 87%,
+    transparent 100%
+  );
+  transform: rotate(-14deg);
+}
+.isle-moon {
+  position: absolute;
+  right: 14%;
+  top: 32%;
+  width: clamp(38px, 6vw, 74px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #ffefc5;
+  box-shadow:
+    0 0 34px #ffd49e,
+    0 0 75px #ffba8090;
+}
+.isle-sky i,
+.isle-sea i {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  background: #fffadf;
+  border-radius: 100%;
+  box-shadow: 0 0 6px #ffe1ba;
+}
+.isle-sky em {
+  position: absolute;
+  width: 105px;
+  height: 2px;
+  background: linear-gradient(90deg, #fffadf, transparent);
+  transform: rotate(-32deg);
+  animation: meteor 8s linear infinite;
+  opacity: 0;
+}
+.isle-sky em:after {
+  content: '';
+  position: absolute;
+  top: -2px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 0 12px #ffe09b;
+}
+@keyframes meteor {
+  0% {
+    opacity: 0;
+    translate: 13vw -8vw;
+  }
+  3% {
+    opacity: 1;
+  }
+  17%,
+  100% {
+    opacity: 0;
+    translate: -36vw 23vw;
+  }
+}
+.isle-sea {
+  top: 40%;
+  height: 60%;
+  background:
+    radial-gradient(ellipse 14% 75% at 82% 0%, #ffc5ae88, transparent),
+    linear-gradient(#9477a5, #465790 16%, #216482 48%, #15284e);
+}
+.isle-sea i {
+  width: 5%;
+  height: 2px;
+  opacity: 0.32;
+  animation: seaglint 6s ease-in-out infinite alternate;
+}
+@keyframes seaglint {
+  to {
+    transform: translateX(70%) scaleX(0.4);
+    opacity: 0.1;
+  }
+}
+.beacon-trip[data-deck='true'] .isle-sky {
+  height: 38%;
+}
+.beacon-trip[data-deck='true'] .isle-sea {
+  top: 38%;
+  height: 62%;
+}
+.beacon-trip[data-deck='true'] .isle-sea::before {
+  content: '';
+  position: absolute;
+  inset: -48px 0 auto;
+  height: 76px;
+  background: url('/isle-coast.svg') center bottom / max(100%, 660px) 100% no-repeat;
+}
+.beacon-trip[data-deck='true'] .isle-moon {
+  top: 48%;
+}
+.beacon-trip header,
+.beacon-trip footer {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(92%, 680px);
+}
+.beacon-trip header {
+  top: max(16px, env(safe-area-inset-top));
+  text-align: center;
+}
+.beacon-trip header small {
+  display: block;
+  color: #ffde9a;
+}
+.beacon-trip button,
+.our-pass button,
+.reward-book button.pass-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 44px;
+  border: 0;
+  border-radius: 22px;
+  padding: 0 14px;
+  font-weight: 800;
+  font-size: 14px;
+  background: #30274aeb;
+  color: #fff6df;
+  box-shadow: 0 3px #130c3238;
+}
+.beacon-trip header button:first-child {
+  padding: 0;
+}
+.beacon-trip footer {
+  bottom: max(20px, env(safe-area-inset-bottom));
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.beacon-trip footer span {
+  width: 100%;
+  font-size: 14px;
+  text-align: center;
+  text-shadow: 0 1px 5px #191435;
+}
+.beacon-trip[data-deck='true'] footer span {
+  width: fit-content;
+  max-width: 100%;
+  grid-column: 1 / -1;
+  justify-self: center;
+  padding: 6px 12px;
+  border-radius: 18px;
+  background: #211d40db;
+  text-shadow: none;
+}
+.beacon-trip[data-deck='true'] footer {
+  display: grid;
+  grid-template-columns: auto auto;
+}
+.beacon-trip footer button:last-child {
+  background: #ffdc8f;
+  color: #412840;
+  min-height: 48px;
+  padding: 0 21px;
+  box-shadow: 0 4px #c58d6d;
+}
+.reward-book button.pass-key,
+.our-pass .pass-title {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px;
+  border-radius: 16px;
+  height: 52px;
+  background: linear-gradient(112deg, #314565, #503668);
+  color: #ffe7a8;
+}
+.pass-key span,
+.pass-title span {
+  margin-left: auto;
+}
+.our-pass {
+  display: grid;
+  gap: 10px;
+  color: #5d3e37;
+  background: #fff7e5;
+  padding: 12px;
+  border-radius: 20px;
+}
+.our-pass .pass-title {
+  font-size: 15px;
+}
+.our-pass button {
+  background: #236957;
+  color: white;
+  justify-self: start;
+}
+.our-pass button.pass-sail {
+  justify-self: stretch;
+}
+.our-pass button:disabled {
+  background: #eee2cd;
+  color: #684b41;
+}
+.our-pass p {
+  font-size: 13px;
+  margin: 0;
+  color: #66412f;
+}
+.pass-map {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  text-align: center;
+  padding: 6px 0;
+  gap: 14px 4px;
+  background: radial-gradient(#dbbf9e70 0.8px, transparent 1px) 0 0/10px 10px;
+}
+.pass-map b,
+.pass-map small {
+  display: block;
+  font-size: 14px;
+}
+.pass-map small {
+  font-size: 12px;
+}
+.pass-map > div > div {
+  border-radius: 50%;
+  border: 4px double currentColor;
+  width: 78px;
+  height: 78px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  margin: 0 auto 5px;
+  transform: rotate(-9deg);
+  color: #247363;
+}
+.pass-map > div:nth-child(even) > div {
+  color: #90496a;
+  transform: rotate(10deg);
+}
+.pass-map > div[data-ink='false'] > div {
+  border: 2px dashed #c4ac98;
+  color: #91786a;
+  background: #fbf1dc;
+}
+.pass-gift {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .isle-sea i,
+  .isle-sky em {
+    animation: none;
+  }
+  .isle-sky em {
+    opacity: 0.75;
+  }
+}
+
+.isle-sky[data-gold='true'] em {
+  height: 3px;
+  background: linear-gradient(90deg, #ffeb87, transparent);
+  filter: drop-shadow(0 0 5px #ffa734);
+}
+.isle-sky[data-gold='true'] em:after {
+  background: #fff79c;
+  box-shadow: 0 0 10px 3px #ffbf47;
+}
+.our-pass .pass-gift button:disabled {
+  opacity: 1;
+  color: #624734;
+}
+
+svg.isle-moon{background:#37365c;height:auto;box-shadow:0 0 24px #ffe7b957}

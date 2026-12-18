@@ -1,0 +1,21 @@
+services:
+  diary:
+    build: .
+    restart: unless-stopped
+    environment:
+      PUBLIC_ORIGIN: https://${DOMAIN:?Set DOMAIN}
+    volumes:
+      - diary:/data
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [diary]
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN}
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+volumes:
+  diary:
+  caddy:

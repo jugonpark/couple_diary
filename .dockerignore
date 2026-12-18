@@ -1,0 +1,13 @@
+node_modules
+dist
+.git
+.diary
+.artifacts
+.env*
+**/*.sqlite*
+*.log
+tests
+docs/**
+!docs/design/
+!docs/design/storybook.png
+tools

@@ -1,0 +1,243 @@
+dialog.tank-book {
+  width: min(92vw, 400px);
+  max-height: 82dvh;
+  padding: 18px;
+  border: 0;
+  border-radius: 26px;
+  background: #fffbf2;
+  color: #593f32;
+  overflow: auto;
+  margin: auto;
+}
+dialog.tank-book::backdrop {
+  background: #36213966;
+  backdrop-filter: blur(4px);
+}
+.nature-book {
+  color: #523b30;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+.nature-book header {
+  background: linear-gradient(130deg, #dbf1ed, #fff1d0);
+  border-radius: 18px;
+  padding: 14px;
+  font-size: 17px;
+  color: #255e56;
+}
+.nature-book small,
+.trail-guide .nature-book small {
+  display: block;
+  font-size: 12px;
+  color: #63594e;
+  font-weight: 500;
+  margin-top: 3px;
+}
+.nature-book nav {
+  display: flex;
+  gap: 5px;
+  margin-top: 8px;
+}
+.nature-book article {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 2px;
+  border-bottom: 1px dashed #e0d4bf;
+}
+.nature-book article div {
+  flex: 1;
+}
+.nature-book em {
+  font-style: normal;
+  font-size: 12px;
+  color: #267362;
+}
+.specimen {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, currentColor 18%, white);
+}
+.nature-book article button,
+.trail-guide .nature-book nav button,
+.tank-book .nature-book > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  border: 0;
+  border-radius: 16px;
+  padding: 0 10px;
+  background: #f5ebdf;
+  color: #624735;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+.tank-book .nature-book > button {
+  float: right;
+  margin: 6px;
+}
+.nature-book article button:disabled {
+  opacity: 0.55;
+}
+.trail-guide .nature-book nav button[aria-pressed='true'],
+.nature-book article button {
+  background: #286957;
+  color: white;
+}
+.trail-guide .hunt-tabs button {
+  white-space: nowrap;
+  font-size: 13px;
+  padding: 4px;
+  flex: 1 1 auto;
+  width: auto;
+}
+.home-hobby:has(button + button) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.home-hobby:has(button + button) > div {
+  flex: 1;
+  min-width: 84px;
+}
+.home-hobby:has(button + button) button {
+  min-height: 44px;
+  padding: 0 8px;
+}
+
+.fish-window {
+  position: relative;
+  height: 128px;
+  border-radius: 18px;
+  margin: 10px 0;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 84% 22%, #ffffffaa 3px, transparent 4px),
+    radial-gradient(circle at 81% 35%, #ffffff88 5px, transparent 6px),
+    radial-gradient(circle at 17% 52%, #ffffffaa 3px, transparent 4px),
+    radial-gradient(ellipse 28% 24% at 20% 111%, #fee2b8 98%, transparent),
+    radial-gradient(ellipse 72% 24% at 92% 112%, #fff1cd 99%, transparent),
+    linear-gradient(#ccf3ea, #84cbd7 65%, #5fabbc);
+}
+.fish-window > div {
+  position: absolute;
+  animation: swim-across 13s linear infinite;
+}
+.fish-window svg {
+  animation: fin-bob 2.1s ease-in-out infinite alternate;
+}
+@keyframes swim-across {
+  0%,
+  100% {
+    left: 4%;
+    transform: scaleX(1);
+  }
+  47% {
+    left: 74%;
+    transform: scaleX(1);
+  }
+  50% {
+    left: 74%;
+    transform: scaleX(-1);
+  }
+  97% {
+    left: 4%;
+    transform: scaleX(-1);
+  }
+}
+@keyframes fin-bob {
+  to {
+    transform: translateY(-5px) rotate(-6deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fish-window > div,
+  .fish-window svg {
+    animation: none;
+    left: 36%;
+  }
+}
+
+.fish-window > span {
+  position: absolute;
+  bottom: 0;
+  font-size: 28px;
+}
+.tank-book article {
+  flex-wrap: wrap;
+}
+.tank-book article div {
+  min-width: 72px;
+  overflow-wrap: anywhere;
+}
+.tank-book article form {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+}
+.tank-book input {
+  border: 1px solid #dac8ad;
+  border-radius: 13px;
+  min-width: 0;
+  flex: 1;
+  padding: 8px;
+  font-size: 16px;
+}
+.tank-edit summary {
+  line-height: 44px;
+  cursor: pointer;
+  color: #226556;
+}
+.tank-edit button {
+  background: #f2ece5;
+  color: #674b3b;
+  border-radius: 13px;
+  min-height: 44px;
+  flex: 1;
+  font-size: 13px;
+  padding: 0;
+  border: 0;
+}
+.tank-edit button[aria-pressed='true'] {
+  background: #286957;
+  color: white;
+}
+.pier section {
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: linear-gradient(120deg, #32375d, #48587c);
+  color: #fff5cc;
+}
+.trail-guide .pier section b,
+.trail-guide .pier section small {
+  color: inherit;
+  background: none;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+.trail-guide .pier section small {
+  color: white;
+  margin-top: 6px;
+}
+.trail-guide .pier section button {
+  justify-content: center;
+  color: #533d30;
+  background: #ffdfa4;
+  min-height: 44px;
+  margin-bottom: 0;
+}
+.trail-guide .pier section progress {
+  margin-top: 8px;
+  accent-color: #ffcc79;
+}
+
+.pier section{margin-bottom:10px}
+.tank-book article small{word-break:keep-all}

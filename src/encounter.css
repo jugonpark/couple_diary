@@ -1,0 +1,81 @@
+.house-tools button.tender-launch,
+.garden-tools button.tender-launch {
+  background: #ffe1e1;
+  color: #a13e59;
+  white-space: nowrap;
+}
+.tender-menu {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  justify-content: space-between;
+  flex: 1;
+  color: #8f4251;
+  font: 14px var(--face);
+}
+.house-panel .tender-menu button,
+.garden-tools .tender-menu button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 16px;
+  padding: 9px 7px;
+  background: #ffdfde;
+  color: #95384d;
+  font: 14px var(--face);
+  margin: 0;
+  white-space: nowrap;
+  min-height: 36px;
+}
+.tender-menu button:last-child {
+  background: #f6e7d9;
+  min-width: 32px;
+}
+.house-panel .tender-menu {
+  margin: 6px 0;
+}
+.garden-hud .garden-tools .tender-menu button svg:only-child {
+  display: block;
+}
+dialog[aria-label='둘만의 집'] .house-view .house-panel:has(.tender-menu) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 14px;
+  min-width: min(335px, 95vw);
+}
+dialog[aria-label='둘만의 집'] .house-view .house-panel .tender-menu button {
+  width: auto;
+  flex: 1;
+  max-width: 95px;
+  min-height: 40px;
+  flex-direction: column;
+  padding: 4px 6px;
+}
+.house-panel .tender-menu strong {
+  padding-left: 10px;
+}
+@media (max-width: 900px) {
+  dialog[aria-label='둘만의 집']:has(.house-view)
+    .house-view[data-dock='true']
+    .house-panel:has(.tender-launch) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  dialog[aria-label='둘만의 집']:has(.house-view)
+    .house-view[data-dock='true']
+    .house-panel:has(.tender-menu) {
+    display: flex;
+  }
+}
+.garden-tools:has(.tender-menu) {
+  min-width: min(360px, 94vw);
+}
+@media (max-width: 380px) {
+  .tender-menu button svg:not(:only-child) {
+    display: none;
+  }
+  .house-tools button {
+    padding-inline: 5px;
+  }
+}

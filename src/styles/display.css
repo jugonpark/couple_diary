@@ -1,0 +1,112 @@
+main .space-sheet:has(.exhibit) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.exhibit {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  font-size: 14px;
+}
+.exhibit-tabs,
+.exhibit-list,
+.exhibit-title {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+main .exhibit-tabs button {
+  flex: 1;
+  justify-content: center;
+}
+.exhibit-title {
+  justify-content: space-between;
+  min-height: 44px;
+}
+.exhibit-title b {
+  font: 17px var(--face);
+}
+.exhibit-list {
+  flex-direction: column;
+  align-items: stretch;
+}
+main .exhibit-list button {
+  justify-content: start;
+}
+.exhibit-list span {
+  margin-left: auto;
+  font-size: 12px;
+}
+.portrait-row,
+.exhibit-album,
+.display-rail {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.portrait-row,
+.display-rail {
+  padding: 14px;
+  border-radius: 24px;
+  background: var(--linen);
+}
+main .exhibit :is(.portrait-row, .display-rail, .exhibit-album) button {
+  background: var(--paper);
+  color: var(--story-ink);
+  padding: 6px;
+  min-width: 0;
+  display: grid;
+  place-items: center;
+  gap: 4px;
+  border-radius: 16px;
+  border: 1px solid var(--stitch);
+  min-height: 44px;
+  overflow: hidden;
+}
+main .exhibit .portrait-row button {
+  border-radius: 22px;
+  border: 5px solid #b7754e;
+  min-height: 94px;
+  box-shadow: 0 3px #895233;
+}
+main .exhibit :is(.portrait-row, .display-rail, .exhibit-album) button[aria-pressed='true'] {
+  outline: 3px solid var(--story-teal);
+  outline-offset: 1px;
+}
+.exhibit img {
+  width: 100%;
+  height: 76px;
+  object-fit: contain;
+  border-radius: 12px;
+  background: #ecd6ba;
+}
+.exhibit-album span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  width: 100%;
+  font-size: 12px;
+}
+.exhibit-album p {
+  grid-column: 1/-1;
+}
+.display-rail {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px 6px;
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--linen) 0 calc(50% - 7px),
+    #bc835d calc(50% - 7px) 50%
+  );
+}
+main .display-rail button {
+  height: 44px;
+}
+@media (max-width: 365px) {
+  .display-rail {
+    padding-inline: 4px;
+    gap: 14px 4px;
+  }
+  main .exhibit-tabs button {
+    padding-inline: 6px;
+  }
+}

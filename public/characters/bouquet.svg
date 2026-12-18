@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="340" viewBox="0 0 160 170">
+  <defs>
+    <linearGradient id="paper" x2=".8" y2="1"><stop stop-color="#fff9d9"/><stop offset="1" stop-color="#f9bc95"/></linearGradient>
+    <linearGradient id="leaf" x2="0" y2="1"><stop stop-color="#c7e785"/><stop offset="1" stop-color="#679962"/></linearGradient>
+    <path id="bloom" d="M0-17C-13-34-31-12-18-4C-37 2-23 27-10 15C-7 35 18 27 14 11C32 15 33-10 16-9C24-27 4-31 0-17Z" stroke="#9d5244" stroke-width="1.8"/>
+    <g id="seed"><circle r="9" fill="#ffbb43" stroke="#b76638" stroke-width="1.8"/><ellipse cx="-2" cy="-3" rx="4" ry="3" fill="#fff8b1"/></g>
+  </defs>
+  <g stroke-linejoin="round" stroke="#9c5849" stroke-width="2.4" stroke-linecap="round">
+    <path fill="#ffdfcb" d="M17 67L80 12L145 65L90 128H71Z"/>
+    <path fill="url(#leaf)" stroke="#567a50" d="M78 107Q18 88 13 28Q39 32 57 56Q42 29 55 8Q78 23 81 51Q97 9 123 14Q125 31 110 50Q130 32 148 41Q136 79 89 107Z"/>
+    <g transform="translate(76 39) rotate(15)"><use href="#bloom" fill="#ff90ac"/><use href="#seed"/></g>
+    <g transform="translate(46 63) rotate(-25)"><use href="#bloom" fill="#fff9df"/><use href="#seed"/></g>
+    <g transform="translate(110 62) rotate(25)"><use href="#bloom" fill="#f4a8d7"/><use href="#seed"/></g>
+    <g transform="translate(79 76) scale(.82)"><use href="#bloom" fill="#ff7185"/><use href="#seed"/></g>
+    <path fill="url(#paper)" d="M18 74Q45 79 80 100Q112 79 142 74L92 132L100 152Q79 159 60 152L68 132Z"/>
+    <path fill="#fff2d5" d="M142 74Q96 87 68 132H92Z"/>
+    <path d="M78 127L55 156L69 152L74 164L83 132L92 165L101 150L114 153L86 124Z" fill="#db506b"/>
+    <path fill="#ff8190" d="M80 123Q38 87 43 123Q44 144 80 127Q122 146 117 118Q114 93 80 123Z"/>
+    <path fill="none" stroke="#fcbdab" d="M51 115Q54 110 67 118M94 119Q106 108 110 114"/>
+    <circle cx="80" cy="124" r="9" fill="#ffcc68"/>
+  </g>
+</svg>

@@ -1,0 +1,371 @@
+main[data-weather] > canvas {
+  top: 0;
+  height: 100%;
+}
+main[data-weather] .location {
+  pointer-events: auto;
+  text-align: left;
+  padding: 8px 17px 8px 10px;
+  min-width: 0;
+}
+.location small {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  letter-spacing: 0;
+}
+.location small svg {
+  height: 16px;
+  width: 16px;
+}
+main[data-weather] .meter {
+  width: clamp(210px, 25vw, 330px);
+  padding: 9px 16px;
+  gap: 9px;
+}
+main[data-weather] .meter svg {
+  width: 30px;
+}
+main[data-weather] .track {
+  height: 10px;
+  margin-top: 3px;
+}
+main[data-weather] .meter :is(b, h2) {
+  font-size: 16px;
+}
+.routine-key,
+.right-dock button.glass,
+.right-dock .pair-key,
+.right-dock .more-key,
+.tray-head,
+.tray-head button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.routine-key {
+  height: 52px;
+  padding: 0 16px;
+  font: 18px var(--face);
+  color: #426e60;
+}
+main .right-dock.glass {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  pointer-events: auto;
+  gap: 2px;
+  padding: 6px;
+  border-radius: 32px;
+  background: #fffcf3f7;
+  white-space: nowrap;
+}
+main .right-dock.glass :is(.pair-key, .more-key, .moment-launch, .diary-launch) {
+  font: 18px var(--face);
+  color: #61463e;
+  box-shadow: none;
+  background: transparent;
+  border: 0;
+  padding: 0 17px;
+  height: 49px;
+  border-radius: 25px;
+  backdrop-filter: none;
+}
+main .right-dock.glass .pair-key {
+  background: linear-gradient(#ff9392, #ef6773);
+  color: white;
+  box-shadow: inset 0 -3px #da54614d;
+}
+main .right-dock.glass .diary-launch svg:last-child {
+  display: none;
+}
+main .right-dock.glass .moment-launch svg {
+  display: block;
+  color: #c15062;
+}
+main .right-dock.glass button:hover {
+  transform: none;
+  filter: brightness(0.95);
+}
+main:has(#moments:popover-open) .moment-launch,
+main:has(#trip-menu:popover-open) .more-key {
+  background: #ffe7da;
+}
+#trip-menu,
+#routine,
+main[data-weather] #moments {
+  margin: 0;
+  width: min(360px, 94vw);
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #fffbf3fc;
+  padding: 16px;
+  pointer-events: auto;
+  font: 16px var(--face);
+  color: #604239;
+  scrollbar-width: thin;
+}
+#routine {
+  display: none;
+  gap: 12px;
+}
+#routine:popover-open {
+  display: grid;
+}
+#routine .timer {
+  width: 100%;
+}
+#routine .timer,
+#routine .todo {
+  border-radius: 18px;
+  background: #f9efe2;
+  box-shadow: none;
+  border: none;
+}
+.tray-head {
+  justify-content: space-between;
+  font-size: 21px;
+}
+.tray-head button {
+  height: 36px;
+  width: 36px;
+  border-radius: 50%;
+  background: #f6eadd;
+}
+.trip-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 12px 0;
+}
+.trip-grid button {
+  background: #f8ecdd;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 12px 0;
+  border-radius: 15px;
+  font-size: 15px;
+}
+.trip-grid button svg {
+  color: #bc5b65;
+}
+.trip-grid button:nth-child(3n + 2) svg {
+  color: #548674;
+}
+.trip-grid button:nth-child(3n) svg {
+  color: #9670a4;
+}
+#trip-menu .camp-menu-wrap {
+  align-items: stretch;
+}
+/* Give the open cooking submenu its own space on short screens. */
+#trip-menu .camp-menu-trigger {
+  justify-content: center;
+  background: #ffe4da;
+  border-radius: 16px;
+  box-shadow: none;
+}
+#trip-menu :is(.camp-menu-panel, .tests, .tests-panel, .zoom) {
+  position: static;
+  inset: auto;
+  translate: none;
+  width: 100%;
+  max-height: none;
+  box-shadow: none;
+  overflow: visible;
+  min-width: 0;
+}
+#trip-menu .zoom {
+  justify-content: space-evenly;
+  margin: 10px 0;
+  background: #f9eee2;
+  border: 0;
+}
+#trip-menu .zoom button {
+  width: 32%;
+}
+#trip-menu .tests {
+  align-items: center;
+  display: flex;
+}
+#trip-menu .tests button {
+  font-size: 13px;
+  min-height: 34px;
+}
+#trip-menu .tests-panel {
+  padding: 4px;
+  gap: 5px;
+}
+main[data-weather] .drive {
+  white-space: nowrap;
+}
+main[data-weather] .near-actions {
+  width: max-content;
+  max-width: 96vw;
+  flex-wrap: wrap;
+}
+main[data-weather]:has(:popover-open)
+  :is(.drive, .walk-actions, .toast, .companion, .camp-world-hints, .invitation, .walk-status),
+main[data-weather]:has(.invitation) :is(.near-actions, .companion, .toast, .camp-world-hints),
+main[data-weather]:has(.characters :is([data-motion='hold'], [data-motion='hug'])) .camp-world-hints {
+  visibility: hidden;
+}
+main[data-weather] .toast {
+  z-index: 5;
+}
+main[data-weather] .time-pick {
+  flex-wrap: wrap;
+}
+main[data-weather] .time-pick button {
+  padding: 8px 10px;
+  min-width: 40px;
+}
+main[data-weather]:not([data-season='봄']) .petal,
+main[data-weather]:not([data-weather='맑음']) :is(.birds, .glint, .orb, .petal) {
+  display: none;
+}
+main[data-period='day'][data-season='겨울'] {
+  background: linear-gradient(#adcee9, #e3f1ff 54%, #ffefe3);
+}
+main[data-period='day'][data-season='가을'] {
+  background: linear-gradient(#abd8e5, #ffedcc 64%, #ffc69f);
+}
+main[data-period='day'][data-season='여름'] {
+  background: linear-gradient(#8bcef3, #d4f9ee 72%, #fdfacb);
+}
+main[data-weather]:not([data-weather='맑음']) .sky {
+  background: linear-gradient(#637a9d60, #c2cde13d);
+}
+main[data-weather='비'] .sky {
+  filter: brightness(0.89);
+}
+main[data-weather='눈'] .sky {
+  background: linear-gradient(#a4b5d960, #deebff80);
+}
+@media (max-width: 760px) {
+  main[data-weather] .location {
+    padding: 4px 9px 4px 5px;
+  }
+  main[data-weather] .location small {
+    font-size: 11px;
+    margin-bottom: 0;
+  }
+  main[data-weather] .location small svg {
+    width: 13px;
+    height: 13px;
+  }
+  main[data-weather] .location h1 {
+    font-size: 18px;
+  }
+  main[data-weather] .meter {
+    width: 100%;
+    padding: 5px 10px;
+  }
+  main[data-weather] .meter svg {
+    width: 22px;
+    height: 22px;
+  }
+  main[data-weather] .meter .grow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  main[data-weather] .meter .grow > div:first-child {
+    gap: 6px;
+  }
+  main[data-weather] .meter :is(b, h2) {
+    font-size: 13px;
+  }
+  main[data-weather] .track {
+    flex: 1;
+    margin: 0;
+  }
+  .routine-key {
+    height: 40px;
+    padding: 0 9px;
+    gap: 4px;
+    font-size: 14px;
+  }
+  main .right-dock.glass {
+    width: min(94vw, 430px);
+    justify-content: space-evenly;
+    border-radius: 23px;
+    padding: 4px;
+  }
+  main .right-dock.glass :is(.pair-key, .more-key, .moment-launch, .diary-launch) {
+    flex-direction: column;
+    height: 53px;
+    gap: 3px;
+    padding: 0 4px;
+    min-width: 19vw;
+    font-size: 14px;
+    border-radius: 18px;
+  }
+  main .right-dock.glass :is(.pair-key, .more-key, .moment-launch, .diary-launch) {
+    min-width: min(19vw, 86px);
+  }
+  main.together[data-weather]:has(.invitation, .toast:not(:empty)) .walk-status {
+    visibility: hidden;
+  }
+}
+#trip-menu .plaza-key {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  font-size: 16px;
+  color: #376852;
+  background: #ddf0df;
+  margin-bottom: 7px;
+  height: 41px;
+  border-radius: 15px;
+}
+#trip-menu button:hover,
+.routine-key:hover {
+  filter: brightness(0.95);
+}
+main[data-weather] .right-dock.glass {
+  max-height: none;
+}
+main[data-weather]:has(.near-actions) .camp-pin-anchor.focused,
+main[data-weather]:has(.characters button:hover) .camp-pin-anchor.focused {
+  visibility: hidden;
+}
+main[data-weather] .near-actions button {
+  min-height: 39px;
+}
+main[data-weather] .near-actions [data-near='festival'] {
+  background: #ae4657;
+  color: white;
+}
+main[data-weather] .near-actions [data-near='plaza'] {
+  color: #48725c;
+}
+main[data-weather] .near-actions:has([data-near='festival']) [data-near='bench'],
+main[data-weather] .near-actions:has([data-near='festival']) [data-near='garden'] {
+  display: none;
+}
+@media (max-width: 760px) {
+  main[data-weather] .near-actions button {
+    padding-inline: 6px;
+  }
+  main[data-weather] .near-actions {
+    font-size: 12px;
+  }
+  main.together[data-weather] .walk-status {
+    max-width: calc(100vw - 175px);
+    padding: 9px 10px;
+  }
+  main.together[data-weather] .walk-status span {
+    max-width: 100%;
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
+  main[data-weather] .right-dock.glass button svg {
+    width: 20px;
+    height: 20px;
+  }
+}

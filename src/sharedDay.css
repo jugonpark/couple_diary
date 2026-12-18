@@ -1,0 +1,303 @@
+dialog[aria-label='함께한 하루'] {
+  width: min(560px, 95vw);
+  background: #fffaf2;
+  color: #644337;
+  max-height: 94dvh;
+  scrollbar-width: thin;
+}
+.day-link,
+.journal .day-link {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  background: #ffdfdb;
+  color: #923946;
+  padding: 12px;
+  border-radius: 16px;
+  margin-top: 10px;
+  font: 16px var(--face);
+}
+.day-link small {
+  font:
+    600 12px 'Pretendard Variable',
+    sans-serif;
+  margin-left: auto;
+}
+.day-link svg,
+.day-tasks svg {
+  flex: none;
+}
+.shared-day,
+.day-start {
+  font:
+    500 15px/1.48 'Pretendard Variable',
+    sans-serif;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.shared-day h3,
+.day-start h3 {
+  font: 21px/1.35 var(--face);
+}
+.day-date,
+.day-progress,
+.day-letter form div,
+.day-faces,
+.day-tasks button,
+.day-start > div,
+.day-primary,
+.day-record,
+.day-tasks em,
+.day-faces small,
+.day-locked {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.day-date,
+.day-progress,
+.day-letter form div {
+  justify-content: space-between;
+}
+.day-date {
+  color: #916758;
+  font-size: 13px;
+  margin-bottom: 10px;
+  margin-top: -8px;
+}
+.day-date button,
+.day-record {
+  color: #9e3f53;
+  background: #ffe5df;
+  padding: 6px 10px;
+  border-radius: 13px;
+  font-weight: 700;
+}
+.day-letter,
+.day-start {
+  background: radial-gradient(ellipse at top, #ffe1dc, #fff4e6 78%);
+  border: 1px solid #f4d7c7;
+  border-radius: 24px;
+  text-align: center;
+  padding: 16px 20px;
+}
+.day-faces,
+.day-start > div {
+  justify-content: center;
+  gap: 30px;
+  position: relative;
+  margin-bottom: 8px;
+  color: #d9506b;
+}
+.day-faces > div {
+  width: 82px;
+  min-width: 0;
+}
+.day-faces img,
+.day-start img {
+  height: 60px;
+  width: 64px;
+  object-fit: contain;
+  margin: auto;
+  filter: drop-shadow(0 3px 2px #7f312c22);
+}
+.day-faces small {
+  margin: -3px auto 0;
+  background: #fffaf5;
+  position: relative;
+  justify-content: center;
+  max-width: 100%;
+  border-radius: 14px;
+  color: #81443f;
+  padding: 3px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.day-love {
+  position: absolute;
+  top: 25%;
+}
+.day-letter > b {
+  font-size: 13px;
+  color: #ac4556;
+}
+.day-letter h3 {
+  margin: 4px 0 10px;
+}
+.day-letter form p,
+.day-start p {
+  font-size: 14px;
+  margin: 8px auto;
+  color: #825c4d;
+}
+.day-letter textarea {
+  display: block;
+  width: 100%;
+  border: 1px solid #ecccbc;
+  border-radius: 16px;
+  background: #fffcf8;
+  padding: 12px;
+  resize: vertical;
+  font: inherit;
+  min-height: 72px;
+}
+.day-letter textarea:focus {
+  outline: 2px solid #c36471;
+}
+.shared-day small {
+  color: #856456;
+  font-size: 12px;
+}
+.day-letter form div {
+  margin-top: 5px;
+}
+.day-primary {
+  width: 100%;
+  justify-content: center;
+  background: #bd4961;
+  color: white;
+  padding: 10px 8px;
+  border-radius: 15px;
+  font: 17px var(--face);
+  margin-top: 10px;
+  box-shadow: 0 3px #973645;
+}
+.day-primary:disabled {
+  background: #e8ceca;
+  color: #774d47;
+  box-shadow: none;
+}
+.day-answers {
+  display: grid;
+  gap: 8px;
+}
+.day-answers > div {
+  border-radius: 16px;
+  background: #fffdf9;
+  padding: 10px 14px;
+  text-align: left;
+  min-width: 0;
+}
+.day-answers b {
+  font-size: 13px;
+  color: #a84958;
+}
+.day-answers p {
+  white-space: pre-wrap;
+}
+.day-answers > div:nth-child(2) b {
+  color: #39715d;
+}
+.day-record {
+  justify-self: center;
+}
+.day-progress {
+  margin-top: 20px;
+}
+.day-progress h3 {
+  font-size: 19px;
+}
+.day-progress span,
+.day-letter [role='alert'] {
+  color: #aa364b;
+}
+.day-meter {
+  display: flex;
+  gap: 6px;
+  margin: 8px 0;
+}
+.day-meter i {
+  background: #eedfd0;
+  border-radius: 6px;
+  height: 6px;
+  flex: 1;
+}
+.day-meter [data-full='true'] {
+  background: #e56e80;
+}
+.day-tasks {
+  display: grid;
+  gap: 6px;
+}
+.day-tasks button {
+  text-align: left;
+  gap: 12px;
+  background: #fffef9;
+  border: 1px solid #efdecb;
+  padding: 11px 13px;
+  border-radius: 16px;
+  color: #b84c61;
+}
+.day-tasks button:nth-child(2) {
+  color: #42836b;
+}
+.day-tasks button:nth-child(3) {
+  color: #8466a2;
+}
+.day-tasks button:hover:enabled {
+  background: #fff0e1;
+}
+.day-tasks span {
+  flex: 1;
+  color: #654537;
+}
+.day-tasks small {
+  display: block;
+}
+.day-tasks button[data-done='true'] {
+  background: #edf6eb;
+  border-color: #d8e8cf;
+}
+.day-tasks em {
+  font: 14px var(--face);
+  color: #376951;
+}
+.day-answers p {
+  margin-top: 2px;
+}
+dialog[aria-label='함께한 하루'] section {
+  padding: 18px 22px;
+}
+dialog[aria-label='함께한 하루'] section > div:first-child {
+  margin-bottom: 12px;
+}
+.day-date {
+  margin-top: 0;
+}
+.day-tasks button {
+  padding-block: 9px;
+}
+.day-tasks button[data-done='true'] {
+  opacity: 1;
+}
+@media (max-width: 540px) {
+  dialog[aria-label='함께한 하루'] section {
+    padding: 14px;
+  }
+  .day-letter {
+    padding: 12px;
+  }
+  .day-letter h3 {
+    font-size: 19px;
+  }
+  .day-tasks button {
+    padding: 9px;
+    gap: 7px;
+  }
+  .day-link,
+  .journal .day-link {
+    gap: 4px;
+    padding: 10px 6px;
+    font-size: 15px;
+  }
+  .day-progress h3 {
+    font-size: 16px;
+  }
+  .day-faces img {
+    height: 49px;
+  }
+  .day-date {
+    margin-top: 0;
+  }
+}

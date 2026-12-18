@@ -1,0 +1,276 @@
+.growth-launch {
+  margin-top: 10px;
+  width: 100%;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  background: #f8e4da;
+  color: #894635;
+  padding: 10px;
+  border-radius: 14px;
+  font: 16px var(--face);
+}
+.growth-launch span {
+  margin-left: auto;
+  font-size: 13px;
+}
+dialog:has(.growth-book) {
+  width: min(620px, 95vw);
+  background: #fffaf1;
+}
+.growth-book {
+  grid-template-columns: minmax(0, 1fr);
+  --accent: #965631;
+  --soft: #ffe5c4;
+  display: grid;
+  gap: 13px;
+  font: 16px/1.35 var(--face);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.growth-book[data-species='raccoon'] {
+  --accent: #ab455e;
+  --soft: #ffdee5;
+}
+.growth-book[data-species='rabbit'] {
+  --accent: #477249;
+  --soft: #e5f1cc;
+}
+.growth-book[data-species='cat'] {
+  --accent: #66528e;
+  --soft: #eee5ff;
+}
+.growth-book small {
+  display: block;
+  color: #806053;
+  font-size: 13px;
+}
+.growth-tabs,
+.growth-likes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.growth-tabs button,
+.growth-invite,
+.growth-likes > div,
+.growth-source,
+.growth-summary,
+.growth-detail details > div,
+.growth-score {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.growth-tabs button {
+  font-size: 18px;
+  background: #f4ede4;
+  border: 2px solid transparent;
+  border-radius: 17px;
+  padding: 5px 13px;
+  color: #715040;
+  justify-content: center;
+}
+.growth-tabs img {
+  width: 32px;
+  height: 36px;
+  object-fit: contain;
+}
+.growth-tabs button[aria-pressed='true'] {
+  background: var(--soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.growth-hero {
+  background:
+    radial-gradient(ellipse at 18% 55%, #fffcf1, transparent 42%),
+    linear-gradient(115deg, var(--soft), #fff6e8);
+  border-radius: 24px;
+  display: grid;
+  grid-template-columns: 32% 1fr;
+  align-items: center;
+  padding: 16px 22px 16px 6px;
+  gap: 14px;
+}
+.growth-portrait {
+  position: relative;
+  text-align: center;
+  color: var(--accent);
+}
+.growth-portrait img {
+  height: 138px;
+  width: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 3px #78452b26);
+}
+.growth-portrait svg {
+  position: absolute;
+  left: 7%;
+  top: 8%;
+  rotate: -14deg;
+}
+.growth-portrait svg:last-child {
+  left: auto;
+  right: 0;
+  top: 65%;
+  rotate: 12deg;
+}
+.growth-hero h3 {
+  font-size: 25px;
+  color: var(--accent);
+  margin-top: 3px;
+}
+.growth-meter {
+  height: 12px;
+  background: #fff;
+  border-radius: 12px;
+  margin: 7px 0 4px;
+  overflow: hidden;
+}
+.growth-meter div {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 12px;
+}
+.growth-score,
+.growth-summary,
+.growth-invite {
+  justify-content: space-between;
+}
+.growth-score {
+  font-size: 13px;
+  color: var(--accent);
+}
+.growth-quote {
+  margin-top: 10px;
+}
+.growth-likes {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.growth-likes > div {
+  background: white;
+  border-radius: 15px;
+  padding: 10px 7px;
+  box-shadow: 0 2px 0 #efddca;
+  justify-content: center;
+}
+.growth-likes svg {
+  color: var(--accent);
+  width: 19px;
+  flex: none;
+}
+.growth-likes img {
+  width: 46px;
+}
+.growth-detail {
+  padding: 5px;
+}
+.growth-summary b {
+  font-size: 18px;
+}
+.growth-source {
+  width: 100%;
+  background: #fff;
+  border: 1px dashed #edcbb4;
+  border-radius: 14px;
+  margin-top: 8px;
+  padding: 10px 12px;
+  text-align: left;
+}
+.growth-source img {
+  height: 40px;
+  width: 52px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+.growth-source span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 1;
+  min-width: 0;
+}
+.growth-book details {
+  font-size: 14px;
+  color: #805c50;
+  margin-top: 9px;
+}
+.growth-book summary {
+  cursor: pointer;
+}
+.growth-book details > div {
+  margin-top: 6px;
+}
+.growth-book details span {
+  margin-left: auto;
+}
+.growth-invite {
+  background: var(--soft);
+  padding: 10px 10px 10px 16px;
+  border-radius: 19px;
+}
+.growth-invite button {
+  border-radius: 15px;
+  background: var(--accent);
+  color: white;
+  padding: 11px 16px;
+  flex: none;
+}
+.growth-book button:disabled {
+  opacity: 0.65;
+}
+.growth-book button:hover:not(:disabled) {
+  filter: brightness(0.965);
+}
+@media (max-width: 540px) {
+  .growth-book {
+    gap: 10px;
+    font-size: 14px;
+  }
+  .growth-tabs button {
+    padding: 5px;
+    gap: 5px;
+    font-size: 16px;
+  }
+  .growth-tabs small {
+    flex: none;
+  }
+  .growth-hero {
+    padding: 13px 12px 13px 4px;
+    gap: 8px;
+  }
+  .growth-hero h3 {
+    font-size: 21px;
+  }
+  .growth-portrait img {
+    height: 99px;
+  }
+  .growth-portrait svg {
+    width: 14px;
+  }
+  .growth-likes > div {
+    flex-direction: column;
+    text-align: center;
+    justify-content: start;
+    gap: 4px;
+    padding: 8px 3px;
+  }
+  .growth-likes img,
+  .growth-likes svg {
+    height: 26px;
+  }
+  .growth-summary {
+    flex-wrap: wrap;
+    gap: 3px;
+  }
+  .growth-invite {
+    flex-direction: column;
+    padding: 11px;
+  }
+  .growth-invite button {
+    width: 100%;
+  }
+  .growth-book small {
+    font-size: 12px;
+  }
+}

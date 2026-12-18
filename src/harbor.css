@@ -1,0 +1,491 @@
+dialog[aria-label='둘만의 집']:has(.house-view) {
+  --paper: var(--surface);
+  --lift: var(--shadow-soft);
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  overflow: hidden;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: #6cd6d5;
+  & > section {
+    position: relative;
+    height: 100%;
+    padding: 0;
+    isolation: isolate;
+  }
+  & > section > div:first-child {
+    pointer-events: none;
+    z-index: 4;
+  }
+  & h2,
+  .round,
+  .life-bar button,
+  .house-nav button,
+  .life-preview button,
+  .house-tabs button,
+  .house-place {
+    border-radius: 60px;
+    background: var(--paper);
+    color: var(--ink);
+    box-shadow: var(--lift);
+    border: 2px solid #fffdf5;
+  }
+  & h2 {
+    padding: 9px 22px;
+    font-size: 25px;
+    transform: rotate(-3deg);
+    background: linear-gradient(#ad6942, #92512d);
+    color: white;
+    border: 4px solid #f7c989;
+    text-shadow: 0 2px #76351b;
+    box-shadow:
+      0 4px #743b27,
+      0 8px 14px #17486344;
+  }
+  & h2:before {
+    color: #ffaca4;
+  }
+  & .round {
+    pointer-events: auto;
+  }
+  & .house-view {
+    display: contents;
+  }
+  & .house-stage {
+    position: absolute;
+    inset: 0;
+    min-height: 0;
+    aspect-ratio: auto;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    z-index: -1;
+  }
+  & .house-stage canvas {
+    filter: none;
+  }
+  & .house-place {
+    padding: 5px 11px;
+    color: #346359;
+  }
+  & .life-bar {
+    gap: 10px;
+    z-index: 4;
+  }
+  & .life-bar button {
+    font-size: 17px;
+    min-height: 48px;
+    white-space: nowrap;
+    padding: 0 16px;
+  }
+  & .life-bar button:last-child {
+    background: #287b69;
+    color: white;
+  }
+  & .life-bar button:first-child {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  & .life-bar svg {
+    width: 23px;
+    fill: #ffc37b;
+    stroke-width: 1.7;
+  }
+  & .life-bar button:first-child svg {
+    fill: #ff9194;
+  }
+  & .life-bar button:has(.lucide-flower-2) svg {
+    fill: #ffd379;
+    color: #397955;
+  }
+  & .life-preview {
+    padding: 0;
+    margin: 0;
+    background: transparent;
+    flex-direction: column;
+    align-items: end;
+    max-width: 25vw;
+  }
+  & .life-preview span {
+    display: none;
+  }
+  & .life-preview button {
+    background: #fff2b9;
+    max-width: 100%;
+    min-height: 38px;
+  }
+  & .life-preview button + button {
+    background: white;
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  & .life-map {
+    width: min(94vw, 760px);
+    background: var(--paper);
+    border: 4px solid white;
+    box-shadow: 0 10px 50px #164e606b;
+    z-index: 5;
+    max-height: 70dvh;
+    overflow: auto;
+  }
+  & .house-nav {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 9px;
+    padding: 0;
+    background: none;
+  }
+  & .house-nav button {
+    font-size: 15px;
+    min-height: 42px;
+    padding: 4px 12px;
+  }
+  & .house-nav .store-link {
+    margin: 0;
+    color: #963c44;
+  }
+  & .house-nav [aria-pressed='true'] {
+    background: #ffe69c;
+  }
+  & .house-tabs {
+    grid-template-columns: 1fr;
+    width: 173px;
+    gap: 12px;
+  }
+  & .house-tabs button {
+    padding: 4px 9px;
+    min-height: 57px;
+  }
+  & .house-tabs button[aria-pressed='true'] {
+    border: 3px solid #ffbd53;
+    background: #fff3cc;
+  }
+  & .house-tabs small {
+    font-size: 12px;
+  }
+  & .house-tabs span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  & .house-panel {
+    width: min(375px, 43vw);
+    padding: 15px;
+    border-radius: 30px;
+    box-shadow: var(--lift);
+    border: 3px solid white;
+    background: var(--paper);
+    max-height: calc(100dvh - 178px);
+    overflow: auto;
+    scrollbar-width: thin;
+  }
+  & .house-view[data-dock='true'] {
+    & .activity-tabs {
+      margin: 0;
+      background: var(--paper);
+      border-radius: 30px;
+    }
+    & .house-panel .activity-tabs button {
+      min-height: 35px;
+      width: auto;
+      padding: 5px 13px;
+      white-space: nowrap;
+    }
+    & .house-panel {
+      display: flex;
+      width: max-content;
+      max-width: 96vw;
+      padding: 6px 14px;
+      border-radius: 46px;
+      overflow: visible;
+      gap: 5px;
+    }
+    & .house-actions,
+    .house-tools,
+    .home-dates {
+      display: contents;
+    }
+    & .house-panel button {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 4px;
+      width: min(8.6vw, 85px);
+      font-size: 14px;
+      gap: 4px;
+      border: 0;
+      box-shadow: none;
+      background: transparent;
+      color: var(--ink);
+      border-radius: 30px;
+      transition: transform 0.18s;
+    }
+    & .house-panel button:hover {
+      transform: translateY(-5px);
+    }
+    & .house-panel button[aria-pressed='true'] {
+      background: var(--accent-soft);
+    }
+    & .house-panel svg {
+      box-sizing: border-box;
+      width: 40px;
+      height: 40px;
+      stroke-width: 1.9;
+      padding: 8px;
+      border-radius: 50%;
+      color: #9d453b;
+      background: #ffcdc0;
+      box-shadow: inset 0 -3px #8638281c;
+    }
+    & .house-panel button:nth-child(2n) svg {
+      background: #b9e7cf;
+      color: #266755;
+    }
+    & .house-actions button:nth-child(3n) svg {
+      background: #d1ddff;
+      color: #505b94;
+    }
+    & .house-actions button:nth-child(4) svg,
+    .house-tools button:first-child svg {
+      background: #ffe194;
+      color: #924f29;
+    }
+    & .house-note,
+    .home-dates small {
+      background: #674332e8;
+      color: white;
+      border-radius: 26px;
+      padding: 6px 17px;
+      min-height: 0;
+      width: max-content;
+      max-width: 80vw;
+      text-align: center;
+      pointer-events: none;
+    }
+  }
+  & button:active:not(:disabled) {
+    translate: 0 2px;
+  }
+}
+@media (max-width: 900px) {
+  dialog[aria-label='둘만의 집']:has(.house-view) {
+    & h2 {
+      font-size: 18px;
+      padding: 6px 12px;
+      border-width: 3px;
+    }
+    & .house-place {
+      max-width: calc(100vw - 218px);
+      font-size: 12px;
+      padding: 4px 6px;
+    }
+    & .life-bar {
+      gap: 5px;
+    }
+    & .life-bar button {
+      padding: 3px 1px;
+      font-size: 13px;
+      min-height: 54px;
+      border-radius: 22px;
+    }
+    & .life-bar svg {
+      width: 20px;
+    }
+    & .life-preview {
+      max-width: 44vw;
+    }
+    & .house-nav {
+      flex-direction: row;
+      gap: 4px;
+      flex-wrap: nowrap;
+    }
+    & .house-nav button {
+      font-size: 13px;
+      padding: 4px 7px;
+      min-height: 37px;
+      gap: 3px;
+    }
+    & .house-nav .store-link {
+      margin-left: auto;
+    }
+    & .house-tabs {
+      width: auto;
+      grid-template-columns: 1fr 1fr;
+    }
+    & .house-tabs button {
+      min-height: 45px;
+      font-size: 14px;
+      padding: 2px 8px;
+    }
+    & .house-tabs img {
+      height: 37px;
+      width: 32px;
+    }
+    & .house-panel {
+      width: 96vw;
+      max-height: 37dvh;
+      padding: 10px;
+      border-radius: 24px;
+    }
+    & .house-view[data-dock='true'] {
+      & .house-panel {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        width: min(96vw, 540px);
+        border-radius: 32px;
+        gap: 3px;
+        padding: 5px;
+        max-height: none;
+      }
+      & .house-panel button {
+        width: 100%;
+        min-height: 55px;
+        font-size: 12px;
+        padding: 1px;
+        gap: 2px;
+      }
+      & .house-panel svg {
+        width: 33px;
+        height: 33px;
+        padding: 6px;
+      }
+      & .house-note {
+        font-size: 13px;
+      }
+    }
+    & .house-view[data-dock='false']:not([data-mode='live']) .house-tabs {
+      display: none;
+    }
+    & .house-view[data-dock='true'] .house-panel:has(.activity-tabs) .house-note {
+      max-width: 54%;
+    }
+    & .house-view[data-dock='false'] .house-stage {
+      top: -9%;
+      bottom: 9%;
+    }
+  }
+}
+@media (max-height: 730px) and (max-width: 900px) {
+  dialog[aria-label='둘만의 집']:has(.house-view) {
+    & .house-tabs {
+      width: 110px;
+      grid-template-columns: 1fr 1fr;
+    }
+    & .house-tabs button span,
+    .life-preview button + button {
+      display: none;
+    }
+    & .house-view[data-dock='true'] .house-note {
+      max-width: 58vw;
+    }
+    & .house-view[data-dock='false'] .house-stage {
+      top: -6%;
+      bottom: 6%;
+    }
+  }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  dialog[aria-label='둘만의 집']:has(.house-view) {
+    & h2 {
+      font-size: 16px;
+      padding: 5px 8px;
+    }
+    & .house-place {
+      max-width: 110px;
+      font-size: 11px;
+    }
+    & .life-bar {
+      gap: 4px;
+    }
+    & .life-bar button {
+      font-size: 12px;
+      min-height: 36px;
+      padding: 4px 8px;
+      flex-direction: row;
+    }
+    & .life-bar svg {
+      width: 15px;
+      height: 15px;
+    }
+    & .life-preview button {
+      padding: 3px 8px;
+      font-size: 12px;
+      min-height: 32px;
+    }
+    & .life-map {
+      grid-template-columns: repeat(3, 1fr);
+      max-height: 80dvh;
+    }
+    & .house-nav {
+      flex-direction: column;
+      gap: 4px;
+    }
+    & .house-nav button {
+      font-size: 12px;
+      min-height: 30px;
+      padding: 2px 6px;
+    }
+    & .house-nav svg {
+      display: none;
+    }
+    & .house-tabs,
+    & .house-view[data-dock='false'] .house-tabs {
+      width: 104px;
+      grid-template-columns: 1fr 1fr;
+      gap: 3px;
+    }
+    & .house-tabs button {
+      padding: 2px;
+      justify-content: center;
+    }
+    & .house-tabs img {
+      height: 32px;
+      width: 28px;
+    }
+    & .house-tabs button span {
+      display: none;
+    }
+    & .house-panel {
+      width: 38vw;
+      max-height: calc(100dvh - 100px);
+    }
+    & .house-view[data-dock='false'] .house-stage {
+      inset: 0;
+    }
+    & .house-view[data-dock='true'] .house-panel {
+      display: flex;
+      width: 96vw;
+      max-width: 780px;
+      gap: 1px;
+      padding: 4px;
+    }
+    & .house-view[data-dock='true'] .house-panel button {
+      width: auto;
+      flex: 1;
+      font-size: 11px;
+      min-height: 44px;
+      padding: 2px;
+      gap: 2px;
+    }
+    & .house-view[data-dock='true'] .house-panel svg {
+      width: 28px;
+      height: 28px;
+      padding: 5px;
+    }
+    & .house-view[data-dock='true'] .house-note {
+      font-size: 12px;
+      padding: 3px 9px;
+    }
+    & .house-view[data-dock='true'] .house-panel .activity-tabs button {
+      min-height: 27px;
+    }
+  }
+}

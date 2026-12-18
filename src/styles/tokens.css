@@ -1,0 +1,54 @@
+:root {
+  --surface: #fff8ecf5;
+  --surface-strong: #fffcf5;
+  --accent: #a33f52;
+  --accent-soft: #ffdfdb;
+  --ink: #583d35;
+  --ink-muted: #826051;
+  --radius-md: 16px;
+  --radius-lg: 26px;
+  --shadow-soft: 0 14px 30px #986a5224, 0 3px 8px #986a5214;
+}
+.modal-heading {
+  color: var(--ink);
+  gap: 12px;
+}
+.modal-heading .round,
+.route-note button {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-radius: var(--radius-md);
+}
+.route-note {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  text-align: center;
+  color: var(--ink-muted);
+}
+.route-note button {
+  padding: 12px 18px;
+}
+
+:root {
+  --rose: #b84a5e;
+  --rose-edge: #8e3345;
+  --visit-soft: #e4f2fa;
+  --visit-ink: #265d7b;
+  --nature-soft: #dff2e8;
+  --nature-ink: #1f634f;
+  --paper: #fff9f0;
+  --linen: #f6ebdd;
+  --paper-muted: #6d5144;
+  --focus-ring: #287b69;
+}
+
+:root {
+  --pine: #2e7d68;
+  --pine-edge: #1b5646;
+  --stitch: #dfbf9e;
+  --tape: #f7bbaaac;
+  --pressed: 300ms cubic-bezier(0.34, 1.45, 0.64, 1);
+  --edge-shadow: 0 6px 14px #986a5226, 0 2px 5px #986a5217;
+  --cushion: inset 0 2px 6px #ffffffe6, inset 0 -3px 6px #dbb89a38;
+}

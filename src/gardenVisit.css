@@ -1,0 +1,107 @@
+.visit-pins button {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -96%) !important;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #fff9e9;
+  border: 2px solid white;
+  color: #aa4b56;
+  box-shadow: 0 3px 7px #5d352942;
+  z-index: 1;
+}
+.visit-pins button:hover {
+  background: #ffd8cf;
+}
+.garden-hud[data-visiting='true'] :is(.garden-menu, .store-launch, .garden-crew, .garden-title button) {
+  visibility: hidden;
+}
+.garden-tools button[aria-label='소품 활동 취소'] {
+  background: #f4e4d5;
+  color: #704333;
+  padding: 9px;
+  margin-left: 0;
+}
+.garden-hud .garden-print {
+  right: var(--pad);
+  top: calc(var(--pad) + 111px);
+  width: min(220px, 44vw);
+  flex-direction: column;
+  padding: 10px;
+  gap: 7px;
+  font-size: 14px;
+  z-index: 4;
+  rotate: 3deg;
+}
+.garden-print img {
+  border-radius: 13px;
+  width: 100%;
+}
+.garden-print svg {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  background: white;
+  border-radius: 50%;
+}
+.garden-hud .garden-mail {
+  width: min(460px, 93vw);
+  font: 16px var(--face);
+}
+.garden-mail section > button:first-child {
+  float: right;
+}
+.garden-mail textarea,
+.garden-mail article {
+  background: #fffcf6;
+  border-radius: 14px;
+  border: 1px solid #ead7bd;
+  padding: 14px;
+  width: 100%;
+  margin-top: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.garden-mail textarea {
+  height: 115px;
+  font:
+    15px/1.6 'Pretendard Variable',
+    sans-serif;
+}
+.garden-mail textarea + button {
+  background: #bb5967;
+  color: white;
+  padding: 12px;
+  border-radius: 17px;
+  width: 100%;
+  margin: 6px 0 19px;
+}
+.garden-mail button:disabled {
+  opacity: 0.55;
+}
+.garden-mail article b,
+.garden-mail article button {
+  color: #b04e67;
+  font-weight: 400;
+}
+.garden-mail article button {
+  margin-top: 12px;
+}
+.garden-mail article p {
+  font:
+    15px/1.6 'Pretendard Variable',
+    sans-serif;
+}
+@media (max-width: 600px) {
+  .visit-pins button {
+    width: 28px;
+    height: 28px;
+  }
+  .garden-tools button[aria-label='소품 활동 취소'] svg {
+    display: block;
+  }
+}

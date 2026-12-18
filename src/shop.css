@@ -1,0 +1,353 @@
+.moment-links {
+  display: flex;
+  gap: 8px;
+}
+.moment-links .change-cast {
+  font-size: 15px;
+  gap: 3px;
+}
+.mini-hat {
+  background: url(/characters/beret.svg) center/contain no-repeat;
+  width: 25px;
+  height: 18px;
+}
+
+dialog[aria-label='별빛 잡화점'] {
+  width: min(818px, 95vw);
+}
+.shop {
+  display: grid;
+  grid-template-columns: 0.88fr 1.12fr;
+  gap: 24px;
+  align-items: center;
+  font-family: var(--face);
+}
+.shop-side,
+.shop-product {
+  min-width: 0;
+}
+.fitting-room {
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 55% 30%, #fff6e5, #fbe1d6 76%);
+  border-radius: 26px;
+  padding: 16px;
+  display: grid;
+  justify-items: center;
+  border: 1px solid #f4d5c8;
+}
+.fitting-room::before,
+.fitting-room::after {
+  content: '✦';
+  position: absolute;
+  left: 12%;
+  top: 22%;
+  color: white;
+  font-size: 22px;
+}
+.fitting-room::after {
+  left: 82%;
+  top: 54%;
+  font-size: 34px;
+}
+.shop-label,
+.shop-tools button,
+.shop-heading button,
+.shop-heading b,
+.wearers button,
+.purchase-info,
+.shop-buy,
+.shop-tabs button,
+.shop-grid small {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-radius: 24px;
+  font-size: 16px;
+}
+.shop-label,
+.shop-tools button,
+.shop-heading b {
+  background: #fffcf3;
+  padding: 6px 12px;
+}
+.shop-label {
+  color: #874d45;
+  font-size: 15px;
+}
+.doll-window {
+  height: 260px;
+  width: 100%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+.doll-preview {
+  position: relative;
+  width: 202px;
+  aspect-ratio: 1;
+  transform-origin: center 40%;
+  transition: transform 0.26s;
+  isolation: isolate;
+  background: radial-gradient(ellipse 30% 5% at 50% 96%, #84524142, transparent);
+}
+.shop-body {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.try-item {
+  position: absolute;
+  translate: -50% -50%;
+  max-width: none;
+  pointer-events: none;
+}
+.try-item.back {
+  z-index: -1;
+}
+.shop-tools,
+.shop-heading,
+.wearers,
+.shop-tabs {
+  display: flex;
+  gap: 7px;
+  justify-content: space-between;
+}
+.shop-tools {
+  z-index: 1;
+}
+.shop-heading {
+  justify-content: start;
+  align-items: center;
+}
+.shop-heading b {
+  margin-left: auto;
+  border: 1px solid #ecd4b2;
+  font-weight: 400;
+}
+.shop-heading button {
+  padding: 9px 13px;
+}
+.shop-heading small {
+  border-radius: 12px;
+  padding: 0 5px;
+  background: #fffaf3;
+  font-size: 13px;
+}
+.shop-heading button[aria-pressed='true'] {
+  color: #a13f55;
+  background: #ffdedb;
+}
+.shop-tabs,
+.wearers {
+  margin: 13px 0;
+}
+.wearers {
+  margin-bottom: 0;
+}
+.wearers button,
+.shop-tabs button,
+.closet-empty button {
+  border: 1px solid #e7cdbb;
+  background: #fffcf4;
+  color: #865d53;
+  flex: 1;
+  padding: 8px 0;
+}
+.shop-tabs button {
+  font-size: 15px;
+  padding: 6px 0;
+}
+.wearers button[aria-pressed='true'],
+.shop-tabs button[aria-pressed='true'] {
+  background: #fff0e8;
+  color: #a5354f;
+  border-color: #eb9190;
+}
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  max-height: 220px;
+  min-height: 220px;
+  overflow: auto;
+  scrollbar-width: thin;
+  align-content: start;
+  padding: 1px;
+}
+.shop-grid button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 3px;
+  background: #fffefa;
+  border: 1.5px solid #eddacb;
+  border-radius: 17px;
+  height: 104px;
+  padding: 4px 0;
+  position: relative;
+  font-size: 15px;
+}
+.shop-grid button[aria-pressed='true'] {
+  background: #ffede5;
+  border-color: #ee8385;
+  box-shadow: inset 0 0 0 1px #ee8385;
+}
+.shop-grid button[aria-pressed='true']:after {
+  content: '✓';
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  width: 17px;
+  height: 17px;
+  background: #d75c71;
+  border-radius: 100%;
+  font: 700 12px/17px sans-serif;
+  color: white;
+}
+.shop-grid img {
+  width: 72%;
+  height: 49px;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 1px #53220c14);
+}
+.shop-grid small {
+  font-size: 13px;
+  color: #956345;
+  gap: 3px;
+}
+.shop-grid .wearing {
+  color: #317a64;
+}
+.shop-grid span {
+  max-width: 100%;
+  white-space: nowrap;
+}
+.purchase-info {
+  margin: 13px 0 8px;
+  justify-content: space-between;
+  gap: 3px;
+}
+.purchase-info h3 {
+  font-size: 20px;
+}
+.purchase-info span,
+.closet-hint,
+.shop-product p {
+  font: 600 14px 'Pretendard Variable';
+  color: #885e50;
+}
+.closet-hint {
+  margin: 20px 0;
+}
+.closet-empty {
+  min-height: 254px;
+  display: grid;
+  gap: 14px;
+  place-content: center;
+  justify-items: center;
+  color: #8d6558;
+}
+.closet-empty button {
+  border-radius: 16px;
+  padding: 9px 18px;
+}
+.shop-buy {
+  background: #c84d62;
+  color: white;
+  padding: 12px;
+  width: 100%;
+  font-size: 18px;
+  border-radius: 16px;
+  box-shadow: 0 4px #983c4b;
+}
+.shop-buy:disabled {
+  background: #eaded4;
+  color: #795748;
+  box-shadow: none;
+}
+@media (max-width: 720px) {
+  dialog[aria-label='별빛 잡화점'] {
+    max-height: 94dvh;
+  }
+  dialog[aria-label='별빛 잡화점'] section {
+    padding: 13px 14px 18px;
+  }
+  dialog[aria-label='별빛 잡화점'] section > div:first-child {
+    margin-bottom: 10px;
+  }
+  .shop {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .fitting-room {
+    padding: 5px;
+    grid-template-columns: 1fr 90px;
+    align-items: center;
+  }
+  .doll-window {
+    height: clamp(132px, 22dvh, 184px);
+  }
+  .doll-preview {
+    width: clamp(115px, 19dvh, 155px);
+  }
+  .shop-label {
+    display: none;
+  }
+  .shop-tools {
+    flex-direction: column;
+    gap: 5px;
+  }
+  .shop-tools button {
+    padding: 6px 9px;
+    font-size: 14px;
+    min-width: 76px;
+  }
+  .wearers,
+  .shop-tabs,
+  .purchase-info,
+  .closet-hint {
+    margin: 7px 0;
+  }
+  .wearers {
+    margin-bottom: 0;
+  }
+  .shop-heading button,
+  .wearers button,
+  .shop-tabs button {
+    padding: 6px 7px;
+    font-size: 14px;
+  }
+  .shop-grid {
+    gap: 6px;
+    min-height: 172px;
+    max-height: 172px;
+  }
+  .shop-grid button {
+    height: 82px;
+    font-size: 13px;
+    gap: 1px;
+    border-radius: 14px;
+  }
+  .shop-grid img {
+    height: 38px;
+  }
+  .shop-grid small {
+    font-size: 12px;
+  }
+  .purchase-info h3 {
+    font-size: 18px;
+  }
+  .purchase-info span,
+  .closet-hint {
+    font-size: 13px;
+  }
+  .shop-buy {
+    padding: 10px;
+    font-size: 16px;
+  }
+  .closet-empty {
+    min-height: 148px;
+  }
+}

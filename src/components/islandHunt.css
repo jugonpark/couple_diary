@@ -1,0 +1,51 @@
+.trail-guide .hunt-tabs {
+  display: flex;
+  gap: 6px;
+  margin: 12px 0;
+  background: #efe8db;
+  padding: 4px;
+  border-radius: 18px;
+}
+.trail-guide .hunt-tabs button {
+  justify-content: center;
+  min-height: 44px;
+  margin: 0;
+  padding: 6px;
+  border: 0;
+  color: #654736;
+  background: transparent;
+  font-weight: 700;
+}
+.trail-guide .hunt-tabs button[aria-pressed='true'] {
+  background: #286957;
+  color: white;
+  box-shadow: 0 3px 6px #54463322;
+}
+.hunt-note {
+  background: #fff1cb;
+  color: #67462d;
+  padding: 14px 16px;
+  border-radius: 18px;
+  line-height: 1.45;
+}
+.trail-guide .island-hunt button {
+  padding: 10px;
+  gap: 9px;
+  margin: 7px 0;
+  color: #523e32;
+}
+.trail-guide .island-hunt button span {
+  min-width: 0;
+  font-size: 16px;
+  word-break: keep-all;
+  text-wrap: pretty;
+}
+.trail-guide .island-hunt button strong {
+  font-size: 13px;
+  color: #236253;
+}
+.trail-guide .island-hunt progress {
+  width: 100%;
+  height: 7px;
+  accent-color: #d96a53;
+}

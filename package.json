@@ -1,0 +1,44 @@
+{
+  "name": "our-little-trip",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "vite",
+    "backup": "node server/backup.mjs",
+    "test:online": "npm run build && node tests/online.mjs",
+    "test:notebook": "npm run build && node tests/notebook.mjs",
+    "test:life": "npm run build && node tests/life.mjs",
+    "test:exhibit": "npm run build && node tests/exhibit.mjs",
+    "test:spaces": "npm run build && node tests/mobileSpaces.mjs",
+    "test:hud": "npm run build && node tests/homeHud.mjs && node tests/hudRoutes.mjs && node tests/landing.mjs",
+    "start": "node --experimental-strip-types server/start.ts",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "test:browser": "npm run build && node tests/browser.mjs && node tests/pair.mjs && node tests/moments.mjs && node tests/cast.mjs && node tests/shop.mjs && node --experimental-strip-types tests/wardrobe.mjs && node --experimental-strip-types tests/outfitMotion.mjs && node tests/movement.mjs && node tests/nearby.mjs && node tests/flowers.mjs && node tests/garden.mjs && node tests/gardenLife.mjs && node tests/gardenVisit.mjs && node tests/companion.mjs && node tests/growth.mjs && node tests/feelings.mjs && node tests/home.mjs && node tests/studio.mjs && node tests/landing.mjs && node tests/sharedDay.mjs"
+  },
+  "dependencies": {
+    "@fontsource/jua": "^5.2.5",
+    "lucide-react": "^0.544.0",
+    "pretendard": "^1.3.9",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1",
+    "three": "0.180.0",
+    "ws": "^8.23.2"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.13",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@types/three": "0.180.0",
+    "@types/ws": "^8.18.2",
+    "@vitejs/plugin-react": "^5.0.3",
+    "gltf-validator": "^2.0.0-dev.3.10",
+    "playwright-core": "^1.55.0",
+    "prettier": "^3.10.2",
+    "tailwindcss": "^4.1.13",
+    "typescript": "~5.9.2",
+    "vite": "^7.1.7"
+  }
+}

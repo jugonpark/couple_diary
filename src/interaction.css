@@ -1,0 +1,311 @@
+#care {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: 232px;
+  translate: -50% 0;
+  background: transparent;
+  color: #7a4842;
+  overflow: visible;
+  border: 0;
+  font: 14px var(--face);
+}
+#care:popover-open,
+.invitation {
+  animation: pop 0.18s ease-out;
+}
+.care-level,
+.care-fan,
+.care-fan button,
+.care-level button,
+.invitation,
+.invitation > div,
+.invitation button,
+.invite-icon,
+.bond strong {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.care-level {
+  width: fit-content;
+  margin: auto;
+  padding: 6px 8px 6px 11px;
+  border-radius: 20px;
+  color: #aa4858;
+  white-space: nowrap;
+}
+.care-level b {
+  max-width: 64px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 400;
+  color: #633d35;
+}
+.care-level span {
+  color: #956152;
+  font-size: 12px;
+}
+.care-level button {
+  background: #f6e1d6;
+  border-radius: 50%;
+  width: 21px;
+  height: 21px;
+}
+.care-fan {
+  gap: 8px;
+  margin-top: 6px;
+}
+.care-fan button {
+  position: relative;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+  color: #ad425c;
+  background: #fff2f0;
+}
+.care-fan button:nth-child(2) {
+  translate: 0 15px;
+  background: #fff6d9;
+  color: #93602a;
+}
+.care-fan button:last-child {
+  background: #eff7e7;
+  color: #547455;
+}
+.care-fan button:hover,
+.invitation button:hover {
+  filter: brightness(0.96);
+}
+.care-fan i {
+  position: absolute;
+  top: 0;
+  right: 0;
+  background: #518471;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  color: white;
+  padding: 2px;
+}
+.bond {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  background: #ffede8;
+  border-radius: 16px;
+  color: #ad445c;
+  margin-top: 8px;
+  font-size: 14px;
+}
+.bond strong {
+  font-family: var(--face);
+  font-weight: 400;
+  font-size: 16px;
+}
+.bond p {
+  width: 100%;
+  font-size: 12px;
+  color: #80564b;
+  word-break: keep-all;
+  margin: 4px 0 0;
+  line-height: 1.4;
+}
+.moment-grid button:disabled,
+.walk-actions button:disabled {
+  opacity: 0.57;
+  cursor: default;
+}
+.moment-grid button .earned {
+  margin-left: auto;
+  color: #677955;
+  font-size: 11px;
+}
+.invitation {
+  padding: 11px 14px;
+  gap: 18px;
+  border-radius: 25px;
+  white-space: nowrap;
+  font: 16px var(--face);
+  color: #774742;
+}
+.invitation strong,
+.invitation small {
+  display: block;
+  font-weight: 400;
+}
+.invitation small {
+  font:
+    600 12px 'Pretendard Variable',
+    sans-serif;
+  color: #93595c;
+  max-width: 155px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.invitation > div {
+  gap: 9px;
+}
+.invite-icon {
+  border-radius: 50%;
+  width: 38px;
+  height: 38px;
+  background: #ffe1dc;
+  color: #d9556c;
+}
+.invite-icon svg {
+  width: 19px;
+}
+.invitation time {
+  font-size: 14px;
+  color: #ab4459;
+  margin-left: 4px;
+  min-width: 29px;
+}
+.invitation button {
+  padding: 9px 13px;
+  background: #f4e4d6;
+  border-radius: 17px;
+  font-size: 15px;
+}
+.invitation .invite-options button:last-child {
+  background: #cf516a;
+  color: white;
+}
+@media (max-width: 760px) {
+  .care-fan {
+    margin-top: 3px;
+  }
+  .care-fan button {
+    width: 60px;
+    height: 60px;
+    font-size: 12px;
+  }
+  .care-fan button:nth-child(2) {
+    translate: 0 7px;
+  }
+  .care-level {
+    padding-block: 4px;
+  }
+  #care {
+    max-width: 100vw;
+  }
+  .invitation {
+    gap: 6px;
+    flex-wrap: wrap;
+    padding: 9px 13px;
+    border-radius: 20px;
+    max-width: 95vw;
+    width: max-content;
+  }
+  .invitation .invite-options {
+    width: 100%;
+  }
+  .invitation button {
+    font-size: 14px;
+    padding: 7px 13px;
+  }
+  .invitation .invite-options button {
+    flex: 1;
+  }
+  .invitation .invite-icon {
+    width: 32px;
+    height: 32px;
+  }
+  .invitation small {
+    max-width: 115px;
+  }
+  .invitation time {
+    font-size: 12px;
+  }
+  .together #moments {
+    max-height: calc(100dvh - 198px);
+  }
+}
+.near-actions {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  padding: 4px;
+  gap: 3px;
+  font: 15px var(--face);
+}
+.characters button[data-flower]::before,
+.characters button[data-action='talk']::before,
+.characters button[data-motion='hold']::before,
+.characters button[data-motion='hug']::before {
+  visibility: hidden;
+}
+main:has(:popover-open:not(#near-travel)) .near-actions {
+  display: none;
+}
+.near-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-radius: 22px;
+  padding: 8px 11px;
+  white-space: nowrap;
+}
+.near-actions .walk-to:hover {
+  background: #f9ebdd;
+}
+.near-actions .ready {
+  background: #ffdddf;
+  color: #a23b52;
+}
+.near-actions [data-near='garden'] svg {
+  color: #db668b;
+}
+.near-actions [data-near='bench'] svg {
+  color: #aa6d36;
+}
+.near-actions kbd {
+  font: 700 11px var(--face);
+  padding: 3px 5px;
+  border-radius: 6px;
+  background: #fff9ee;
+}
+@media (max-width: 960px) {
+  .near-actions kbd {
+    display: none;
+  }
+  .near-actions button {
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 760px) {
+  .near-actions,
+  .together .near-actions {
+    font-size: 12px;
+    padding: 3px;
+    gap: 1px;
+    border-radius: 16px;
+  }
+  .together .near-actions {
+    width: max-content;
+  }
+  .near-actions button {
+    flex-direction: column;
+    padding: 4px;
+    gap: 2px;
+    border-radius: 12px;
+    min-width: 42px;
+  }
+}
+@media (max-width: 374px) {
+  .near-actions button {
+    min-width: 35px;
+    font-size: 11px;
+    padding-inline: 1px;
+  }
+  .drive button:last-child {
+    padding-inline: 4px;
+  }
+}

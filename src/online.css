@@ -1,0 +1,161 @@
+.account-panel {
+  padding: 14px 16px;
+  background: linear-gradient(120deg, #fff2e2, #ffe4df);
+  border: 1px solid #f2d3bd;
+  border-radius: 21px;
+  margin: 0 0 18px;
+  color: #674033;
+  text-align: left;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.online-head,
+.online-tabs,
+.recovery-card strong {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.online-head > svg,
+.recovery-card svg {
+  color: #b9485f;
+  flex: none;
+}
+.online-head div {
+  flex: 1;
+  min-width: 0;
+}
+.online-head strong,
+.recovery-card strong {
+  font: 18px var(--face);
+}
+.online-head small {
+  display: block;
+  font-size: 13px;
+  color: #82594e;
+}
+.online-tabs {
+  margin-top: 12px;
+}
+.online-tabs button,
+.online-head button,
+.recovery-card button:not(.action) {
+  background: #fffdf8;
+  padding: 10px 12px;
+  border-radius: 14px;
+  font-size: 14px;
+  min-height: 41px;
+}
+.online-tabs button {
+  flex: 1;
+}
+.online-tabs [aria-pressed='true'] {
+  background: #ae4058;
+  color: white;
+}
+.account-panel form {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+.account-panel label {
+  font-size: 14px;
+  font-weight: 700;
+}
+.account-panel form input {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  font-size: 16px;
+  font-weight: 500;
+}
+.account-panel form input:focus {
+  outline: 2px solid #ba5869;
+}
+.account-panel .action {
+  min-height: 45px;
+}
+.account-panel form button[type='button'] {
+  font-size: 14px;
+  color: #943f53;
+}
+.account-panel [role='alert'] {
+  color: #a01d36;
+}
+.recovery-card button:not(.action) {
+  width: 100%;
+  margin: 12px auto 4px;
+}
+.recovery-card code {
+  white-space: normal;
+  user-select: all;
+  word-break: break-all;
+}
+.journal .join input {
+  min-width: 0;
+  font-size: 16px;
+}
+@media (max-width: 420px) {
+  .account-panel {
+    padding: 12px;
+  }
+  .online-head button {
+    padding-inline: 7px;
+    font-size: 13px;
+  }
+  .account-panel p {
+    font-size: 13px;
+  }
+}
+.copy-memory button {
+  margin: 9px 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: #ffebe8;
+  color: #984151;
+  padding: 9px 13px;
+  font-size: 14px;
+  border-radius: 16px;
+}
+.copy-memory small {
+  display: block;
+  color: #a23148;
+}
+.leave-room {
+  font-size: 14px;
+  text-align: left;
+  color: #985666;
+  margin: 14px 0;
+}
+.leave-room summary {
+  cursor: pointer;
+  padding: 10px 0;
+  text-align: center;
+}
+.leave-room form {
+  display: flex;
+  gap: 6px;
+}
+.leave-room input {
+  min-width: 0;
+  flex: 1;
+  background: white;
+  border-radius: 14px;
+  padding: 10px;
+  font-size: 16px;
+}
+.leave-room button {
+  padding: 12px;
+  background: #ffebe8;
+  border-radius: 14px;
+}
+.save-shared {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #954356;
+  text-decoration: underline;
+  font-size: 14px;
+}
