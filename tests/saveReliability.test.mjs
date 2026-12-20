@@ -7,7 +7,7 @@ import { mkdtempSync, rmSync, readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createPairService } from '../server/pair.ts'
-import { newHome } from '../src/home.ts'
+import { newHome } from '../src/home/home.ts'
 
 const entry = { day: '2026.12.18', kind: '일기', time: '', text: '오늘의 기록' }
 const image = testWebp

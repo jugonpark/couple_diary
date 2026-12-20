@@ -1,9 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createPairService } from '../server/pair.ts'
-import { visitSpots, atSpot } from '../src/gardenVisit.ts'
-import { gardenLimit } from '../src/garden.ts'
-import { blocked } from '../src/gardenShop.ts'
+import { visitSpots, atSpot } from '../src/garden/gardenVisit.ts'
+import { gardenLimit } from '../src/garden/garden.ts'
+import { blocked } from '../src/shop/gardenShop.ts'
 import { initial, wallet } from '../src/game.ts'
 test('garden date spots stay reachable and distinct around the island edge', () => {
   for (const item of ['table', 'mailbox', 'fountain'])

@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { applyEdition } from './content'
 import { createRoot } from 'react-dom/client'
 import {
   completed,
@@ -12,48 +13,48 @@ import {
   type Action,
   type Game,
 } from './game'
-import { startWorld } from './world'
-const GardenWalk = lazy(async () => ({ default: (await import('./GardenWalk')).GardenWalk }))
+import { startWorld } from './travel/world'
+const GardenWalk = lazy(async () => ({ default: (await import('./garden/GardenWalk')).GardenWalk }))
 import { spokenOff } from './Companion'
-import { useSnapshots } from './Diary'
+import { useSnapshots } from './journal/Diary'
+import { useDiary } from './journal/useDiary'
 import { bootstrap, deviceKey } from './account'
 import { recoverBackup } from './personalBackup'
 import { grow } from './growth'
 import './growth.css'
 import { feeling, surprise } from './feelings'
 import { thought } from './remember'
-import { gardenDay } from './gardenLife'
+import { gardenDay } from './garden/gardenLife'
 import { useMemo } from 'react'
-import { type NearbyAction } from './nearby'
-import { bouquetMemory } from './flowers'
-import { flowers, canUseFlower, type Flower } from './flowerCatalog'
-import { type Portrait } from './FlowerStudio'
+import { type NearbyAction } from './travel/nearby'
+import { bouquetMemory } from './garden/flowers'
+import { flowers, canUseFlower, type Flower } from './garden/flowerCatalog'
+import { type Portrait } from './garden/FlowerStudio'
 import { type Moment } from './moments'
 import { animals, defaultProfiles, species, validProfile, type Profiles } from './pair'
 
 import { wallet } from './game'
-import { gardenSpent, type GoodId } from './gardenShop'
-import { furnitureSpent, type ProductId } from './interior'
-import { spent, wardrobe, dressed, has, type Product, type Outfits } from './wardrobe'
+import { gardenSpent, type GoodId } from './shop/gardenShop'
+import { furnitureSpent, type ProductId } from './shop/interior'
+import { spent, wardrobe, dressed, has, type Product, type Outfits } from './shop/wardrobe'
 import { names, periodAt } from './day'
 import { Sky } from './art'
 import 'pretendard/dist/web/variable/pretendardvariable.css'
 import '@fontsource/jua'
 import './style.css'
-import { useDiary } from './Diary'
-import './diary.css'
+import './journal/diary.css'
 import './landing.css'
-import './islandHud.css'
-import './notebook.css'
-import { stamps, allSites, nearbySite, trailOpen, secret } from './trails'
-import { weatherAt, type Weather } from './weather'
-import { seasonAt, type Season } from './gardenLife'
+import './travel/islandHud.css'
+import './journal/notebook.css'
+import { stamps, allSites, nearbySite, trailOpen, secret } from './travel/trails'
+import { weatherAt, type Weather } from './travel/weather'
+import { seasonAt, type Season } from './garden/gardenLife'
 import { Sun, Cloud, CloudRain, Snowflake } from 'lucide-react'
 import { type Target } from './Interaction'
-import { dishDiaryEntry, getStageCulinary, roleDisplayName, type TableDishMemory } from './campDinner'
-import { useCampDinner } from './campDinnerSync'
-import type { CampInteractTarget, CampScreenAnchor } from './campScene'
-import { type CampModalView } from './CampDinnerUI'
+import { dishDiaryEntry, getStageCulinary, roleDisplayName, type TableDishMemory } from './cooking/campDinner'
+import { useCampDinner } from './cooking/campDinnerSync'
+import type { CampInteractTarget, CampScreenAnchor } from './travel/campScene'
+import { type CampModalView } from './cooking/CampDinnerUI'
 import { HudLayout } from './components/HudLayout'
 const PoseCamera = lazy(async () => ({ default: (await import('./components/TripKeepsake')).PoseCamera }))
 import { ModalRouter } from './components/ModalRouter'
@@ -568,10 +569,11 @@ function useTrip() {
     const g = current.current
     const earned = Math.max(wallet(g).earned, p.wallet.earned)
     const stars =
-      earned - p.giftCost - spent(p.inventory) - gardenSpent(p.gardenItems) - furnitureSpent(p.furniture)
+      earned - p.giftCost - (p.purchaseOffset ?? 0) - spent(p.inventory) - gardenSpent(p.gardenItems) - furnitureSpent(p.furniture)
     if (
       g.stars === stars &&
       (g.giftCost ?? 0) === p.giftCost &&
+      (g.purchaseOffset ?? 0) === (p.purchaseOffset ?? 0) &&
       g.gardenItems.join() === p.gardenItems.join() &&
       g.furniture.join() === p.furniture.join() &&
       g.wardrobe.inventory === p.inventory &&
@@ -584,6 +586,7 @@ function useTrip() {
       ...g,
       stars,
       giftCost: p.giftCost,
+      purchaseOffset: p.purchaseOffset,
       furniture: p.furniture,
       gardenItems: p.gardenItems,
       wardrobe: wardrobe(p.inventory, mine),
@@ -978,7 +981,14 @@ function App() {
     </main>
   )
 }
-void bootstrap().then(() => {
+async function loadContent() {
+  try {
+    const response=await fetch('/api/content',{cache:'no-store',signal:AbortSignal.timeout(5000)})
+    if(!response.ok)throw Error()
+    applyEdition(await response.json())
+  } catch { console.warn('콘텐츠를 불러오지 못해 기본 설정으로 시작합니다.') }
+}
+void Promise.all([bootstrap(),loadContent()]).then(() => {
   const root = createRoot(document.getElementById('root')!)
   try {
     recoverBackup(localStorage)

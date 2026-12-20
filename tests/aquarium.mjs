@@ -1,7 +1,7 @@
 import { preview } from 'vite'
 import { chromium } from 'playwright-core'
-import { newHome, changeHome } from '../src/home.ts'
-import { suggestSpot } from '../src/interior.ts'
+import { newHome, changeHome } from '../src/home/home.ts'
+import { suggestSpot } from '../src/shop/interior.ts'
 import assert from 'node:assert/strict'
 process.env.DIARY_TEST = '1'
 const s = await preview({ preview: { port: 4393, host: '127.0.0.1' } })

@@ -15,12 +15,12 @@ import {
   ArrowDown,
   Check,
 } from 'lucide-react'
-import type { DiaryState } from '../Diary'
-import { skyEvents, moonPath } from '../skyEvents'
+import type { DiaryState } from '../journal/useDiary'
+import { skyEvents, moonPath } from '../travel/skyEvents'
 import { CelestialNight } from './CelestialNight'
-import { featured, eventFor, periodOf } from '../celestial'
+import { featured, eventFor, periodOf } from '../travel/celestial'
 import { SkyWatch } from './SkyWatch'
-import { lighthouse } from '../lighthouse'
+import { lighthouse } from '../travel/lighthouse'
 import { passportPrizes, unlocked } from '../seasonPass'
 import '../styles/beacon.css'
 import { WishLetter, PoseCamera } from './TripKeepsake'

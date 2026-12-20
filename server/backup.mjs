@@ -6,6 +6,13 @@ import pg from 'pg'
 import { execFileSync } from 'node:child_process'
 
 const root = resolve(process.env.DATA_DIR || '.diary')
+function copyContent(dir) {
+  const file=resolve(root,'content.json')
+  if (existsSync(file)) {
+    if (!lstatSync(file).isFile()) throw Error('콘텐츠 파일 상태를 확인하세요.')
+    copyFileSync(file,resolve(dir,'content.json'))
+  }
+}
 const configFile = process.env.DIARY_PG_CONFIG || resolve(root, 'postgres.json')
 if (process.env.DIARY_PG_CONFIG || existsSync(configFile) || existsSync(resolve(root, 'pg18'))) {
   const { host, port, database, user, password } = JSON.parse(readFileSync(configFile, 'utf8'))
@@ -63,6 +70,7 @@ if (process.env.DIARY_PG_CONFIG || existsSync(configFile) || existsSync(resolve(
     )
     if (!lstatSync(file).size) throw Error('빈 PostgreSQL 백업입니다.')
     await db.query('COMMIT')
+    copyContent(dir)
     renameSync(dir, complete)
     console.log(resolve(complete, 'pair.dump'))
   } catch (error) {
@@ -79,6 +87,7 @@ mkdirSync(backups, { recursive: true, mode: 0o700 })
 const path = resolve(mkdtempSync(resolve(backups, 'snapshot-')), 'pair.sqlite')
 try {
   await backup(source, path)
+  copyContent(resolve(path,'..'))
 } finally {
   source.close()
 }

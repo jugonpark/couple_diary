@@ -4,7 +4,7 @@ import { createPairService } from '../server/pair.ts'
 import { validEntry, defaultProfiles } from '../src/pair.ts'
 import { hearts } from '../src/reflections.ts'
 import { thought } from '../src/remember.ts'
-import { readDiary } from '../src/flowers.ts'
+import { readDiary } from '../src/garden/flowers.ts'
 
 const entry = { kind: '일기', text: '', mood: '피곤', time: '', day: '2026.12.14', author: 0 }
 test('nine feelings work without text, vary per character and respect explicit mood', () => {

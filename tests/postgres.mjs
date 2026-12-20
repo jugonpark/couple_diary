@@ -1,15 +1,23 @@
 import assert from 'node:assert/strict'
 import { createPairService } from '../server/pair.ts'
-import { readFileSync } from 'node:fs'
+import { postgresOnline } from './postgresOnline.mjs'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+import { readFileSync, mkdtempSync, rmSync } from 'node:fs'
 import pg from 'pg'
 import { randomUUID } from 'node:crypto'
-import { newHome } from '../src/home.ts'
+import { newHome } from '../src/home/home.ts'
 
-const config = JSON.parse(readFileSync(process.env.DIARY_TEST_CONFIG, 'utf8'))
-assert.equal(config.database, 'diary_test')
+const dir = process.env.DIARY_TEST_OWNER ? mkdtempSync(join(tmpdir(), 'diary-pg-')) : null
+const fixture = dir ? await postgresOnline(dir) : null
+const config = JSON.parse(
+  readFileSync(dir ? join(dir, 'postgres.json') : process.env.DIARY_TEST_CONFIG, 'utf8'),
+)
+if (dir) assert.match(config.database, /^diary_e2e_[a-f0-9]{16}$/)
+else assert.equal(config.database, 'diary_test')
 const db = new pg.Client(config)
-await db.connect()
 try {
+  await db.connect()
   const before = await db.query('SELECT count(*) FROM rooms')
   const app = createPairService(':memory:', { postgres: config })
   try {
@@ -57,4 +65,6 @@ try {
   }
 } finally {
   await db.end()
+  await fixture?.close()
+  if (dir) rmSync(dir, { recursive: true, force: true })
 }

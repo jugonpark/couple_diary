@@ -19,8 +19,8 @@ try {
   )
   await page.goto(server.resolvedUrls.local[0] + 'signs.html')
   const frames = await page.evaluate(async () => {
-    const { createIsland, iso } = await import('/src/island.ts')
-    const { sites } = await import('/src/trails.ts')
+    const { createIsland, iso } = await import('/src/travel/island.ts')
+    const { sites } = await import('/src/travel/trails.ts')
     const T = await import('/node_modules/three/build/three.module.js')
     const renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
     renderer.setSize(960, 900)

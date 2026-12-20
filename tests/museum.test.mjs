@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createPairService } from '../server/pair.ts'
-import { beside, gardenStart } from '../src/garden.ts'
-import { readLife } from '../src/gardenLife.ts'
+import { beside, gardenStart } from '../src/garden/garden.ts'
+import { readLife } from '../src/garden/gardenLife.ts'
 test('garden museum checks distance, shares sightings and protects the three exhibits', () => {
   const s = createPairService(':memory:')
   try {

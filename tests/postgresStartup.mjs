@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 import pg from 'pg'
-import { Postgres, databaseConfig } from '../server/postgres.ts'
+import { Postgres, databaseConfig } from '../server/database/postgres.ts'
 
 test('local PostgreSQL starts on demand and preserves data across a second stop', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'diary-start-'))

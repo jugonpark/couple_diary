@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Camera, Heart, Hand, Stars, Mail, Lock, BookHeart, X, RotateCcw } from 'lucide-react'
-import type { DiaryState } from '../Diary'
+import type { DiaryState } from '../journal/useDiary'
 import { dateKey } from '../game'
-import type { PhotoPose } from '../travelCamera'
+import type { PhotoPose } from '../travel/travelCamera'
 import '../styles/keepsake.css'
 
 type Props = { diary: DiaryState; close: () => void }

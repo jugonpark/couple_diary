@@ -123,18 +123,22 @@
   display: block;
   color: #a23148;
 }
-.leave-room {
+.tickets-user textarea {
+  width:100%; min-height:80px; padding:10px; border-radius:10px; border:1px solid #9caeb7; font:inherit;
+}
+.tickets-user p,.tickets-user strong {overflow-wrap:anywhere; white-space:pre-wrap}
+:is(.leave-room, .tickets-user) {
   font-size: 14px;
   text-align: left;
   color: #985666;
   margin: 14px 0;
 }
-.leave-room summary {
+:is(.leave-room, .tickets-user) summary {
   cursor: pointer;
   padding: 10px 0;
   text-align: center;
 }
-.leave-room form {
+:is(.leave-room, .tickets-user) form {
   display: flex;
   gap: 6px;
 }
@@ -146,7 +150,7 @@
   padding: 10px;
   font-size: 16px;
 }
-.leave-room button {
+:is(.leave-room, .tickets-user) button {
   padding: 12px;
   background: #ffebe8;
   border-radius: 14px;

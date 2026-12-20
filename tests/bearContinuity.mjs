@@ -21,7 +21,7 @@ try {
   await page.goto(server.resolvedUrls.local[0] + 'bear.html')
   const result = await page.evaluate(async () => {
     const T = await import('/node_modules/three/build/three.module.js')
-    const { createPaper, poseLibrary } = await import('/src/paper.ts')
+    const { createPaper, poseLibrary } = await import('/src/characters/paper.ts')
     const camera = new T.OrthographicCamera(-5.5, 5.5, 4.8, -4.8, 0.01, 100)
     camera.position.set(14, 14, 14)
     camera.lookAt(0, 0, 0)
@@ -71,8 +71,8 @@ try {
     renderer.render(scene, camera)
     const solo = renderer.domElement.toDataURL()
     scene.clear()
-    const { handGait } = await import('/src/handWalk.ts')
-    const { figureHeights } = await import('/src/cast.ts')
+    const { handGait } = await import('/src/characters/handWalk.ts')
+    const { figureHeights } = await import('/src/characters/cast.ts')
     camera.zoom = 1.55
     camera.updateProjectionMatrix()
     const pairs = [['bear','raccoon'], ['raccoon','bear']]

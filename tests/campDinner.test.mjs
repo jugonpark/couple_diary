@@ -26,7 +26,7 @@ import {
   sanitizeCampDinnerState,
   swapDishToTable,
   visibleTableDishes,
-} from '../src/campDinner.ts'
+} from '../src/cooking/campDinner.ts'
 import { defaultProfiles, validEntry } from '../src/pair.ts'
 
 test('recipe matching unlocks combination recipes plus basic platter', () => {

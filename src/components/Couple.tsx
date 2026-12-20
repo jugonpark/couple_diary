@@ -1,9 +1,9 @@
 import { useEffect, useState, useRef } from 'react'
 import { Send, Heart, MessagesSquare } from 'lucide-react'
-import type { DiaryState } from '../Diary'
+import type { DiaryState } from '../journal/useDiary'
 import type { Pair } from '../pair'
-import { gardenDay } from '../gardenLife'
-import { artwork } from '../paper'
+import { gardenDay } from '../garden/gardenLife'
+import { artwork } from '../characters/paper'
 import { bondProgress, partnerStatus, coupleDay } from '../coupleStatus'
 import '../styles/couple.css'
 

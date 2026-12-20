@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { changeHome, newHome } from '../src/home.ts'
+import { changeHome, newHome } from '../src/home/home.ts'
 import { limit } from '../src/pair.ts'
-import { allSites, trailOpen, journey, biteDelay, biteEnd } from '../src/trails.ts'
+import { allSites, trailOpen, journey, biteDelay, biteEnd } from '../src/travel/trails.ts'
 import { createPairService } from '../server/pair.ts'
 import { initial, wallet } from '../src/game.ts'
 

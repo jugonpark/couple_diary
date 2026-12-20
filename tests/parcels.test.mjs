@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { unlinkSync } from 'node:fs'
 import { createPairService } from '../server/pair.ts'
-import { wardrobe, spent } from '../src/wardrobe.ts'
+import { wardrobe, spent } from '../src/shop/wardrobe.ts'
 import { initial, wallet } from '../src/game.ts'
 
 test('gift debit, ownership, privacy and replay survive SQLite restart', () => {

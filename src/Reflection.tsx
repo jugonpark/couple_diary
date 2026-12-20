@@ -3,7 +3,7 @@ import { MessageCircleHeart } from 'lucide-react'
 import { hearts, stickers, replyLimit, type HeartMood } from './reflections'
 import type { Pair, Entry, RequestData } from './pair'
 import './reflection.css'
-import { MoodFace } from './Notebook'
+import { MoodFace } from './journal/Notebook'
 
 export function MoodPicker({
   value,

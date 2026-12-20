@@ -14,9 +14,9 @@ import {
   BookHeart,
   HeartHandshake,
 } from 'lucide-react'
-import type { DiaryState } from './Diary'
+import type { DiaryState } from './journal/useDiary'
 import { IslandHunt } from './components/IslandHunt'
-import { sites, stamps, nearbySite, journey, discoveries, fishing } from './trails'
+import { sites, stamps, nearbySite, journey, discoveries, fishing } from './travel/trails'
 import { destinations, traveler } from './game'
 import { Portrait, ParcelKey, ProfileCard, JourneyList } from './components/Explorer'
 import type { TripController } from './main'

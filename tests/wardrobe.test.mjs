@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { randomUUID } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
 import { createPairService } from '../server/pair.ts'
-import { catalog, has, itemById, slots, spent, validOutfit, wardrobe, wearItem } from '../src/wardrobe.ts'
+import { catalog, has, itemById, slots, spent, validOutfit, wardrobe, wearItem } from '../src/shop/wardrobe.ts'
 import { initial, restore, update, wallet } from '../src/game.ts'
 test('20 unique products, each has artwork, one per category, no rebuy or refund on changes', () => {
   assert.equal(catalog.length, 20)

@@ -9,8 +9,8 @@
 
 ## 관리 위치
 
-- [일반 생물과 탐험 지점](../src/trails.ts)에서 장소명과 발견한 생물명을 분리한다. 민물조개 이름은 [한국의 담수패류](https://www.riss.kr/search/detail/DetailView.do?control_no=d0cb376f927464f9&p_mat_type=d7345961987b50bf)의 이매패류 목록을 참고했다.
-- [계절·희귀·전설 생물](../src/wildlife.ts)은 공원, 한강, 바닷가 순서다. 계절은 봄, 여름, 가을, 겨울 순서다.
+- [일반 생물과 탐험 지점](../src/travel/trails.ts)에서 장소명과 발견한 생물명을 분리한다. 민물조개 이름은 [한국의 담수패류](https://www.riss.kr/search/detail/DetailView.do?control_no=d0cb376f927464f9&p_mat_type=d7345961987b50bf)의 이매패류 목록을 참고했다.
+- [계절·희귀·전설 생물](../src/travel/wildlife.ts)은 공원, 한강, 바닷가 순서다. 계절은 봄, 여름, 가을, 겨울 순서다.
 - [꽃 추가 안내](FLOWERS.md)의 발견 조건은 두 꽃을 함께 피우는 게임 규칙이다. 기존 저장 데이터와 호환되도록 내부의 hybrids, parents, cross 키를 유지한다.
 
-- [정원 곤충](../src/insects.ts)의 국명과 학명은 [국립생물자원관 K-BON 안내서 부록 150쪽](https://species.nibr.go.kr/nibr/assets/K-BON_GUIDE.pdf#page=150)을 기준으로 한다. 화단 배치와 계절에 관계없는 등장은 게임 설정이다. 기존 화단 번호는 관찰·전시 기록에 사용하므로 순서를 바꾸지 않는다.
+- [정원 곤충](../src/travel/insects.ts)의 국명과 학명은 [국립생물자원관 K-BON 안내서 부록 150쪽](https://species.nibr.go.kr/nibr/assets/K-BON_GUIDE.pdf#page=150)을 기준으로 한다. 화단 배치와 계절에 관계없는 등장은 게임 설정이다. 기존 화단 번호는 관찰·전시 기록에 사용하므로 순서를 바꾸지 않는다.

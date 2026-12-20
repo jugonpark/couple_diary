@@ -2,9 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createPairService } from '../server/pair.ts'
 import { initial, wallet } from '../src/game.ts'
-import { newHome, changeHome, readHome, routine } from '../src/home.ts'
-import { suggestSpot } from '../src/interior.ts'
-import { walkTo } from '../src/houseWalk.ts'
+import { newHome, changeHome, readHome, routine } from '../src/home/home.ts'
+import { suggestSpot } from '../src/shop/interior.ts'
+import { walkTo } from '../src/home/houseWalk.ts'
 test('수족관 먹이는 서울 날짜별 한 번, 보관해도 성장 유지', () => {
   let h = newHome()
   const use = { type: 'use', value: 'aquarium' }

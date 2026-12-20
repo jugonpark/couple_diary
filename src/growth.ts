@@ -1,7 +1,7 @@
-import { recipeById, type TableDishMemory } from './campDinner.ts'
+import { recipeById, type TableDishMemory } from './cooking/campDinner.ts'
 import type { Entry, Profile, Species } from './pair.ts'
 import type { Moment } from './moments.ts'
-import { mailPrefix } from './gardenVisit.ts'
+import { mailPrefix } from './garden/gardenVisit.ts'
 
 type Taste = {
   recipe: string

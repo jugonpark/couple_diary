@@ -1,11 +1,11 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { OrthographicCamera, Texture, Vector3 } from 'three'
-import { createPaper } from '../src/paper.ts'
-import { landmarks } from '../src/handStride.ts'
-import { handGait } from '../src/handWalk.ts'
-import { figureHeights } from '../src/cast.ts'
-import { ground } from '../src/scenery.ts'
+import { createPaper } from '../src/characters/paper.ts'
+import { landmarks } from '../src/characters/handStride.ts'
+import { handGait } from '../src/characters/handWalk.ts'
+import { figureHeights } from '../src/characters/cast.ts'
+import { ground } from '../src/travel/scenery.ts'
 
 const camera = new OrthographicCamera()
 camera.position.set(14, 14, 14)
@@ -95,7 +95,7 @@ for (const pair of [false, true])
   }
 
 import { Group, Matrix4 } from 'three'
-import { groundEffects } from '../src/groundEffects.ts'
+import { groundEffects } from '../src/travel/groundEffects.ts'
 test('shore prints coincide with planted sole on touchdown, stop, reverse and leave the rig', () => {
   for (const pair of [false, true]) {
     const paper = actor('bear')

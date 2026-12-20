@@ -1,4 +1,4 @@
-import type { GameDB } from './postgres.ts'
+import type { GameDB } from './database/postgres.ts'
 import {
   passportPrizes,
   calendar,
@@ -66,6 +66,7 @@ export function journeyRewards(db: GameDB) {
     total: number,
     input: RequestData,
     onComplete: () => void,
+    amounts = prizes,
   ) {
     db.exec('BEGIN IMMEDIATE')
     try {
@@ -86,7 +87,7 @@ export function journeyRewards(db: GameDB) {
         if ((prize === 'quest' && !pass.done) || (prize === 'week' && pass.count < weeklyGoal))
           throw Error('먼저 둘이 목표를 마쳐 주세요.')
         if (claim.run(room, role, prize, prize === 'week' ? pass.start : day).changes) {
-          if (!credit.run(prizes[prize], room, role).changes)
+          if (!credit.run(amounts[prize], room, role).changes)
             throw Error('별 조각 동기화 후 다시 시도해 주세요.')
         }
       } else if (input.action === 'wearRibbon') {

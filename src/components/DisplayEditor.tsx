@@ -17,7 +17,7 @@ import {
 } from 'lucide-react'
 import { Sheet } from './MobileSpaces'
 import type { Entry } from '../pair'
-import { finds, type Display, type DisplayChange } from '../display'
+import { finds, type Display, type DisplayChange } from '../home/display'
 import '../styles/display.css'
 
 const icons = [Flower2, Wind, Sparkles, Heart, Ship, Star, Shell, Waves, MapPin]

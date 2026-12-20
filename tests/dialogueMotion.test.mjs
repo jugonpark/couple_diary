@@ -1,9 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { deliveryAt, dialogueShift } from '../src/dialogueArt.ts'
-import { fit } from '../src/cast.ts'
-import { fitted } from '../src/accessories.ts'
-import { itemById } from '../src/wardrobe.ts'
+import { deliveryAt, dialogueShift } from '../src/characters/dialogueArt.ts'
+import { fit } from '../src/characters/cast.ts'
+import { fitted } from '../src/characters/accessories.ts'
+import { itemById } from '../src/shop/wardrobe.ts'
 
 test('speech follows syllables, rests on punctuation and stops on handoff or reduced motion', () => {
   const line = '와, 손난로 챙겨 왔어?'
@@ -42,7 +42,7 @@ test('a shy reply draws both partners in without moving their soles, and laughte
   }
 })
 
-import { dialogueFace, shyGlance } from '../src/dialogueArt.ts'
+import { dialogueFace, shyGlance } from '../src/characters/dialogueArt.ts'
 import { sceneAt } from '../src/moments.ts'
 import { defaultProfiles, species } from '../src/pair.ts'
 

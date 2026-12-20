@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import { footfalls, meadow } from '../src/footfall.ts'
+import { footfalls, meadow } from '../src/characters/footfall.ts'
 
 test('steps follow actual travel for both walkers, skip jumps and clear when resting or motion is reduced', () => {
   const scene = new T.Scene()

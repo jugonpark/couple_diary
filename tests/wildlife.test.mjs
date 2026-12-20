@@ -1,12 +1,12 @@
 import { createPairService } from '../server/pair.ts'
 import { initial, wallet } from '../src/game.ts'
-import { allSites } from '../src/trails.ts'
+import { allSites } from '../src/travel/trails.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { newHome, changeHome, readHome } from '../src/home.ts'
-import { suggestSpot } from '../src/interior.ts'
-import { seasonalFish, species, conditions, rareAt, found } from '../src/wildlife.ts'
-import { stamps } from '../src/trails.ts'
+import { newHome, changeHome, readHome } from '../src/home/home.ts'
+import { suggestSpot } from '../src/shop/interior.ts'
+import { seasonalFish, species, conditions, rareAt, found } from '../src/travel/wildlife.ts'
+import { stamps } from '../src/travel/trails.ts'
 
 test('old marks, night catch and changing weather unlock separate specimens once', () => {
   assert.equal(new Set(species.map((s) => s.id)).size, 33)

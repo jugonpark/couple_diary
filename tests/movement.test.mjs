@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { direction, destination } from '../src/movement.ts'
+import { direction, destination } from '../src/travel/movement.ts'
 import { limit } from '../src/pair.ts'
 
 test('keyboard axes cancel, accept mixed bindings and keep diagonal speed constant', () => {

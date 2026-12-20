@@ -1,3 +1,4 @@
+import { adjustment } from './pricing.ts'
 import {
   beret,
   has,
@@ -8,9 +9,9 @@ import {
   wearItem,
   type Wardrobe,
   type Outfits,
-} from './wardrobe.ts'
-import { good, gardenSpent, paidItems, type GoodId } from './gardenShop.ts'
-import { product, furnitureOwned, furnitureSpent, type ProductId } from './interior.ts'
+} from './shop/wardrobe.ts'
+import { good, gardenSpent, paidItems, type GoodId } from './shop/gardenShop.ts'
+import { product, furnitureOwned, furnitureSpent, type ProductId } from './shop/interior.ts'
 export const destinations = ['집 앞 공원', '한강 피크닉', '바닷가 캠핑']
 export const goal = 3
 import { deviceKey } from './account.ts'
@@ -49,6 +50,7 @@ export type Game = {
   stage: number
   stars: number
   giftCost?: number
+  purchaseOffset?: number
   gardenItems: GoodId[]
   furniture: ProductId[]
   wardrobe: Wardrobe
@@ -161,19 +163,19 @@ export function update(prev: Game, action: Action, now: number): Game {
     case 'buyFurniture': {
       const p = product(action.item)
       if (!p || g.furniture.includes(p.id) || g.stars < p.price) return g
-      return { ...g, stars: g.stars - p.price, furniture: [...g.furniture, p.id] }
+      return { ...g, stars: g.stars - p.price, purchaseOffset: (g.purchaseOffset ?? 0) + adjustment(p), furniture: [...g.furniture, p.id] }
     }
     case 'buyDecor': {
       const item = good(action.item)
       if (!item?.price || g.gardenItems.includes(item.id) || g.stars < item.price) return g
-      return { ...g, stars: g.stars - item.price, gardenItems: [...g.gardenItems, item.id] }
+      return { ...g, stars: g.stars - item.price, purchaseOffset: (g.purchaseOffset ?? 0) + adjustment(item), gardenItems: [...g.gardenItems, item.id] }
     }
     case 'buy':
     case 'buyBeret': {
       const item = action.type === 'buyBeret' ? beret : itemById(action.item)
       const { inventory, outfits } = g.wardrobe
       if (!item || has(inventory, item) || g.stars < item.price) return g
-      return { ...g, stars: g.stars - item.price, wardrobe: wardrobe(inventory | item.flag, outfits) }
+      return { ...g, stars: g.stars - item.price, purchaseOffset: (g.purchaseOffset ?? 0) + adjustment(item), wardrobe: wardrobe(inventory | item.flag, outfits) }
     }
     case 'wear':
     case 'wearBeret': {
@@ -237,6 +239,7 @@ export function restore(now: number) {
   g.wardrobe = parseWardrobe(g.wardrobe) ?? wardrobe()
   g.gardenItems = paidItems(g.gardenItems)
   g.furniture = furnitureOwned(g.furniture)
+  if (!Number.isSafeInteger(g.purchaseOffset)) delete g.purchaseOffset
   g.friends ??= {}
   return update(g, { type: 'tick' }, now)
 }
@@ -245,9 +248,11 @@ export function wallet(g: Game) {
     earned:
       g.stars +
       (g.giftCost ?? 0) +
+      (g.purchaseOffset ?? 0) +
       spent(g.wardrobe.inventory) +
       gardenSpent(g.gardenItems) +
       furnitureSpent(g.furniture),
+    ...(g.purchaseOffset ? { purchaseOffset: g.purchaseOffset } : {}),
     furniture: g.furniture,
     gardenItems: g.gardenItems,
     ...g.wardrobe,

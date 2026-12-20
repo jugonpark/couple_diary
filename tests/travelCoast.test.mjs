@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { coastRadius, bridgeV } from '../src/travelCoast.ts'
-import { islandRoute, islandTarget } from '../src/islandWalk.ts'
+import { coastRadius, bridgeV } from '../src/travel/travelCoast.ts'
+import { islandRoute, islandTarget } from '../src/travel/islandWalk.ts'
 import { limit } from '../src/pair.ts'
-import { sites } from '../src/trails.ts'
-import { groves } from '../src/scenery.ts'
+import { sites } from '../src/travel/trails.ts'
+import { groves } from '../src/travel/scenery.ts'
 
 for (const [stage, kind] of ['park', 'river', 'beach'].entries()) {
   test(kind + ' reaches every coast sector alone and hand in hand without stamps', () => {

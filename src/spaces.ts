@@ -1,8 +1,8 @@
-import { newHome, pieces, themes, type Home } from './home.ts'
-import { conflict, type Spot } from './interior.ts'
+import { newHome, pieces, themes, type Home } from './home/home.ts'
+import { conflict, type Spot } from './shop/interior.ts'
 import type { Role } from './pair.ts'
 
-import { yardLayout } from './yard.ts'
+import { yardLayout } from './home/yard.ts'
 export const keepsakes = ['압화 카드', '별빛 쿠키', '조개 목걸이'] as const
 export type Postcard = { text: string; gift: number; sent: number }
 export const decor = ['봄꽃 화분', '빨간 우체통', '나무 벤치', '정원 랜턴']

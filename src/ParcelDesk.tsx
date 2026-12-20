@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { ChevronLeft, Gift, Check, Mail } from 'lucide-react'
 import type { Pair, RequestData } from './pair'
 import { papers, ribbons, type Wrap } from './parcels'
-import { itemById, type Product, has } from './wardrobe'
-import { artwork } from './paper'
+import { itemById, type Product, has } from './shop/wardrobe'
+import { artwork } from './characters/paper'
 import './parcel.css'
 
 function Box({ wrap }: { wrap: Wrap }) {

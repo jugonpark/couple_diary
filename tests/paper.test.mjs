@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import { createPaper, groundShadow, measurePaper } from '../src/paper.ts'
+import { createPaper, groundShadow, measurePaper } from '../src/characters/paper.ts'
 import { duration, sceneAt } from '../src/moments.ts'
 import { defaultProfiles } from '../src/pair.ts'
 

@@ -1,0 +1,75 @@
+.ops-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 365px), 1fr));
+  gap: 16px;
+}
+.ops-grid section {
+  min-width: 0;
+}
+.ops-grid p,
+.tickets p {
+  font-size: 14px;
+  line-height: 1.65;
+  color: #475969;
+}
+.ops-grid label {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+  font-size: 14px;
+  font-weight: 650;
+}
+.ops-grid input,
+.tickets textarea {
+  border: 1px solid #aabec6;
+  font: inherit;
+  border-radius: 10px;
+  padding: 12px;
+  width: 100%;
+  min-height: 44px;
+}
+.trend,
+.rank {
+  display: grid;
+  grid-template-columns: 48px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  padding: 7px 0;
+  font-variant-numeric: tabular-nums;
+}
+.trend meter {
+  width: 100%;
+  height: 20px;
+  min-width: 0;
+}
+.rank {
+  grid-template-columns: 1fr 45px 70px;
+  border-top: 1px solid #e7eced;
+}
+.rank b:not(:first-child) {
+  text-align: right;
+}
+.figure {
+  display: block;
+  color: #10695e;
+  font-size: 34px;
+  margin-top: 26px;
+}
+.tickets article {
+  border-top: 1px solid #d1dede;
+  padding: 20px 0;
+}
+.tickets article p,
+.rank span {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.tickets textarea {
+  min-height: 90px;
+  margin-bottom: 10px;
+}
+.tickets form button {
+  background: #10695e;
+  color: white;
+}

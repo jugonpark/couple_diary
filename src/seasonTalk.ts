@@ -1,4 +1,4 @@
-import type { Season } from './gardenLife.ts'
+import type { Season } from './garden/gardenLife.ts'
 
 // Rows follow the park, river and beach. The last row can play anywhere.
 type Exchange = [string, string, string]

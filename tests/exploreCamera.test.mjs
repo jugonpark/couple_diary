@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { exploreCamera } from '../src/exploreCamera.ts'
+import { exploreCamera } from '../src/travel/exploreCamera.ts'
 import { limit } from '../src/pair.ts'
 test('travel camera rests through small motions and keeps similar lag at 30 and 144 fps', () => {
   const run = (fps) => {
@@ -33,7 +33,7 @@ test('all three islands allow exploration before collecting stamps', () => {
   }
 })
 
-import { meetingPoint, walkTo } from '../src/nearby.ts'
+import { meetingPoint, walkTo } from '../src/travel/nearby.ts'
 test('approaching a partner and holding hands stay at the explored edge', () => {
   for (const other of [
     [-10, 2],

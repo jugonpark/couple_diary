@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Fish, Users } from 'lucide-react'
-import { deadline, type Angling } from '../angling'
-import { found, seasonalFish, giantFish } from '../wildlife'
-import { biteDelay, biteEnd, fishing, nearbySite } from '../trails'
-import type { DiaryState } from '../Diary'
+import { deadline, type Angling } from '../travel/angling'
+import { found, seasonalFish, giantFish } from '../travel/wildlife'
+import { biteDelay, biteEnd, fishing, nearbySite } from '../travel/trails'
+import type { DiaryState } from '../journal/useDiary'
 
 export function Pier({ d, stage, near }: { d: DiaryState; stage: number; near: () => boolean }) {
   const pair = d.walking ? d.pair : null

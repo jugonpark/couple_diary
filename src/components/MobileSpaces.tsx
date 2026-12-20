@@ -33,7 +33,7 @@ import {
   BookOpen,
 } from 'lucide-react'
 import { keepsakes, publicRoom, partIds, picks, bottleName, type Bottle } from '../spaces'
-import type { Home } from '../home'
+import type { Home } from '../home/home'
 import { ProfileCard, ParcelKey, JourneyList, QuestKey } from './Explorer'
 import { PersonalBackup } from '../PersonalBackup.tsx'
 import { Talk, CoupleKey } from './Couple'

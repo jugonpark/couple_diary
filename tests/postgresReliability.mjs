@@ -5,7 +5,7 @@ import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
-import { Postgres } from '../server/postgres.ts'
+import { Postgres } from '../server/database/postgres.ts'
 import { postgresOnline } from './postgresOnline.mjs'
 
 async function setup(t) {

@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { createPairService } from '../server/pair.ts'
-import { newHome, changeHome } from '../src/home.ts'
+import { newHome, changeHome } from '../src/home/home.ts'
 import { bottleName, choosePart, publicRoom } from '../src/spaces.ts'
 test('유리병 9종 · 순서 무관, 중복 요청과 잘못된 재료', () => {
   const names = new Set()

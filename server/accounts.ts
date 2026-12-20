@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto'
-import type { GameDB } from './postgres.ts'
+import type { GameDB } from './database/postgres.ts'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 
 export const digest = (s: string) => createHash('sha256').update(s).digest('hex')
@@ -89,6 +89,7 @@ export function accounts(db: GameDB) {
       created_at INTEGER NOT NULL DEFAULT 0,
       last_login_at INTEGER NOT NULL DEFAULT 0
     );
+    CREATE TABLE IF NOT EXISTS support_tickets(id TEXT PRIMARY KEY, account TEXT NOT NULL, message TEXT NOT NULL, created BIGINT NOT NULL, reply TEXT, closed BIGINT NOT NULL DEFAULT 0, UNIQUE(account,closed));
     CREATE TABLE IF NOT EXISTS sessions(hash TEXT PRIMARY KEY,account TEXT NOT NULL,expires INTEGER NOT NULL);
     CREATE INDEX IF NOT EXISTS account_sessions ON sessions(account);`)
 
@@ -155,6 +156,20 @@ export function accounts(db: GameDB) {
     const invites = process.env.DIARY_BETA_INVITES
     const inviteRequired = !!process.env.PUBLIC_ORIGIN || invites !== undefined
     if (action === 'me') return { user: info(u), requireLogin: !!process.env.PUBLIC_ORIGIN, inviteRequired }
+    if (action === 'support') {
+      if (!u || input.userId !== u.id) throw Error('로그인 상태를 다시 확인해 주세요.')
+      if (input.message !== undefined) {
+        const message = typeof input.message === 'string' ? input.message.trim() : ''
+        if (!message || message.length > 300 || /[\x00-\x08\x0b-\x1f]/.test(message))
+          throw Error('문의 내용을 300자 이내로 입력해 주세요.')
+        db.prepare('INSERT INTO support_tickets(id,account,message,created) VALUES(?,?,?,?) ON CONFLICT DO NOTHING')
+          .run(randomUUID(),u.id,message,Date.now())
+      }
+      const tickets = db.prepare('SELECT message,created,reply,closed FROM support_tickets WHERE account=? ORDER BY closed=0 DESC, created DESC LIMIT 5').all(u.id)
+      if(input.message !== undefined && tickets[0]?.message !== String(input.message).trim())
+        throw Error('기존 문의에 답변이 도착한 후 다시 보내 주세요.')
+      return { tickets }
+    }
     if (action === 'logout') {
       db.prepare('DELETE FROM sessions WHERE hash=?').run(cookie(req))
       setCookie(res, '')

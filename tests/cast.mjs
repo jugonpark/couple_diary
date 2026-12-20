@@ -62,6 +62,14 @@ try {
       (key) => document.querySelector('.characters button[data-frame$="' + key + '.webp"]'),
       id,
     )
+  // Directional sheets identify the species and step in the frame fragment.
+  const stride = (motion) => Promise.all(['rabbit', 'cat'].map(species =>
+    a.waitForFunction(({ species, motion }) => {
+      const actor = document.querySelector('.characters button[data-species="' + species + '"]')
+      const frame = actor?.dataset.frame ?? ''
+      return actor?.dataset.motion === motion && frame.includes(species + '-') &&
+        (frame.includes(motion + '1') || (motion === 'walk' && /-diag-[du][lr]1$/.test(frame)))
+    }, { species, motion })))
   const select = async (left, right) => {
     await moment('캐릭터 바꾸기')
     const groups = a.locator('.cast-picker fieldset')
@@ -89,10 +97,10 @@ try {
   await click('일시정지')
   await click('루틴 접기')
   await moment('산책하기')
-  await Promise.all(['cat-walk1', 'rabbit-walk1'].map((k) => frame(k)))
+  await stride('walk')
   await shot('walk')
   await moment('달리기')
-  await Promise.all(['cat-run1', 'rabbit-run1'].map((k) => frame(k)))
+  await stride('run')
   await shot('run')
   await moment('포옹하기')
   await a.waitForSelector('[data-frame$="embrace.png#rabbit-cat"]')
@@ -109,15 +117,19 @@ try {
   await a.waitForSelector('.album-list img, dialog img')
   await shot('photo')
   await a.keyboard.press('Escape')
+  await a.locator('dialog[open]').waitFor({ state: 'hidden' })
   await a.setViewportSize({ width: 360, height: 780 })
-  await moment('캐릭터 바꾸기')
+  const menu = a.locator('#trip-menu')
+  if (!(await menu.isVisible())) await click('전체 메뉴')
+  if (await menu.locator('.tests-panel').isVisible()) await click('테스트 도구')
+  await menu.getByRole('button', { name: '캐릭터 바꾸기', exact: true }).click()
   await shot('mobile')
   await click('닫기')
   await a.setViewportSize({ width: 1280, height: 800 })
   for (const name of ['다이어리', '둘이 쓰기', '토끼', '둘만의 방 만들기']) await click(name)
   const code = await a.locator('.invite code').innerText()
   const p = await fresh(390, 844)
-  for (const name of ['다이어리', '둘이 쓰기', '고양이']) await click(name, p)
+  for (const name of ['내 다이어리', '둘이 쓰기', '고양이']) await click(name, p)
   await p.getByLabel('초대 코드').fill(code)
   await click('참여', p)
   await expectCast(a, 'rabbit', 'cat')

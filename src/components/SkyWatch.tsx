@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { ChevronLeft, BookHeart, Compass, Heart, Telescope, Stars, Check } from 'lucide-react'
-import type { DiaryState } from '../Diary'
-import { skies, skySeason, seasons, oldStars, focused, distance, type Season, type Aim } from '../starAtlas'
-import { skyEvents } from '../skyEvents'
+import type { DiaryState } from '../journal/useDiary'
+import { skies, skySeason, seasons, oldStars, focused, distance, type Season, type Aim } from '../travel/starAtlas'
+import { skyEvents } from '../travel/skyEvents'
 import '../styles/skyWatch.css'
 
 const dust = Array.from({ length: 900 }, (_, i) => (

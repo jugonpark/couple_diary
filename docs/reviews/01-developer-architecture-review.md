@@ -22,9 +22,9 @@ flowchart TD
         HUD["HudLayout / ModalRouter\nHouse · Diary · GardenWalk · CampDinnerUI"]
         
         subgraph Render3D["3D / 2.5D 렌더링 계층"]
-            World["src/world.ts\nWebGLRenderer #1 (여행지 · 정원 · 캠핑)"]
-            Home3D["src/homeScene.ts\nWebGLRenderer #2 (둘만의 집 실내/마당)"]
-            Paper["src/paper.ts + actors.ts\n2.5D 종이인형 + DOM 투영 히트박스"]
+            World["src/travel/world.ts\nWebGLRenderer #1 (여행지 · 정원 · 캠핑)"]
+            Home3D["src/home/homeScene.ts\nWebGLRenderer #2 (둘만의 집 실내/마당)"]
+            Paper["src/characters/paper.ts + actors.ts\n2.5D 종이인형 + DOM 투영 히트박스"]
         end
 
         subgraph LocalStore["브라우저 로컬 영속 계층 (개인 모드)"]
@@ -54,7 +54,7 @@ flowchart TD
         Online["server/online.ts\nOrigin/CSRF 검증 · 권한(403) · WS 브로드캐스트"]
         Accounts["server/accounts.ts\nscrypt 인증 · HttpOnly 세션 · 복구/탈퇴"]
         PairCore["server/pair.ts\ncreatePairService() · 35+ 커플 액션 처리"]
-        PhotoFS["server/photoStorage.ts\n로컬 /uploads WebP 파일 스토리지"]
+        PhotoFS["server/database/photoStorage.ts\n로컬 /uploads WebP 파일 스토리지"]
         LiveMem["In-Memory Live Map\n(실시간 위치 · 온라인 하트비트 · 교감 제안)"]
         SQLite[("SQLite (node:sqlite · WAL)\n.diary/pair.sqlite 또는 /data/pair.sqlite")]
 
@@ -103,9 +103,9 @@ sequenceDiagram
 
 ### 1.3 핵심 아키텍처 설계 패턴
 
-1. **도메인 로직의 클라이언트-서버 공유 (Isomorphic Pure Functions)**: `src/home.ts`, `src/campDinner.ts`, `src/flowers.ts`, `src/gardenLife.ts`, `src/interior.ts`, `src/wardrobe.ts`, `src/pair.ts` 등 핵심 규칙이 순수 함수로 작성되어 개인 모드(브라우저)와 커플 모드(서버 권위 검증)가 동일 모듈을 공유합니다.
+1. **도메인 로직의 클라이언트-서버 공유 (Isomorphic Pure Functions)**: `src/home/home.ts`, `src/cooking/campDinner.ts`, `src/garden/flowers.ts`, `src/garden/gardenLife.ts`, `src/shop/interior.ts`, `src/shop/wardrobe.ts`, `src/pair.ts` 등 핵심 규칙이 순수 함수로 작성되어 개인 모드(브라우저)와 커플 모드(서버 권위 검증)가 동일 모듈을 공유합니다.
 2. **개인 공간 + 커플 공동 공간 이중 영속성**: `user_spaces`(`owner_id` PK) + `entries(owner_id, visibility)`로 개인 집/마당과 비공개 개인 일기를 서버 레벨에서 격리하고, 공동 공간(`rooms`, `shared_souvenirs`, `camp_dishes`)과 분리했습니다.
-3. **2.5D 종이인형 하이브리드 렌더링**: Three.js `OrthographicCamera` 아이소메트릭 무대 위에 투명 PNG/WebP 종이인형(`src/paper.ts`)을 세우고 매 프레임 화면 좌표로 투영해 DOM `<button>` 히트박스와 말풍선을 동기화합니다.
+3. **2.5D 종이인형 하이브리드 렌더링**: Three.js `OrthographicCamera` 아이소메트릭 무대 위에 투명 PNG/WebP 종이인형(`src/characters/paper.ts`)을 세우고 매 프레임 화면 좌표로 투영해 DOM `<button>` 히트박스와 말풍선을 동기화합니다.
 
 ---
 
@@ -130,13 +130,13 @@ sequenceDiagram
 
 | 도메인 | 핵심 기능 상세 | 개인 모드 (Local) | 커플 모드 (SQLite + WS) | 주요 소스 파일 |
 |---|---|---|---|---|
-| **1. 둘만의 집 & 마당** | 1→3룸 확장, 가구 구매/배치/회전, 벽지 3종, 주방 요리, 라디오/거울/수족관, 실시간 대화 | `localStorage` 저장 | `homes`, `user_spaces` 공유/개인 분리 | `src/home.ts`, `src/homeScene.ts`, `src/House.tsx`, `src/interior.ts` |
-| **2. 둘만의 정원** | 6개 화단 재배, 4계절, 희귀 꽃 4종 교배, 기념일 나무, 12종 상점 소품, 찻상/우체통/분수 | 개인 정원 보관 | `garden_beds`, `garden_life`, 45초 데이트 초대 | `src/garden.ts`, `src/gardenLife.ts`, `src/gardenScene.ts`, `src/GardenWalk.tsx` |
-| **3. 여행지 & 산책** | 3개 여행지(공원·한강·바닷가), 산책 수첩/기념품, 날씨/시간대, 직접 이동/광장 교감, 루틴/포모도로 | 1·2 전환, 자동 폴라로이드 | `last_positions`, `shared_souvenirs`, 손잡고 걷기 | `src/world.ts`, `src/island.ts`, `src/trails.ts`, `src/nearby.ts`, `src/game.ts` |
+| **1. 둘만의 집 & 마당** | 1→3룸 확장, 가구 구매/배치/회전, 벽지 3종, 주방 요리, 라디오/거울/수족관, 실시간 대화 | `localStorage` 저장 | `homes`, `user_spaces` 공유/개인 분리 | `src/home/home.ts`, `src/home/homeScene.ts`, `src/home/House.tsx`, `src/shop/interior.ts` |
+| **2. 둘만의 정원** | 6개 화단 재배, 4계절, 희귀 꽃 4종 교배, 기념일 나무, 12종 상점 소품, 찻상/우체통/분수 | 개인 정원 보관 | `garden_beds`, `garden_life`, 45초 데이트 초대 | `src/garden/garden.ts`, `src/garden/gardenLife.ts`, `src/garden/gardenScene.ts`, `src/garden/GardenWalk.tsx` |
+| **3. 여행지 & 산책** | 3개 여행지(공원·한강·바닷가), 산책 수첩/기념품, 날씨/시간대, 직접 이동/광장 교감, 루틴/포모도로 | 1·2 전환, 자동 폴라로이드 | `last_positions`, `shared_souvenirs`, 손잡고 걷기 | `src/travel/world.ts`, `src/travel/island.ts`, `src/travel/trails.ts`, `src/travel/nearby.ts`, `src/game.ts` |
 | **4. 다이어리 & 기록** | 내 달력/우리 달력 분리, 감정 스티커 9종, 한 줄 답장, 사진첩, 오늘의 질문, 마음 성장일지 | `localStorage` 개인 달력 | `entries(owner_id, visibility)`, `daily_answers`, `/api/photo/:id` | `src/Diary.tsx`, `src/SharedDay.tsx`, `src/GrowthBook.tsx`, `src/Reflection.tsx` |
-| **5. 협동 요리** | 스테이지별 독립 바구니·채집 4곳, 3단계 리듬 조리, 3D 식탁 6슬롯 + 지난 앨범, 시식평/다이어리 연동 | `localStorage` + `BroadcastChannel` | `camp_stage_baskets`, `camp_dishes` | `src/campDinner.ts`, `src/campDinnerSync.ts`, `src/campScene.ts`, `src/CampDinnerUI.tsx` |
-| **6. 캐릭터 · 옷장 · 선물함** | 4종 종이인형, 61장 WebP 모션, 별빛 잡화점 20종(5부위 비트마스크), 소포함 선물 | 로컬 옷장 통합 보관 | `profiles`, `wardrobes`, `parcels`(미개봉 은닉) | `src/paper.ts`, `src/wardrobe.ts`, `src/Shop.tsx`, `src/ParcelDesk.tsx` |
-| **7. 계정 · 보안 · 공간 권한** | ID/PW(8자+취약비번 차단)+복구키, 방문 공개 동의(`403`), 개인 일기 원천 차단, `/uploads` 사진 저장 | 게스트/레거시 모드 | `accounts`, `sessions`, `user_spaces`, `TRUST_PROXY` | `server/accounts.ts`, `server/online.ts`, `server/pair.ts`, `server/photoStorage.ts` |
+| **5. 협동 요리** | 스테이지별 독립 바구니·채집 4곳, 3단계 리듬 조리, 3D 식탁 6슬롯 + 지난 앨범, 시식평/다이어리 연동 | `localStorage` + `BroadcastChannel` | `camp_stage_baskets`, `camp_dishes` | `src/cooking/campDinner.ts`, `src/cooking/campDinnerSync.ts`, `src/travel/campScene.ts`, `src/cooking/CampDinnerUI.tsx` |
+| **6. 캐릭터 · 옷장 · 선물함** | 4종 종이인형, 61장 WebP 모션, 별빛 잡화점 20종(5부위 비트마스크), 소포함 선물 | 로컬 옷장 통합 보관 | `profiles`, `wardrobes`, `parcels`(미개봉 은닉) | `src/characters/paper.ts`, `src/shop/wardrobe.ts`, `src/shop/Shop.tsx`, `src/ParcelDesk.tsx` |
+| **7. 계정 · 보안 · 공간 권한** | ID/PW(8자+취약비번 차단)+복구키, 방문 공개 동의(`403`), 개인 일기 원천 차단, `/uploads` 사진 저장 | 게스트/레거시 모드 | `accounts`, `sessions`, `user_spaces`, `TRUST_PROXY` | `server/accounts.ts`, `server/online.ts`, `server/pair.ts`, `server/database/photoStorage.ts` |
 
 ---
 
@@ -145,13 +145,13 @@ sequenceDiagram
 ### A. 잘 설계된 점 (Strengths)
 1. **탄탄한 보안 기본기 (`server/accounts.ts`, `server/online.ts`, `server/start.ts`)**: `scrypt(N=131072)` + 동시 해싱 제한(DoS 방어), `HttpOnly; SameSite=Strict` 쿠키, Origin 검증, 좌석 영구 봉인(`'left:'||id`), 미개봉 선물/질문 서버 마스킹, 그리고 이번 작업으로 추가된 `403` 서버 권한 강제·WAL·`/uploads` 분리까지 완성도가 높습니다.
 2. **리비전 기반 최적화 & 무중단 마이그레이션 (`server/pair.ts`)**: `revision` 비교로 불필요한 `entries` 재전송을 생략하고, `PRAGMA table_info` 기반 컬럼 마이그레이션으로 기존 DB 호환을 유지합니다.
-3. **2.5D 종이인형 자동 접지 & GPU 메모리 해제 (`src/paper.ts`, `src/world.ts`)**: 알파 채널 스캔으로 발바닥 좌표를 자동 산출하며 `dispose()`에서 리소스를 빠짐없이 정리합니다.
-4. **깔끔한 저장소 추상화 (`src/campDinnerSync.ts`)** 및 **높은 테스트 커버리지 (70개 테스트)**.
+3. **2.5D 종이인형 자동 접지 & GPU 메모리 해제 (`src/characters/paper.ts`, `src/travel/world.ts`)**: 알파 채널 스캔으로 발바닥 좌표를 자동 산출하며 `dispose()`에서 리소스를 빠짐없이 정리합니다.
+4. **깔끔한 저장소 추상화 (`src/cooking/campDinnerSync.ts`)** 및 **높은 테스트 커버리지 (70개 테스트)**.
 
 ### B. 구조적 기술 부채 & 병목 포인트
 1. **[P0 성능] `src/main.tsx`의 250ms 전역 리렌더링 & 의존성 누락 `useEffect`**: `setInterval(..., 250)`이 타이머 비활성 시에도 `setNow(stamp)`를 호출해 `App()` 전체를 초당 4회 리렌더링하며, `src/main.tsx:174`, `602-604`의 `useEffect`에 의존성 배열이 누락되어 있습니다.
 2. **[P0 네트워크] `src/Diary.tsx`의 WebSocket 불필요한 재연결 & 과도한 폴링**: WS `useEffect` 의존성에 `[token, walking, visiting, atHome]`이 묶여 공간 이동마다 WS가 재연결되고, WS 연결 중에도 1.2초마다 전체 `sync` POST를 반복합니다.
-3. **[P1 유지보수성] God File 집중**: `src/world.ts`(1,583줄), `server/pair.ts`(1,300+줄, 단일 `execute()` 900줄), `src/campDinner.ts`(1,368줄), `src/Diary.tsx`(1,266줄)에 책임이 집중되어 있습니다.
+3. **[P1 유지보수성] God File 집중**: `src/travel/world.ts`(1,583줄), `server/pair.ts`(1,300+줄, 단일 `execute()` 900줄), `src/cooking/campDinner.ts`(1,368줄), `src/Diary.tsx`(1,266줄)에 책임이 집중되어 있습니다.
 4. **[P1 모바일 3D] 이중 `WebGLRenderer` 컨텍스트 & 렌더 루프 내 DOM 쿼리**: `world.ts`와 `homeScene.ts`가 동시에 WebGL 컨텍스트를 점유하고 `world.ts`가 60fps마다 `document.querySelector`를 호출합니다.
 5. **[P1 번들/스타일] 초기 번들 지연 로딩 미흡 & 28개 CSS 파편화**: `Diary`, `CampDinnerUI`, `GardenWalk`의 `React.lazy()` 분리와 `src/styles/tokens.css` 중심의 스타일 통합이 필요합니다.
 
@@ -165,6 +165,6 @@ sequenceDiagram
 | **P0 (즉시)** | WebSocket 연결을 `[token]`으로 분리 & WS 연결 중 폴링 완화 | `src/Diary.tsx`, `server/online.ts` | 서버 SQLite 부하 75%+ 절감, 공간 전환 시 연결 끊김 해소 |
 | **P0 (즉시)** | 인메모리 `active` 방 맵 TTL 정리 추가 | `server/pair.ts` | 장기 운영 시 서버 메모리 안정화 |
 | **P1 (단기)** | `server/pair.ts` 도메인별 핸들러 분해 + `RequestData` Discriminated Union | `server/pair.ts`, `src/pair.ts` | 컴파일 타임 타입 안전성 및 유지보수성 향상 |
-| **P1 (단기)** | `src/world.ts` 모듈화, `setPaused()` API 도입, `Diary`/`CampDinnerUI` `React.lazy()` | `src/world.ts`, `src/components/ModalRouter.tsx` | 모바일 WebGL 안정성 향상, 초기 로딩 속도 단축 |
-| **P1 (단기)** | 가구/집 JSON 동시 편집 낙관적 락(version) 적용 | `server/pair.ts`, `src/home.ts` | 2인 동시 가구 배치 시 덮어쓰기 유실 방지 |
+| **P1 (단기)** | `src/travel/world.ts` 모듈화, `setPaused()` API 도입, `Diary`/`CampDinnerUI` `React.lazy()` | `src/travel/world.ts`, `src/components/ModalRouter.tsx` | 모바일 WebGL 안정성 향상, 초기 로딩 속도 단축 |
+| **P1 (단기)** | 가구/집 JSON 동시 편집 낙관적 락(version) 적용 | `server/pair.ts`, `src/home/home.ts` | 2인 동시 가구 배치 시 덮어쓰기 유실 방지 |
 | **P2 (중장기)** | 28개 CSS 디자인 토큰 통합 + 야간 HUD 대응 + 사진벽/타임캡슐/CI 자동화 | `src/styles/tokens.css`, `server/start.ts` | 시각 일관성·리텐션·무손실 운영 파이프라인 완성 |

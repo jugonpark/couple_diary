@@ -9,7 +9,7 @@ import {
   meetingPoint,
   togetherHere,
   canPick,
-} from '../src/nearby.ts'
+} from '../src/travel/nearby.ts'
 import { limit, startPoints } from '../src/pair.ts'
 import { createPairService } from '../server/pair.ts'
 

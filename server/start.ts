@@ -2,7 +2,9 @@ import { createServer } from 'node:http'
 import { createReadStream, mkdirSync, statSync } from 'node:fs'
 import { resolve, sep, extname } from 'node:path'
 import { createPairService } from './pair.ts'
-import { databaseConfig } from './postgres.ts'
+import { databaseConfig } from './database/postgres.ts'
+import { collect } from './activity.ts'
+import { trackErrors } from './operationLog.ts'
 
 const host = process.env.HOST || '127.0.0.1'
 const site = process.env.PUBLIC_ORIGIN
@@ -31,6 +33,7 @@ const mime: Record<string, string> = {
   '.json': 'application/json',
   '.mp3': 'audio/mpeg',
 }
+const activity = collect(dir)
 const app = createServer((req, res) => {
   res.setHeader('X-Content-Type-Options', 'nosniff')
   res.setHeader('Referrer-Policy', 'no-referrer')
@@ -45,6 +48,8 @@ const app = createServer((req, res) => {
     return
   }
   if (req.url?.startsWith('/api/')) {
+    activity.listen(req.url, res)
+    trackErrors(dir, req.url, res)
     service.handle(req as import('vite').Connect.IncomingMessage, res, () => {
       res.writeHead(404).end()
     })
@@ -68,6 +73,7 @@ const app = createServer((req, res) => {
     res.writeHead(404).end()
   }
 })
+app.once('close', activity.close)
 service.attach(app)
 app.listen(Number(process.env.PORT || 8080), host, () => console.log('Diary online', app.address()))
 function shutdown() {

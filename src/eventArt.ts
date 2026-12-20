@@ -1,4 +1,4 @@
-import type { SkyEvent } from './celestial'
+import type { SkyEvent } from './travel/celestial'
 // Unit sphere artwork shared by the observation lens and the printed photo.
 export function paintBody(c: CanvasRenderingContext2D, event: SkyEvent, x: number, y: number, r: number) {
   c.save()

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Cloud, KeyRound, LogOut, Copy, Download, ShieldCheck, Smartphone, ChevronRight } from 'lucide-react'
+import {Support} from './Support'
 import { viewer, authCall, keepDevice, loginRequired, inviteRequired } from './account'
 import './online.css'
 
@@ -170,7 +171,7 @@ export function AccountPanel({ legacy, status }: { legacy: string | null; status
           </button>
         </div>
       ) : viewer ? (
-        <div className="online-head">
+        <><div className="online-head">
           <Cloud size={22} />
           <div>
             <strong>{viewer.name}</strong>
@@ -185,7 +186,7 @@ export function AccountPanel({ legacy, status }: { legacy: string | null; status
             <LogOut size={15} />
             로그아웃
           </button>
-        </div>
+        </div><Support userId={viewer.id}/></>
       ) : (
         <>
           <div className="online-head">

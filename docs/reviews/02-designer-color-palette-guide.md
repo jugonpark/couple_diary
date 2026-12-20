@@ -18,16 +18,16 @@
 | **그림자 & 라운드** | `src/styles/tokens.css` | `--shadow-soft: 0 2px 0 #bd825743, 0 6px 18px #633b2824`<br>`--radius-md: 16px`, `--radius-lg: 26px` | 따뜻한 카라멜 엣지 입체감과 부드러운 둥근 모서리 |
 | **메인 HUD & 타이머** | `src/style.css` | `--warm: #fa7479`, `#ff9994 → #fa7277`, `#dd6266`<br>`#e77267`(위치 라벨), `#e86776`(친밀도 수치), `#72c4a6`(완료 체크) | 재생 버튼, 하트 게이지, 할 일 체크박스 |
 | **하늘 그라데이션** | `src/style.css` | **주간**: `#bddff2 → #e0f1f7 → #fff3e3 → #ffe4cf`<br>**노을(`dusk`)**: `#a193cf → #f6ada5 → #ffcfaa → #f9b8ab`<br>**야간(`night`)**: `#33356a → #5d619d → #a893bf → #dfafc5` | 시간대별 3D 디오라마 배경 하늘 |
-| **둘만의 집 & 섬 HUD** | `src/islandHud.css`<br>`src/harbor.css`<br>`src/homeHud.css` | `--island-green: #287b69`, `#6cd6d5`(바다 배경)<br>`#ad6942 → #92512d`(우드 간판), `#f7c989`(금테)<br>`#b9e7cf / #266755`(민트 아이콘), `#dbe6fc / #435b89`(블루 아이콘) | 마당 이동 CTA, 집 타이틀 간판, 하단 독 카테고리 아이콘 |
-| **캠핑 저녁 요리** | `src/campDinner.css` | `#d46949`(Primary), `#d9643a`(알림 배지)<br>`#ffe7a8 → #ffc896`(강조 핀), `#fff7ec`(카드), `#653c2b`(텍스트) | 캠핑 요리 탭·CTA·화력 게이지·식재료 카드 |
+| **둘만의 집 & 섬 HUD** | `src/travel/islandHud.css`<br>`src/travel/harbor.css`<br>`src/home/homeHud.css` | `--island-green: #287b69`, `#6cd6d5`(바다 배경)<br>`#ad6942 → #92512d`(우드 간판), `#f7c989`(금테)<br>`#b9e7cf / #266755`(민트 아이콘), `#dbe6fc / #435b89`(블루 아이콘) | 마당 이동 CTA, 집 타이틀 간판, 하단 독 카테고리 아이콘 |
+| **캠핑 저녁 요리** | `src/cooking/campDinner.css` | `#d46949`(Primary), `#d9643a`(알림 배지)<br>`#ffe7a8 → #ffc896`(강조 핀), `#fff7ec`(카드), `#653c2b`(텍스트) | 캠핑 요리 탭·CTA·화력 게이지·식재료 카드 |
 | **다이어리 & 동행** | `src/diary.css` | `#fff9ed`(모달 배경), `#fff4e7`(우측 페이지), `#c65564`(저장 CTA)<br>카테고리 점: `#f38281`(기록), `#57b79d`(약속), `#efb744`(사진)<br>동행: `#be485f`(내 이름표), `#876052`(상대 이름표), `#42b393`(온라인) | 캘린더, 일기 작성, 커플 페어링 및 함께 걷기 |
-| **방문 모드 & 정원** | `src/gardenVisit.css`<br>`src/gardenExtras.css` | `#fff9e9` / `#aa4b56`(방문 핀), `#bb5967`(방명록 전송)<br>계절 배지: 봄 `#ffdfec`, 여름 `#e2edcf`, 가을 `#ffe4bf`, 겨울 `#dceffa` | 정원 방문 핀, 방명록, 계절 선택기 |
+| **방문 모드 & 정원** | `src/garden/gardenVisit.css`<br>`src/garden/gardenExtras.css` | `#fff9e9` / `#aa4b56`(방문 핀), `#bb5967`(방명록 전송)<br>계절 배지: 봄 `#ffdfec`, 여름 `#e2edcf`, 가을 `#ffe4bf`, 겨울 `#dceffa` | 정원 방문 핀, 방명록, 계절 선택기 |
 
 ### 1.2 타이포그래피 & 톤앤매너
 
 - **디스플레이 폰트 (`--face`)**: `Jua` (`@fontsource/jua`) — 둥글고 손글씨 느낌이 살아있는 한국어 타이틀 서체. 제목(`h1`~`h3`), HUD 주요 버튼, 캐릭터 말풍선, 수치(`.meter b`, `.counter b`)에 사용되어 **동화책·다꾸(다이어리 꾸미기)** 감성을 즉각적으로 전달합니다.
 - **본문 폰트**: `Pretendard Variable` — 깔끔한 현대적 산세리프. 일기 본문, 안내 문구, 타이머 숫자(`font-variant-numeric: tabular-nums`)의 가독성을 안정적으로 받쳐줍니다.
-- **3D 펠트/동화책 아트 팔레트 (`src/felt.ts`, `src/island.ts`, `src/lighting.ts`)**:
+- **3D 펠트/동화책 아트 팔레트 (`src/felt.ts`, `src/travel/island.ts`, `src/travel/lighting.ts`)**:
   - `felt.ts`: `roughness = 0.94`, `metalness = 0`, 3D 섬유 노이즈 셰이더(`fibres()`)로 빛 반사를 억제한 포근한 양모 펠트 질감을 구현했습니다.
   - `island.ts`: 모든 오브젝트 색상에 **채도 72% 완화(`hsl.s * 0.72`) + 크림 화이트 4.9% 블렌딩**을 적용하여, 봄 벚꽃(`#ee8eac`~`#ffcfd9`)·여름 녹음(`#308559`~`#b6e975`)·가을 단풍(`#dd5942`~`#ffcc60`)·겨울 설경(`#e8f6ff`~`#759da4`)이 원색의 촌스러움 없이 한 권의 그림책처럼 어우러집니다.
   - `lighting.ts`: 주간(`#ffe6bf` 태양광 + `#ffeddb` 안개), 노을(`#ffba83`), 야간(`#c7cdff` 달빛 + `#ffb649`/`#ff9236` 모닥불·가로등 포인트 라이트)으로 시간대 감성을 정교하게 설계했습니다.

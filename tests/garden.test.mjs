@@ -6,8 +6,8 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { unlinkSync } from 'node:fs'
 import { createPairService } from '../server/pair.ts'
-import { plots, gardenLimit, beside, gardenStart, gardenRoute, inReach } from '../src/garden.ts'
-import { growMs, readDiary, updateBasket } from '../src/flowers.ts'
+import { plots, gardenLimit, beside, gardenStart, gardenRoute, inReach } from '../src/garden/garden.ts'
+import { growMs, readDiary, updateBasket } from '../src/garden/flowers.ts'
 
 test('walk routes and movement limits stay on the island outside raised beds', () => {
   function check([x, y]) {

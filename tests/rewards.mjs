@@ -1,4 +1,4 @@
-import { skies, skySeason, scopeSpot } from '../src/starAtlas.ts'
+import { skies, skySeason, scopeSpot } from '../src/travel/starAtlas.ts'
 import { preview } from 'vite'
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'

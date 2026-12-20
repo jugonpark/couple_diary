@@ -37,16 +37,16 @@
 #### A. 실제 제품 버그 / 회귀 (수정 필요)
 1. **`tests/mobileSpaces.mjs` — 390px 바닷가 캐릭터 터치 영역 44px 미달**
    - 증상: 바닷가(`beach`) 화면에서 `상대 · 라쿤 (라쿤)에게 말 걸기` 버튼 폭이 **`43.99998px`** 로 44px 최소 터치 규격 위반.
-   - 원인: [world.ts](file:///c:/Users/jugon/Desktop/다이어리%20앱%20만들기/src/world.ts)의 캐릭터 버튼 너비 계산에서 `Math.max(42, ...)` 를 사용해 44px 미만 값이 허용됨.
+   - 원인: [world.ts](../src/travel/world.ts)의 캐릭터 버튼 너비 계산에서 `Math.max(42, ...)` 를 사용해 44px 미만 값이 허용됨.
 2. **`tests/journeys.mjs` & `tests/life.mjs` — 바닷가 산책 수첩 첫 지점(`진주빛 소라`) 클릭 후 채집 버튼 미노출**
    - 증상: 바닷가에서 `산책 수첩` → 첫 채집 지점 클릭 후 `.quest-key` / `소라 줍기` 버튼이 나타나지 않고 타임아웃.
    - 원인 추정: 바닷가 진입 직후 자동 행동/이동 상태 또는 `world.current.approach(point)` 호출 조건과 모달 닫힘 흐름 점검 필요.
 
 #### B. 의도적으로 일시 중단된(미완성) 기능으로 인한 실패
 3. **`tests/shop.mjs` — 별빛 잡화점 미리보기/착용 버튼 부재 (`벗어 보기` 타임아웃)**
-   - 원인: [Shop.tsx:214](file:///c:/Users/jugon/Desktop/다이어리%20앱%20만들기/src/Shop.tsx#L214)에 *"지금은 착용이 중단되어 소품은 옷장에 보관돼요."* 로 소품 착용 기능이 중단됨. 구매·보관만 동작.
+   - 원인: [Shop.tsx:214](../src/shop/Shop.tsx#L214)에 *"지금은 착용이 중단되어 소품은 옷장에 보관돼요."* 로 소품 착용 기능이 중단됨. 구매·보관만 동작.
 4. **`tests/rewards.mjs` — 커플 보상 케이프/리본 착용 버튼 부재 (`입기` 타임아웃)**
-   - 원인: [RewardBook.tsx:271](file:///c:/Users/jugon/Desktop/다이어리%20앱%20만들기/src/components/RewardBook.tsx#L271)에 *"해금한 케이프는 보관돼요. 착용은 잠시 쉬어가요."* 로 착용 기능 중단됨.
+   - 원인: [RewardBook.tsx:271](../src/components/RewardBook.tsx#L271)에 *"해금한 케이프는 보관돼요. 착용은 잠시 쉬어가요."* 로 착용 기능 중단됨.
 
 #### C. 그림책 UI 리디자인 이후 구형 E2E 테스트 미갱신 (셀렉터 드리프트)
 5. **`tests/moments.mjs`**: 데스크톱 11종 교감 동작(`hug`, `talk`, `answer`, `hold`, `gift`, `kiss`, `dance`, `wave`, `walk`, `run`)은 **모두 정상 통과**했으나, 390px 전환 후 구형 `교감하기` 버튼(현재 `전체 메뉴 → 교감 동작`)을 찾다가 타임아웃.
@@ -61,9 +61,9 @@
 
 | 구분 | 항목 | 현재 상태 및 위치 |
 |---|---|---|
-| **기능 중단** | **옷장/소품/보상 케이프 착용** | 구매·해금·보관은 작동하나 실제 캐릭터 착용 UI가 중단됨 ([Shop.tsx](file:///c:/Users/jugon/Desktop/다이어리%20앱%20만들기/src/Shop.tsx#L214), [RewardBook.tsx](file:///c:/Users/jugon/Desktop/다이어리%20앱%20만들기/src/components/RewardBook.tsx#L271)) |
-| **임시 처리** | **솔로 모드 바닷가 유리병 기념품** | 솔로에서는 `localStorage` 임시 저장만 지원하며 커플 연결 후 확정 필요 ([MobileSpaces.tsx](file:///c:/Users/jugon/Desktop/다이어리%20앱%20만들기/src/components/MobileSpaces.tsx#L708)) |
-| **아트워크 미완** | **오늘의 질문 계절별 삽화** | 겨울 시안(`storybook.png`, 2.35MB) 고정 사용. 봄·여름·가을 전용 삽화 미구현 ([roadmap.md](file:///c:/Users/jugon/Desktop/다이어리%20앱%20만들기/docs/design/roadmap.md#L28)) |
+| **기능 중단** | **옷장/소품/보상 케이프 착용** | 구매·해금·보관은 작동하나 실제 캐릭터 착용 UI가 중단됨 ([Shop.tsx](../src/shop/Shop.tsx#L214), [RewardBook.tsx](../src/components/RewardBook.tsx#L271)) |
+| **임시 처리** | **솔로 모드 바닷가 유리병 기념품** | 솔로에서는 `localStorage` 임시 저장만 지원하며 커플 연결 후 확정 필요 ([MobileSpaces.tsx](../src/components/MobileSpaces.tsx#L708)) |
+| **아트워크 미완** | **오늘의 질문 계절별 삽화** | 겨울 시안(`storybook.png`, 2.35MB) 고정 사용. 봄·여름·가을 전용 삽화 미구현 ([roadmap.md](../docs/design/roadmap.md#L28)) |
 | **아트워크 미완** | **비클래식 캐릭터 합본 교감 원화** | 곰·라쿤 조합 외(토끼·고양이·동종 조합)는 전용 대화/포옹 합본 원화가 부족해 공용 제스처/개별 컷아웃으로 대체 |
 | **기능 후속** | **지형 여행 지도 & 전용 스티커** | 여행 지도는 목록형(`journey-list`), 달력 스티커는 본문 키워드 추정 방식(꽃·요리 전용 스티커 미구현) |
 | **비주얼 통일** | **집 외 지역 3D 소재 통일** | 집 지붕·겨울 장식 외 공원·한강·바닷가 일부 소품의 수채화·펠트 소재 통일 미완료 |
@@ -73,12 +73,12 @@
 ## 4. 중복 기능 · 중복 진입점 · 중복 구조 목록
 
 1. **모바일 / 데스크톱 이중 HUD 및 버튼 라벨 불일치**
-   - [HudLayout.tsx](file:///c:/Users/jugon/Desktop/다이어리%20앱%20만들기/src/components/HudLayout.tsx)(983줄), [MobileSpaces.tsx](file:///c:/Users/jugon/Desktop/다이어리%20앱%20만들기/src/components/MobileSpaces.tsx)(713줄), [BookHome.tsx](file:///c:/Users/jugon/Desktop/다이어리%20앱%20만들기/src/components/BookHome.tsx)(237줄)가 동일한 기능에 서로 다른 라벨을 사용합니다.
+   - [HudLayout.tsx](../src/components/HudLayout.tsx)(983줄), [MobileSpaces.tsx](../src/components/MobileSpaces.tsx)(713줄), [BookHome.tsx](../src/components/BookHome.tsx)(237줄)가 동일한 기능에 서로 다른 라벨을 사용합니다.
    - 예: `다이어리` vs `내 다이어리`, `메뉴` vs `전체 메뉴`, `교감하기` vs `교감 동작`, `여행 안내`(데스크톱 노출 vs 모바일 메뉴 누락).
 2. **캐릭터 프로필·닉네임 편집 UI 3중 분산**
-   - [BookHome.tsx](file:///c:/Users/jugon/Desktop/다이어리%20앱%20만들기/src/components/BookHome.tsx)의 `NameEditor`, [ModalRouter.tsx](file:///c:/Users/jugon/Desktop/다이어리%20앱%20만들기/src/components/ModalRouter.tsx)의 `CastPicker`, [Couple.tsx](file:///c:/Users/jugon/Desktop/다이어리%20앱%20만들기/src/components/Couple.tsx)의 프로필 편집이 분산되어 있습니다.
+   - [BookHome.tsx](../src/components/BookHome.tsx)의 `NameEditor`, [ModalRouter.tsx](../src/components/ModalRouter.tsx)의 `CastPicker`, [Couple.tsx](../src/components/Couple.tsx)의 프로필 편집이 분산되어 있습니다.
 3. **3D 씬 보일러플레이트 중복**
-   - [world.ts](file:///c:/Users/jugon/Desktop/다이어리%20앱%20만들기/src/world.ts)(1,728줄), [homeScene.ts](file:///c:/Users/jugon/Desktop/다이어리%20앱%20만들기/src/homeScene.ts)(1,831줄), [gardenScene.ts](file:///c:/Users/jugon/Desktop/다이어리%20앱%20만들기/src/gardenScene.ts)(740줄), `museumScene.ts`, `lighthouse.ts`가 각각 독립 `WebGLRenderer`, 직교 카메라, 그림자, 캐릭터 시트 로더를 중복 구성하고 있습니다.
+   - [world.ts](../src/travel/world.ts)(1,728줄), [homeScene.ts](../src/home/homeScene.ts)(1,831줄), [gardenScene.ts](../src/garden/gardenScene.ts)(740줄), `museumScene.ts`, `lighthouse.ts`가 각각 독립 `WebGLRenderer`, 직교 카메라, 그림자, 캐릭터 시트 로더를 중복 구성하고 있습니다.
 4. **캐릭터 시선·표정·자율 행동 모듈 중첩**
    - `talkGaze.ts`, `dialogueArt.ts`, `characterLife.ts`, `idleTogether.ts`, `moments.ts`가 모두 `paper.ts`(921줄)의 머리·눈·기울기 채널을 제어하고 있어, 우선순위와 상태 복귀 규칙을 단일 컨트롤러로 정리할 필요가 있습니다.
 5. **전역 CSS 분산 및 비대화 (341KB 단일 번들)**

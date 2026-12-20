@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { blinkAt, characterLife } from '../src/characterLife.ts'
+import { blinkAt, characterLife } from '../src/characters/characterLife.ts'
 import { species } from '../src/pair.ts'
 
 test('eyes close quickly, reopen more slowly when sleepy and occasionally blink twice', () => {

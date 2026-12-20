@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { defaultProfiles, species } from '../src/pair.ts'
-import { idleTogether } from '../src/idleTogether.ts'
+import { idleTogether } from '../src/characters/idleTogether.ts'
 
 const poses = { get() {}, preload() {} }
 const starts = [[-1, 0.45], [1, 0.45]]

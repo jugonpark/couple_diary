@@ -1,6 +1,6 @@
 import { preview } from 'vite'
 import { chromium } from 'playwright-core'
-import { newHome } from '../src/home.ts'
+import { newHome } from '../src/home/home.ts'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 process.env.DIARY_TEST = '1'

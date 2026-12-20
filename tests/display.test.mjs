@@ -1,9 +1,9 @@
 import { image as testWebp } from './betaFixtures.mjs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { collection, displayFor, setDisplay, recollections } from '../src/display.ts'
+import { collection, displayFor, setDisplay, recollections } from '../src/home/display.ts'
 import { publicRoom } from '../src/spaces.ts'
-import { newHome } from '../src/home.ts'
+import { newHome } from '../src/home/home.ts'
 import { createPairService } from '../server/pair.ts'
 
 test('기존 소장품을 유지하고 교환, 보관, 새 수집과 재배치를 처리한다', () => {

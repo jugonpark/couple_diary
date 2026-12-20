@@ -1,5 +1,5 @@
 import type { Role } from './pair.ts'
-import { itemById } from './wardrobe.ts'
+import { itemById } from './shop/wardrobe.ts'
 export const papers = { peach: '복숭아', mint: '민트', sky: '하늘빛' }
 export const ribbons = { berry: '산딸기', honey: '꿀빛', lilac: '라일락' }
 export type Wrap = { paper: keyof typeof papers; ribbon: keyof typeof ribbons; letter: string }

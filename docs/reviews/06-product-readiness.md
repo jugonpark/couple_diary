@@ -35,7 +35,7 @@
 
 - src/main.tsx의 CSS 직접 import는 외부 폰트 포함 12개다. 다른 컴포넌트의 전역 스타일도 빌드에 합쳐질 수 있다. 버튼 한 종류씩 적용 범위를 제한한다.
 - src/components/ModalRouter.tsx에서 House, Shop, GrowthBook을 지연 로딩한다. src/main.tsx는 Diary에서 useDiary와 useSnapshots를 직접 사용한다. 화면 컴포넌트만 lazy로 바꿔도 같은 모듈이 초기 의존성에 남는다. GardenWalk는 visiting과 world.current가 모두 있을 때 렌더링한다.
-- WebGLRenderer 생성 지점은 src/world.ts, src/homeScene.ts, src/lighthouse.ts다. world가 정원에 scene과 camera를 전달하고 정원은 gallery에 scene을 전달한다. 생성 지점 수와 동시에 활성화된 컨텍스트 수는 다르다.
+- WebGLRenderer 생성 지점은 src/travel/world.ts, src/home/homeScene.ts, src/travel/lighthouse.ts다. world가 정원에 scene과 camera를 전달하고 정원은 gallery에 scene을 전달한다. 생성 지점 수와 동시에 활성화된 컨텍스트 수는 다르다.
 - src/Diary.tsx는 WebSocket position 메시지에서 버전을 확인한 뒤 좌표를 갱신한다. 연결 종료 시 재조회와 0.8초부터 최대 15초까지의 재연결 대기, 화면 복귀 시 갱신이 있다. 쓰기 실패, 중복 제출, 다른 기기 수정 충돌 복구는 별도 검증 대상이다.
 - 서버에 있는 공유 기록과 기기 내 기록을 구분한다. 개인 글을 캐릭터 대사나 새 소식에 자동 인용하지 않는다. 서버의 권한 보장은 이번 UI 점검으로 입증되지 않았다.
 

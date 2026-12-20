@@ -1,7 +1,7 @@
 import { useRef, useState, useEffect } from 'react'
 import { Landmark, X } from 'lucide-react'
-import { insects, readMuseum, type Museum } from '../insects'
-import type { LifeChange } from '../gardenLife'
+import { insects, readMuseum, type Museum } from '../travel/insects'
+import type { LifeChange } from '../garden/gardenLife'
 import './museum.css'
 
 export function Wing({ i }: { i: number }) {

@@ -1,11 +1,12 @@
+import { featureOf, mark } from './activity.ts'
 import type { Connect } from 'vite'
-import type { GameDB } from './postgres.ts'
+import type { GameDB } from './database/postgres.ts'
 import type { IncomingMessage, Server } from 'node:http'
 import { randomUUID } from 'node:crypto'
 import { WebSocketServer, type WebSocket } from 'ws'
 import { accounts, clientIp, digest, HttpError, type Account } from './accounts.ts'
-import type { PhotoStorage } from './photoStorage.ts'
-import { withPhotoTransaction } from './saveOnce.ts'
+import type { PhotoStorage } from './database/photoStorage.ts'
+import { withPhotoTransaction } from './database/saveOnce.ts'
 import { validEntry, type RequestData } from '../src/pair.ts'
 
 type PairCall = (
@@ -22,7 +23,7 @@ type SpaceRow = {
   updated_at: number
 }
 
-export function online(db: GameDB, execute: PairCall, photos: PhotoStorage) {
+export function online(db: GameDB, execute: PairCall, photos: PhotoStorage, content: () => import('../src/content.ts').Edition) {
   const auth = accounts(db)
   const site = process.env.PUBLIC_ORIGIN
   const originOk = (req: IncomingMessage) => {
@@ -271,6 +272,12 @@ export function online(db: GameDB, execute: PairCall, photos: PhotoStorage) {
   }
   const handle: Connect.NextHandleFunction = async (req, res, next) => {
     try {
+      if (req.method === 'GET' && req.url === '/api/content') {
+        res.setHeader('Cache-Control','no-store')
+        res.setHeader('Content-Type','application/json; charset=utf-8')
+        res.end(JSON.stringify(content()))
+        return
+      }
       if (req.url?.startsWith('/api/photo/')) {
         const u = auth.current(req)
         const room = u?.member ? (roomFor.get(u.member, u.member) as { id: string } | undefined) : undefined
@@ -328,6 +335,9 @@ export function online(db: GameDB, execute: PairCall, photos: PhotoStorage) {
       const input = JSON.parse(raw)
       if (req.url === '/api/account') {
         const result = await auth.handle(req, res, input)
+        if ('user' in result && result.user)
+          mark(res, result.user.id, input.action === 'register' ? 'signup' : 'visit')
+        else if (input.action === 'support') mark(res, input.userId)
         if (input.action === 'leave') {
           for (const [socket, peer] of sockets) if (peer.user === input.userId) socket.close(4001)
         }
@@ -341,6 +351,7 @@ export function online(db: GameDB, execute: PairCall, photos: PhotoStorage) {
           res.end(JSON.stringify({ error: '로그인이 필요해요.' }))
           return
         }
+        mark(res, user.id, featureOf(input))
         res.end(JSON.stringify(handleSpace(user, input)))
         return
       }
@@ -361,6 +372,7 @@ export function online(db: GameDB, execute: PairCall, photos: PhotoStorage) {
           const member = digest(result.token)
           if (user) auth.attach(user.id, member)
           db.exec('COMMIT')
+          mark(res, user?.id)
           res.end(JSON.stringify(user ? { linked: true, room: roomFor.get(member, member)?.id } : result))
           broadcast(member, { type: 'change' })
         } catch (e) {
@@ -375,6 +387,7 @@ export function online(db: GameDB, execute: PairCall, photos: PhotoStorage) {
       if (input.action === 'write' && input.id && !Number.isSafeInteger(input.entry?.version))
         throw new HttpError('최신 글을 다시 열어 수정해 주세요.', 409)
       const result = execute(input, user?.member ?? undefined, user?.id)
+      mark(res, user?.id, featureOf(input))
       res.end(JSON.stringify(result))
       if (input.action !== 'sync') {
         const member = user?.member ?? digest(input.token)

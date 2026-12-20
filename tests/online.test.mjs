@@ -4,11 +4,11 @@ import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { once } from 'node:events'
 import { WebSocket } from 'ws'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createPairService } from '../server/pair.ts'
-import { newHome } from '../src/home.ts'
+import { newHome } from '../src/home/home.ts'
 import { execFileSync } from 'node:child_process'
 import { dirname } from 'node:path'
 import { betaKey, invites } from './betaFixtures.mjs'
@@ -67,6 +67,13 @@ test('public origin, account ownership, photo isolation, recovery and leaving', 
   const a = await register('abc1'),
     b = await register('abc2'),
     c = await register('abc3')
+  const ticket = {action:'support',userId:a.id,message:'접속 문의'}
+  await post('account',ticket,'',400)
+  await post('account',ticket,b.cookie,400)
+  await post('account',{...ticket,message:'x'.repeat(301)},a.cookie,400)
+  for(let i=0;i<2;i++)assert.equal((await post('account',ticket,a.cookie)).tickets.length,1)
+  await post('account',{...ticket,message:'두 번째 문의'},a.cookie,400)
+  assert.deepEqual((await post('account',{action:'support',userId:b.id},b.cookie)).tickets,[])
   await pair(a, 'create', { role: 0 })
   const { invite } = await pair(a, 'sync')
   await pair(b, 'join', { code: invite })
@@ -122,6 +129,8 @@ test('public origin, account ownership, photo isolation, recovery and leaving', 
       entry: { kind: '일기', day: '2026.12.19', time: '', text: 'remove-after-backup' },
     })
     const id = saved.entries.find((e) => e.text === 'remove-after-backup').id
+    const settings = join(dir, 'content.json')
+    writeFileSync(settings, JSON.stringify([{version: 1, values: {'wear.beret.price': 60}}]))
     const dump = execFileSync(process.execPath, ['server/backup.mjs'], {
       encoding: 'utf8',
       windowsHide: true,
@@ -133,6 +142,10 @@ test('public origin, account ownership, photo isolation, recovery and leaving', 
     assert.equal(report.counts.space_mail, 1)
     assert.ok(report.counts.entries >= 3)
     assert.deepEqual(report.differences, [])
+    const savedContent = join(dirname(dump), 'content.json')
+    assert.deepEqual(readFileSync(savedContent), readFileSync(settings))
+    rmSync(savedContent)
+    assert.deepEqual((await verify()).differences, ['content'])
     await pair(b, 'delete', { id })
     assert.ok((await verify()).differences.includes('entries'))
   }

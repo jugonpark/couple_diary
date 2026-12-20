@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { waitingAtDoor } from '../src/doorstep.ts'
+import { waitingAtDoor } from '../src/home/doorstep.ts'
 test('현관에서 상대가 보낸 새 우편만 발견하고 포장 속 내용은 공개하지 않는다', () => {
   const wrap = { paper: 'mint', ribbon: 'honey' }
   const pair = {

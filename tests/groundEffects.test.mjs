@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Group, Matrix4 } from 'three'
-import { groundEffects } from '../src/groundEffects.ts'
+import { groundEffects } from '../src/travel/groundEffects.ts'
 
 test('each walker accumulates distance independently and alternates paws without teleport trails', () => {
   const land = new Group()

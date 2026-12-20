@@ -2,7 +2,7 @@ import { chromium } from 'playwright-core'
 import { preview } from 'vite'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
-import { newHome } from '../src/home.ts'
+import { newHome } from '../src/home/home.ts'
 
 process.env.DIARY_TEST = '1'
 await mkdir('.artifacts', { recursive: true })

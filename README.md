@@ -1,5 +1,11 @@
 # 둘이서 떠나요
 
+[Git 브랜치와 자동 테스트 안내](docs/GIT.md)
+
+[로컬 관리자 페이지 실행 및 로그인](docs/ADMIN-P0.md) · [콘텐츠 편집 및 복원](docs/ADMIN-P1.md) · [활동 분석과 고객 문의](docs/ADMIN-P2.md)
+
+[직접 수정하기 · 기능별 파일 안내](docs/CODE_MAP.md) · [개발 서버 실행과 남은 작업](docs/DEVELOPMENT.md)
+
 > **2026-12-18 로컬 DB 전환** 이 PC에서는 PostgreSQL 18을 사용한다. [전용 서버 시작과 백업·복원 방법](docs/POSTGRES.md)을 먼저 확인한다. 아래 SQLite 설명은 기존 설치와 호환 시험에 해당한다.
 
 [6단계 · 휴대폰 로그인, 기존 방 이전과 HTTPS 배포](docs/ONLINE.md)
@@ -24,7 +30,7 @@
 
 공원·한강·바닷가는 처음부터 선택할 수 있습니다. 각 여행지는 14×14 타일이며 이동 범위는 도장 1개와 3개에서 넓어집니다. 혼자서도 다른 여행지의 첫 장소를 찾아 세 번째 도장을 모을 수 있습니다. 공동 산책 중 목적지를 바꾸면 같은 방의 여행지가 함께 바뀝니다.
 
-시작 화면은 `src/main.tsx`, 생활 메뉴와 대화·수첩은 `src/Life.tsx`, 집과 보상 규칙은 `src/home.ts`, 산책길과 기념품은 `src/trails.ts`, 실내 연출은 `src/homeScene.ts`, 음식과 꽃 그림은 `src/supper.ts`, `src/flowerArt.ts`에서 관리합니다. `npm run test:life`는 임시 방으로 첫 화면부터 두 브라우저 대화까지 확인합니다.
+시작 화면은 `src/main.tsx`, 생활 메뉴와 대화·수첩은 `src/Life.tsx`, 집과 보상 규칙은 `src/home/home.ts`, 산책길과 기념품은 `src/travel/trails.ts`, 실내 연출은 `src/home/homeScene.ts`, 음식과 꽃 그림은 `src/home/supper.ts`, `src/garden/flowerArt.ts`에서 관리합니다. `npm run test:life`는 임시 방으로 첫 화면부터 두 브라우저 대화까지 확인합니다.
 
 ## 실행
 
@@ -69,7 +75,7 @@ npm.cmd run dev
 - 주방에서 메뉴를 골라 요리하고 **상 차리기**를 누르면 식탁과 달력에 남아요. 완성되기 전 **함께 요리**를 누르면 남은 시간이 40% 줄어요. 요리 중에는 주방의 위치가 고정돼요.
 - 자율 생활은 약 21초마다 기분과 취향, 식탁 상태를 반영해 행동을 골라요. 직접 지정한 행동은 자율 생활을 다시 누를 때까지 유지돼요. 집중 타이머가 작동하거나 마음 성장일지에서 자율 행동을 끄면 자동 이동이 쉬어요.
 
-개인 집은 기존 다이어리 저장소에, 공동 집은 같은 방의 SQLite 데이터베이스에 보관해요. 생활 규칙은 `src/home.ts`, 3D 장면은 `src/homeScene.ts`, 조작 화면은 `src/House.tsx`와 `src/house.css`에서 관리해요.
+개인 집은 기존 다이어리 저장소에, 공동 집은 같은 방의 SQLite 데이터베이스에 보관해요. 생활 규칙은 `src/home/home.ts`, 3D 장면은 `src/home/homeScene.ts`, 조작 화면은 `src/home/House.tsx`와 `src/home/house.css`에서 관리해요.
 
 ### 오늘의 기분과 기념일 선물
 
@@ -206,17 +212,17 @@ npm.cmd run dev
 
 - 곰 G-100과 라쿤 RAC001을 클릭하거나 터치하면 각자의 몸짓과 말풍선으로 답합니다. 키보드로는 Tab으로 캐릭터를 선택한 뒤 Enter 또는 Space를 누릅니다. 여행지, 시간대, 오늘 달성 횟수와 집중 여부에 따라 대사가 달라집니다. 말을 걸어도 보상과 타이머는 바뀌지 않습니다.
 - 기기 현지 시각 기준으로 06시부터 낮, 17시부터 노을, 20시부터 다음 날 06시까지 밤입니다. 오른쪽 위 여행 안내에서 시간대를 미리 볼 수 있습니다. 자동을 다시 선택하거나 새로고침하면 현재 시각으로 돌아갑니다. 미리보기 중 촬영한 새 사진에는 선택한 조명이 적용됩니다.
-- 선택 화면과 꾸미기, 기본 자세는 같은 PNG를 사용합니다. 동작 그림이 없으면 기본 자세를, 기본 PNG도 불러오지 못하면 해당 캐릭터만 `src/actors.ts`의 Canvas 그림을 사용합니다.
+- 선택 화면과 꾸미기, 기본 자세는 같은 PNG를 사용합니다. 동작 그림이 없으면 기본 자세를, 기본 PNG도 불러오지 못하면 해당 캐릭터만 `src/characters/actors.ts`의 Canvas 그림을 사용합니다.
 
 ### 종이인형 교체
 
-`public/characters/bear.png`와 `public/characters/raccoon.png`에 그림자가 없는 투명 정면 전신 그림을 넣고 새로고침하세요. `src/paper.ts`가 불투명 영역을 읽어 양발의 중심을 y=0에 맞춥니다. 현재 두 파일은 로컬 character 프로젝트의 `hybrid_character_lab_v01/assets/web/library/reference`에서 가져온 `G100_fullbody_front_v001.png`와 `RAC001_fullbody_front_v001.png`입니다.
+`public/characters/bear.png`와 `public/characters/raccoon.png`에 그림자가 없는 투명 정면 전신 그림을 넣고 새로고침하세요. `src/characters/paper.ts`가 불투명 영역을 읽어 양발의 중심을 y=0에 맞춥니다. 현재 두 파일은 로컬 character 프로젝트의 `hybrid_character_lab_v01/assets/web/library/reference`에서 가져온 `G100_fullbody_front_v001.png`와 `RAC001_fullbody_front_v001.png`입니다.
 
-동작 시점과 대사는 `src/moments.ts`, 자세별 그림과 보폭은 `src/paper.ts`, 이동과 두 사람의 동기화는 `src/world.ts`에서 다룹니다. `public/characters/motion`의 WebP 61장은 로컬 라이브러리의 review·partial 그림을 게임용으로 변환한 것입니다. 원화 프로젝트의 검수 상태는 유지합니다. 기존 보류된 production 이동 세트와 rejected 그림은 제외했습니다. 그림을 다시 묶을 때만 `node tools/pack-motions.mjs ../character/hybrid_character_lab_v01`을 실행합니다.
+동작 시점과 대사는 `src/moments.ts`, 자세별 그림과 보폭은 `src/characters/paper.ts`, 이동과 두 사람의 동기화는 `src/travel/world.ts`에서 다룹니다. `public/characters/motion`의 WebP 61장은 로컬 라이브러리의 review·partial 그림을 게임용으로 변환한 것입니다. 원화 프로젝트의 검수 상태는 유지합니다. 기존 보류된 production 이동 세트와 rejected 그림은 제외했습니다. 그림을 다시 묶을 때만 `node tools/pack-motions.mjs ../character/hybrid_character_lab_v01`을 실행합니다.
 
 기존 GLB 모델과 로더는 `tools/legacy`에 보관합니다. 게임이 요청하거나 배포 빌드에 포함하지 않습니다.
 
-토끼·고양이의 투명 동작 시트는 `tools/atlases`에 있으며 `node tools/pack-atlases.mjs`로 16개씩 추출합니다. 곰·라쿤 한 쌍 외의 조합은 각자의 동작 그림을 조합해 교감합니다. 여섯 착용 위치는 `src/cast.ts`에 정의합니다.
+토끼·고양이의 투명 동작 시트는 `tools/atlases`에 있으며 `node tools/pack-atlases.mjs`로 16개씩 추출합니다. 곰·라쿤 한 쌍 외의 조합은 각자의 동작 그림을 조합해 교감합니다. 여섯 착용 위치는 `src/characters/cast.ts`에 정의합니다.
 
 ## 저장과 백업
 

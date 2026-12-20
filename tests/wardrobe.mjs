@@ -2,7 +2,7 @@ import { preview } from 'vite'
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
-import { catalog, labels, slots } from '../src/wardrobe.ts'
+import { catalog, labels, slots } from '../src/shop/wardrobe.ts'
 await mkdir('.artifacts', { recursive: true })
 process.env.DIARY_TEST = '1'
 const server = await preview({ preview: { host: '127.0.0.1', port: 4295, strictPort: true } })

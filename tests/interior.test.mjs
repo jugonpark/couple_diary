@@ -2,8 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createPairService } from '../server/pair.ts'
 import { initial, update, wallet } from '../src/game.ts'
-import { newHome, changeHome } from '../src/home.ts'
-import { catalog, positions, conflict, suggestSpot } from '../src/interior.ts'
+import { newHome, changeHome } from '../src/home/home.ts'
+import { catalog, positions, conflict, suggestSpot } from '../src/shop/interior.ts'
 test('가구 구매는 별 조각을 한 번만 사용하고 다른 상점과 잔액 공유', () => {
   const now = Date.now()
   const g = { ...initial(now), stars: 50 }

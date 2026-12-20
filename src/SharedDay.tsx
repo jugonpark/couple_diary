@@ -11,8 +11,8 @@ import {
   MessagesSquare,
 } from 'lucide-react'
 import { answerLimit, progress, type Question } from './daily'
-import { artwork } from './paper'
-import type { DiaryState } from './Diary'
+import { artwork } from './characters/paper'
+import type { DiaryState } from './journal/useDiary'
 import type { Pair } from './pair'
 import './sharedDay.css'
 import { RewardBook } from './components/RewardBook'

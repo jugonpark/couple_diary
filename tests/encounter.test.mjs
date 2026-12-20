@@ -2,9 +2,9 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createPairService } from '../server/pair.ts'
 import { defaultProfiles, species } from '../src/pair.ts'
-import { encounterSeconds } from '../src/affection.ts'
-import { positions } from '../src/interior.ts'
-import { newHome } from '../src/home.ts'
+import { encounterSeconds } from '../src/characters/affection.ts'
+import { positions } from '../src/shop/interior.ts'
+import { newHome } from '../src/home/home.ts'
 import { createEncounter } from '../src/encounterScene.ts'
 
 test('shared invitations require matching presence and partner consent, expire and cancel on exit', (t) => {

@@ -1,4 +1,4 @@
-import type { Season } from './gardenLife.ts'
+import type { Season } from './garden/gardenLife.ts'
 import { arrivals } from './seasonTalk.ts'
 const seasonalGreetings: Record<Season, string[]> = {
   봄: [

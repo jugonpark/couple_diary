@@ -1,13 +1,13 @@
-import { islandTarget } from './islandWalk.ts'
+import { islandTarget } from './travel/islandWalk.ts'
 import { isHeart, type HeartMood } from './reflections.ts'
-import type { Outfits, ImportData } from './wardrobe.ts'
+import type { Outfits, ImportData } from './shop/wardrobe.ts'
 import type { LiveMoment, Moment } from './moments.ts'
-import type { Outing } from './nearby.ts'
-import type { Basket, Plant } from './flowers.ts'
-import type { Beds, Gardening } from './garden.ts'
-import type { GardenLife, LifeChange } from './gardenLife.ts'
-import type { GoodId } from './gardenShop.ts'
-import type { CampDinnerState } from './campDinner.ts'
+import type { Outing } from './travel/nearby.ts'
+import type { Basket, Plant } from './garden/flowers.ts'
+import type { Beds, Gardening } from './garden/garden.ts'
+import type { GardenLife, LifeChange } from './garden/gardenLife.ts'
+import type { GoodId } from './shop/gardenShop.ts'
+import type { CampDinnerState } from './cooking/campDinner.ts'
 export type Role = 0 | 1
 // Role identifies the member for the lifetime of the room, independent of appearance.
 export const species = ['bear', 'raccoon', 'rabbit', 'cat'] as const
@@ -57,18 +57,19 @@ export type Pair = {
   daily: import('./daily.ts').Daily
   parcels: import('./parcels.ts').Parcel[]
   giftCost: number
-  house: import('./home.ts').Home
+  purchaseOffset?: number
+  house: import('./home/home.ts').Home
   partnerHome: boolean
-  encounter?: import('./affection.ts').Encounter
-  gardenVisit?: import('./gardenVisit.ts').Visit
+  encounter?: import('./characters/affection.ts').Encounter
+  gardenVisit?: import('./garden/gardenVisit.ts').Visit
   role: Role
   profiles: Profiles
   hats: [boolean, boolean]
   outfits: Outfits
   inventory: number
   gardenItems: GoodId[]
-  furniture: import('./interior.ts').ProductId[]
-  sharedFurniture: import('./interior.ts').ProductId[]
+  furniture: import('./shop/interior.ts').ProductId[]
+  sharedFurniture: import('./shop/interior.ts').ProductId[]
   sharedItems: GoodId[]
   wallet: { earned: number; owned: boolean } | null
   invite: string
@@ -105,10 +106,11 @@ export type Pair = {
   version: number
 }
 export type RequestData = {
+  contentVersion?: number
   requestId?: string
   starId?:string
   eventId?:string
-  skyAim?:import('./starAtlas.ts').Aim
+  skyAim?:import('./travel/starAtlas.ts').Aim
   wishRound?:number
   beacon?:import('./seasonPass.ts').Beacon|null
   tripStop?:number
@@ -119,14 +121,14 @@ export type RequestData = {
   spotId?:string
   pick?:string
   space?: import('./spaces.ts').SpaceAction
-  place?: import('./affection.ts').Encounter['place']
+  place?: import('./characters/affection.ts').Encounter['place']
   answerDay?: string
   answer?: string
   wrap?: import('./parcels.ts').Wrap
   reply?: string
   atHome?: boolean
-  houseChange?: import('./home.ts').HomeChange
-  piece?: import('./gardenShop.ts').Placement
+  houseChange?: import('./home/home.ts').HomeChange
+  piece?: import('./shop/gardenShop.ts').Placement
   action: string
   flowerId?: string
   plantId?: string
@@ -149,9 +151,10 @@ export type RequestData = {
   walking?: boolean
   momentId?: number
   wallet?: ImportData & {
+    purchaseOffset?: number
     earned: number
     gardenItems?: GoodId[]
-    furniture?: import('./interior.ts').ProductId[]
+    furniture?: import('./shop/interior.ts').ProductId[]
   }
   sharedHouse?: boolean
   item?: string

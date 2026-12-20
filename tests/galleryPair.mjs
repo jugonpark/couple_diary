@@ -1,4 +1,4 @@
-import { beside, gardenStart } from '../src/garden.ts'
+import { beside, gardenStart } from '../src/garden/garden.ts'
 import { preview } from 'vite'
 import { chromium } from 'playwright-core'
 process.env.DIARY_TEST = '1'

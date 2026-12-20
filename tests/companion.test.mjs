@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { thought, suggest } from '../src/remember.ts'
 import { defaultProfiles } from '../src/pair.ts'
-import { mailPrefix } from '../src/gardenVisit.ts'
+import { mailPrefix } from '../src/garden/gardenVisit.ts'
 
 const [a, b] = defaultProfiles()
 const day = '2026.01.01'

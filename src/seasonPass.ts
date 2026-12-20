@@ -12,7 +12,7 @@ export type JourneyRewards = {
   wish?: { round: number; mine?: string; ready: boolean; memory?: string }
   collection?: {event:string; day:string}[]
   projection?: string
-  discoveries?: import('./starAtlas.ts').Discovery[]
+  discoveries?: import('./travel/starAtlas.ts').Discovery[]
   meteor?: number
   stamps: number
   redeemed: number

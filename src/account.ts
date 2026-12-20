@@ -16,7 +16,7 @@ export async function authCall(action: string, fields: Record<string, string> = 
   })
   const data = await response.json()
   if (!response.ok) throw Error(data.error || '계정에 연결할 수 없어요.')
-  return data as { user: Viewer | null; recovery?: string; requireLogin?: boolean; inviteRequired?: boolean }
+  return data as { tickets?: {message:string;created:number;reply:string|null}[]; user: Viewer | null; recovery?: string; requireLogin?: boolean; inviteRequired?: boolean }
 }
 // Existing keys stay in place. A new account can claim this device's guest journal, never another user's.
 const owners = 'our-trip-profiles'

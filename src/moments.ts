@@ -1,8 +1,8 @@
-import type { Season } from './gardenLife.ts'
+import type { Season } from './garden/gardenLife.ts'
 import { conversations } from './seasonTalk.ts'
 import type { Point, Profiles, Role } from './pair.ts'
-import { contactPose } from './affection.ts'
-import { tenderExchange } from './dialogueArt.ts'
+import { contactPose } from './characters/affection.ts'
+import { tenderExchange } from './characters/dialogueArt.ts'
 
 export const moments = {
   hug: '포옹하기',
@@ -37,7 +37,7 @@ export type LiveMoment = {
   age: number
   nearby?: boolean
   bouquetFrom?: Role
-  walk?: import('./handWalk.ts').HandRoute
+  walk?: import('./characters/handWalk.ts').HandRoute
 }
 const daytime: Moment[] = ['walk', 'wave', 'talk', 'run', 'hold', 'dance', 'hug', 'sleep', 'gift', 'kiss']
 const nighttime: Moment[] = ['talk', 'sleep', 'walk', 'hug', 'wave', 'hold', 'gift', 'dance', 'kiss', 'run']

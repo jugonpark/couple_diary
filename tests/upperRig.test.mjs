@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { strideRig, upperMotion, views, landmarks, paws } from '../src/handStride.ts'
+import { strideRig, upperMotion, views, landmarks, paws } from '../src/characters/handStride.ts'
 import { species } from '../src/pair.ts'
 
 test('head anticipates the chest and the chest settles after the head at any refresh rate', () => {

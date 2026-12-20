@@ -1,9 +1,9 @@
 import { useState, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { Fish, Shell, X } from 'lucide-react'
-import type { Home, HomeChange } from '../home'
-import { seasonAt } from '../gardenLife'
-import { ornaments, species, conditions, habitats, found, rareAt, type Species } from '../wildlife'
+import type { Home, HomeChange } from '../home/home'
+import { seasonAt } from '../garden/gardenLife'
+import { ornaments, species, conditions, habitats, found, rareAt, type Species } from '../travel/wildlife'
 import './natureBook.css'
 
 function Badge({ s, known }: { s: Species; known: boolean }) {

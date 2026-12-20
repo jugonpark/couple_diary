@@ -20,7 +20,7 @@ import { coupleDay } from '../coupleStatus'
 import { traveler } from '../game'
 import { Presence } from './Couple'
 import { SkyKey } from './SkyBook'
-import { artwork } from '../paper'
+import { artwork } from '../characters/paper'
 
 export function NameEditor({ trip }: { trip: TripController }) {
   const pair = trip.diary.pair

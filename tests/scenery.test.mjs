@@ -1,8 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { defaultProfiles, limit } from '../src/pair.ts'
-import { islandRoute } from '../src/islandWalk.ts'
-import { groves, fireSite } from '../src/scenery.ts'
+import { islandRoute } from '../src/travel/islandWalk.ts'
+import { groves, fireSite } from '../src/travel/scenery.ts'
 import { sceneAt } from '../src/moments.ts'
 import { dialogue } from '../src/day.ts'
 

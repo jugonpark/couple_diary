@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as T from 'three'
-import { circuit, swim, tentFabric, duckWake, butterflyFlight } from '../src/islandMotion.ts'
-import { coastRadius, bridgeV } from '../src/travelCoast.ts'
+import { circuit, swim, tentFabric, duckWake, butterflyFlight } from '../src/travel/islandMotion.ts'
+import { coastRadius, bridgeV } from '../src/travel/travelCoast.ts'
 
 test('ducks keep clear of sand, bridge and each other while facing their direction of travel', () => {
   for (let d = -2; d < circuit; d += 0.01) {

@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { changeHome, newHome } from '../src/home.ts'
+import { changeHome, newHome } from '../src/home/home.ts'
 import { createPairService } from '../server/pair.ts'
 import { limit } from '../src/pair.ts'
-import { sites, stamps, journey } from '../src/trails.ts'
+import { sites, stamps, journey } from '../src/travel/trails.ts'
 import { initial, wallet, traveler } from '../src/game.ts'
-import { walkTo } from '../src/houseWalk.ts'
-import { positions, size } from '../src/interior.ts'
-import { outings, yardPoint, yardStop } from '../src/yard.ts'
+import { walkTo } from '../src/home/houseWalk.ts'
+import { positions, size } from '../src/shop/interior.ts'
+import { outings, yardPoint, yardStop } from '../src/home/yard.ts'
 test('island paths pass the gate, stay on land, and reach every stop both ways', () => {
   const home = newHome()
   for (const p of outings) {

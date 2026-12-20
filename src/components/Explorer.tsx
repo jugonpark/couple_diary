@@ -1,8 +1,8 @@
 import { Trees, Sailboat, Shell, Award, ChevronRight, Flag, Package, Star } from 'lucide-react'
 import type { TripController } from '../main'
 import { destinations, traveler } from '../game'
-import { journey, journeys } from '../trails'
-import { artwork } from '../paper'
+import { journey, journeys } from '../travel/trails'
+import { artwork } from '../characters/paper'
 import { species } from '../pair'
 import '../styles/explorer.css'
 

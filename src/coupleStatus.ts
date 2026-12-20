@@ -1,5 +1,5 @@
 import { affectionLevel } from './game.ts'
-import { gardenDay } from './gardenLife.ts'
+import { gardenDay } from './garden/gardenLife.ts'
 import type { Pair } from './pair.ts'
 
 const titles = ['첫걸음', '다정한 사이', '마음 친구', '찰떡 단짝', '평생 여행자']

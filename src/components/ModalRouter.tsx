@@ -1,24 +1,24 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Download, Heart, Gift, Camera, Trash2, X } from 'lucide-react'
 import { completed, destinations, goal, type Game } from '../game'
-import { useSnapshots } from '../Diary'
+import type { DiaryState } from '../journal/useDiary'
 import { animals, defaultProfiles, validProfile, species, type Profiles } from '../pair'
-import { artwork } from '../paper'
+import { artwork } from '../characters/paper'
 import { names } from '../day'
 import { AlbumArt } from '../art'
-import { Diary, CopyMemory, type DiaryState } from '../Diary'
+import { Diary, CopyMemory, useSnapshots } from '../journal/Diary'
 import { LifeBar, Talk, TrailGuide } from '../Life'
-import { skies } from '../weather'
-import { seasons } from '../gardenLife'
+import { skies } from '../travel/weather'
+import { seasons } from '../garden/gardenLife'
 import type { TripController } from '../main'
 import { TripMenu } from './HudLayout'
 
 const GrowthBook = lazy(async () => ({
   default: (await import('../GrowthBook')).GrowthBook,
 }))
-const House = lazy(() => import('../House'))
+const House = lazy(() => import('../home/House'))
 const Shop = lazy(async () => ({
-  default: (await import('../Shop')).Shop,
+  default: (await import('../shop/Shop')).Shop,
 }))
 const SharedDay = lazy(async () => ({
   default: (await import('../SharedDay')).SharedDay,
@@ -27,13 +27,13 @@ const Keepsake = lazy(async () => ({
   default: (await import('../Keepsake')).Keepsake,
 }))
 const FlowerStudio = lazy(async () => ({
-  default: (await import('../FlowerStudio')).FlowerStudio,
+  default: (await import('../garden/FlowerStudio')).FlowerStudio,
 }))
 const BenchPortrait = lazy(async () => ({
-  default: (await import('../FlowerStudio')).BenchPortrait,
+  default: (await import('../garden/FlowerStudio')).BenchPortrait,
 }))
 const CampDinnerModal = lazy(async () => ({
-  default: (await import('../CampDinnerUI')).CampDinnerModal,
+  default: (await import('../cooking/CampDinnerUI')).CampDinnerModal,
 }))
 function Modal({ title, children, close }: { title: string; children: ReactNode; close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)

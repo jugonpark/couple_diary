@@ -1,7 +1,7 @@
 import { preview } from 'vite'
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
-import { newHome } from '../src/home.ts'
+import { newHome } from '../src/home/home.ts'
 process.env.DIARY_TEST = '1'
 const s = await preview({ preview: { port: 4397, host: '127.0.0.1' } })
 const b = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })

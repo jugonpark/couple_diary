@@ -27,7 +27,7 @@ export async function postgresOnline(dir) {
   const database = await create()
   const client = new pg.Client({ ...admin, database })
   await client.connect()
-  await client.query(readFileSync('server/postgres.sql', 'utf8'))
+  await client.query(readFileSync('server/database/postgres.sql', 'utf8'))
   const role = pg.escapeIdentifier(app.user)
   await client.query('GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA public TO ' + role)
   await client.query('GRANT USAGE,SELECT ON ALL SEQUENCES IN SCHEMA public TO ' + role)

@@ -4,5 +4,23 @@ dist
 .diary/
 .env
 .env.*
+!.env.example
 *.sqlite*
 *.log
+
+# Local credentials and database exports
+*.secret
+*.pem
+*.key
+*.p12
+*.pfx
+.pgpass
+pgpass.conf
+*-owner.json
+postgres.json
+*.dump
+*.db
+*.bundle
+/backups/
+/uploads/
+coverage/

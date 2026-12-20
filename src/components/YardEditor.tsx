@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Flower2, Mailbox, Armchair, Lamp, RotateCw, Archive } from 'lucide-react'
-import { initialYard, yardLayout, type YardSpot } from '../yard'
+import { initialYard, yardLayout, type YardSpot } from '../home/yard'
 import { decor } from '../spaces'
-import type { Home } from '../home'
+import type { Home } from '../home/home'
 
 const icons = [Flower2, Mailbox, Armchair, Lamp]
 export type Decorate = (index: number, spot?: YardSpot) => void

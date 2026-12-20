@@ -1,6 +1,6 @@
 import pg from 'pg'
 import { createHash } from 'node:crypto'
-import { readFileSync, lstatSync } from 'node:fs'
+import { readFileSync, lstatSync, existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 // Compare offline copies only. No record contents or credential hashes leave this process.
@@ -41,6 +41,11 @@ async function inventory(dir, config, restored) {
       "SELECT DISTINCT image FROM public.entries WHERE image LIKE 'file:%' ORDER BY image",
     )
     const hash = createHash('sha256')
+    const content = resolve(dir, 'content.json')
+    if (existsSync(content)) {
+      if (!lstatSync(content).isFile()) throw Error('콘텐츠 파일을 확인하세요.')
+      hashes.set('content', createHash('sha256').update(readFileSync(content)).digest('hex'))
+    }
     const folder = resolve(dir, 'uploads')
     if (files.rowCount && !lstatSync(folder).isDirectory()) throw Error('사진 폴더를 확인하세요.')
     for (const { image } of files.rows) {
@@ -78,7 +83,7 @@ if (import.meta.main) {
   const { counts, differences } = await checkRestore(source, candidate)
   console.log({ entries: counts.entries, mail: counts.space_mail, photos: counts.uploads, differences })
   if (differences.length) {
-    console.error('복원 전환 중단. 원본과 다른 테이블 또는 사진이 있습니다.')
+    console.error('복원 전환 중단. 원본과 다른 테이블, 콘텐츠 또는 사진이 있습니다.')
     process.exitCode = 1
   } else console.log('대조 완료. 자동 전환은 수행하지 않습니다.')
 }

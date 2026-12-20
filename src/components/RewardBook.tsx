@@ -1,10 +1,11 @@
 import { BeaconTrip, Passport, PassportKey } from './BeaconTrip'
 import { useState } from 'react'
 import { Check, Lock, Sparkles, Star, Waves, Heart, Shirt, Moon } from 'lucide-react'
-import type { DiaryState } from '../Diary'
-import { calendar, prizes, weeklyGoal, unlocked, type Claim } from '../seasonPass'
+import type { DiaryState } from '../journal/useDiary'
+import { promotion } from '../content'
+import { calendar, prizes as normalPrizes, weeklyGoal, unlocked, type Claim } from '../seasonPass'
 import { bondProgress } from '../coupleStatus'
-import { artwork } from '../paper'
+import { artwork } from '../characters/paper'
 import '../styles/rewardBook.css'
 
 type Props = {
@@ -31,6 +32,8 @@ export function RewardBook({ diary, walk, garden, gardenHint, question }: Props)
   const pair = diary.pair,
     pass = pair?.rewards
   if (!pair || !pass) return null
+  const event=promotion(pass.day)
+  const prizes=event?.prizes ?? normalPrizes
   const { role, bond, profiles } = pair
   const { level, title, remaining } = bondProgress(bond.total)
   const { quest } = calendar(pass.day)
@@ -195,6 +198,7 @@ export function RewardBook({ diary, walk, garden, gardenHint, question }: Props)
     )
   return (
     <section className="reward-book">
+      {event && <p className="reward-note">{event.title} · {event.end}까지</p>}
       <PassportKey diary={diary} open={() => openPassport(true)} />
       <div className="book-row">
         <b>오늘의 출석 선물</b>

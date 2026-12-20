@@ -1,28 +1,29 @@
-import { saveOnce, withPhotoTransaction } from './saveOnce.ts'
-import { initializePairSchema } from './pairSchema.ts'
-import { Postgres, databaseConfig } from './postgres.ts'
+import { dirname } from 'node:path'
+import { current as readContent } from './contentStore.ts'
+import { promotion } from '../src/content.ts'
+import { saveOnce, withPhotoTransaction } from './database/saveOnce.ts'
+import { initializePairSchema } from './database/pairSchema.ts'
+import { Postgres } from './database/postgres.ts'
 import type { ClientConfig } from 'pg'
-import { destination as walkTarget } from '../src/movement.ts'
-import { beaconWalkRadius } from '../src/travelCoast.ts'
-import type { Connect, Plugin } from 'vite'
+import { destination as walkTarget } from '../src/travel/movement.ts'
+import { beaconWalkRadius } from '../src/travel/travelCoast.ts'
 import { journeyRewards } from './journeyRewards.ts'
 import { unlocked } from '../src/seasonPass.ts'
 import { online } from './online.ts'
 import { digest } from './accounts.ts'
-import {skySeason,skies,focused,scopeSpot,type Discovery} from '../src/starAtlas.ts'
-import {eventFor,eventTitle} from '../src/celestial.ts'
-import { createPhotoStorage } from './photoStorage.ts'
+import {skySeason,skies,focused,scopeSpot,type Discovery} from '../src/travel/starAtlas.ts'
+import {eventFor,eventTitle} from '../src/travel/celestial.ts'
+import { createPhotoStorage } from './database/photoStorage.ts'
 import { randomBytes, randomUUID } from 'node:crypto'
-import { mkdirSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
-import { beret, has, itemById, parseWardrobe, spent, wearItem, type Outfits } from '../src/wardrobe.ts'
+import { beret, has, itemById, parseWardrobe, spent, wearItem, type Outfits } from '../src/shop/wardrobe.ts'
 import { giftCost, validWrap, type Parcel } from '../src/parcels.ts'
 import { answerLimit, questionView, isDailyRecord, type DailyRow } from '../src/daily.ts'
 import { duration, type Moment } from '../src/moments.ts'
-import { encounterSeconds, type Encounter } from '../src/affection.ts'
-import { rooms,positions as furniturePlan } from '../src/interior.ts'
-import {firstStroll,handPositions,sampleWalk,startHolding,steer,type HandRoute} from '../src/handWalk.ts'
-import {meetingPoint} from '../src/nearby.ts'
+import { encounterSeconds, type Encounter } from '../src/characters/affection.ts'
+import { rooms,positions as furniturePlan } from '../src/shop/interior.ts'
+import {firstStroll,handPositions,sampleWalk,startHolding,steer,type HandRoute} from '../src/characters/handWalk.ts'
+import {meetingPoint} from '../src/travel/nearby.ts'
 import {
   bouquetMemory,
   emptyBasket,
@@ -32,15 +33,15 @@ import {
   gardenMemory,
   type Plant,
   type Basket,
-} from '../src/flowers.ts'
-import { flowerById, canUseFlower } from '../src/flowerCatalog.ts'
-import { aquaticCollection } from '../src/wildlife.ts'
-import { extensions, museumLimit } from '../src/museum.ts'
-import { readLife, changeLife } from '../src/gardenLife.ts'
+} from '../src/garden/flowers.ts'
+import { flowerById, canUseFlower } from '../src/garden/flowerCatalog.ts'
+import { aquaticCollection } from '../src/travel/wildlife.ts'
+import { extensions, museumLimit } from '../src/travel/museum.ts'
+import { readLife, changeLife } from '../src/garden/gardenLife.ts'
 import { surprise } from '../src/feelings.ts'
-import { good, gardenSpent, paidItems, type GoodId } from '../src/gardenShop.ts'
-import { product, furnitureOwned, furnitureSpent } from '../src/interior.ts'
-import { gardenStart, gardenLimit, inReach, newBeds, validBed, type Gardening } from '../src/garden.ts'
+import { good, gardenSpent, paidItems, type GoodId } from '../src/shop/gardenShop.ts'
+import { product, furnitureOwned, furnitureSpent } from '../src/shop/interior.ts'
+import { gardenStart, gardenLimit, inReach, newBeds, validBed, type Gardening } from '../src/garden/garden.ts'
 import {
   CAMP_STAGE,
   addDishReview,
@@ -55,8 +56,8 @@ import {
   type CampDinnerState,
   type DishReview,
   type TableDishMemory,
-} from '../src/campDinner.ts'
-import { interact, outing, togetherHere, plazas, onPlaza, type Outing } from '../src/nearby.ts'
+} from '../src/cooking/campDinner.ts'
+import { interact, outing, togetherHere, plazas, onPlaza, type Outing } from '../src/travel/nearby.ts'
 import {
   startPoints,
   validEntry,
@@ -69,9 +70,9 @@ import {
   type RequestData,
 } from '../src/pair.ts'
 
-import { visitSpots, atSpot, visitEntry, type Visit } from '../src/gardenVisit.ts'
+import { visitSpots, atSpot, visitEntry, type Visit } from '../src/garden/gardenVisit.ts'
 import { replyLimit } from '../src/reflections.ts'
-import { samePiece } from '../src/gardenShop.ts'
+import { samePiece } from '../src/shop/gardenShop.ts'
 type Live = {
   encounter?: Encounter
   atHome: [number, number]
@@ -112,11 +113,12 @@ type Room = {
 
 const dayInSeoul = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' })
 const timeout = 6500
-import { changeHome, readHome } from '../src/home.ts'
-import { nearbySite, stamps, fishing } from '../src/trails.ts'
+import { changeHome, readHome } from '../src/home/home.ts'
+import { nearbySite, stamps, fishing } from '../src/travel/trails.ts'
 import {choosePart,partIds} from '../src/spaces.ts'
 import {spaceStore} from './spaces.ts'
 export function createPairService(file: string, options?: { uploadsDir?: string; postgres?: ClientConfig }) {
+  const content = () => file === ':memory:' ? {version:0,values:{} as import('../src/content.ts').Settings} : readContent(dirname(file))
   const db = options?.postgres ? new Postgres(options.postgres) : new DatabaseSync(file)
   if (db instanceof DatabaseSync) {
     db.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000; PRAGMA foreign_keys = ON;')
@@ -261,7 +263,9 @@ export function createPairService(file: string, options?: { uploadsDir?: string;
   const saveProfile = db.prepare(
     'INSERT INTO profiles(room,member,species,nickname,personality) VALUES(?,?,?,?,?) ON CONFLICT(room,member) DO UPDATE SET species=excluded.species,nickname=excluded.nickname,personality=excluded.personality',
   )
-  const balance = db.prepare('SELECT member,earned,owned,wearing FROM wardrobes WHERE room=?')
+  const balance = db.prepare('SELECT w.member,w.earned,w.owned,w.wearing,COALESCE(o.delta,0) AS delta FROM wardrobes w LEFT JOIN purchase_offsets o ON w.room=o.room AND w.member=o.member WHERE w.room=?')
+  const readOffset = db.prepare('SELECT delta FROM purchase_offsets WHERE room=? AND member=?')
+  const addOffset = db.prepare('INSERT INTO purchase_offsets(room,member,delta) VALUES(?,?,?) ON CONFLICT(room,member) DO UPDATE SET delta=purchase_offsets.delta+excluded.delta')
   const mailbox = db.prepare(
     'SELECT id,sender,item,price,paper,ribbon,letter,sent,opened FROM parcels WHERE room=? ORDER BY sent DESC',
   )
@@ -422,6 +426,13 @@ export function createPairService(file: string, options?: { uploadsDir?: string;
       active.set(row.id, live)
     }
     const today = dayInSeoul.format(now)
+    function prices(){
+      const edition = content()
+      if ((input.contentVersion ?? 0) !== edition.version) throw Error('운영 설정이 바뀌었어요. 새로고침 후 다시 시도해 주세요.')
+      return edition.values
+    }
+    const priceFor = (kind:string,item:{id:string;price:number}) => Number(prices()[kind+'.'+item.id+'.price'] ?? item.price)
+    const adjust = (amount:number) => { if(amount) addOffset.run(row.id,role,amount) }
     const yesterday = dayInSeoul.format(now - 86400000)
     const question = (day: string) => questionView(day, readAnswers.all(row.id, day) as DailyRow[], role)
     const end = (text: string) => {
@@ -481,6 +492,7 @@ export function createPairService(file: string, options?: { uploadsDir?: string;
     const parcels = () => mailbox.all(row.id) as Parcel[]
     const totalSpent = (mask: number) => {
       return (
+        Number(readOffset.get(row.id,role)?.delta ?? 0) +
         spent(mask) +
         giftCost(parcels(), role) +
         gardenSpent(goodsFor(row.id, role)) +
@@ -574,7 +586,7 @@ export function createPairService(file: string, options?: { uploadsDir?: string;
           text:'별빛 등대섬 · 우리가 고른 여섯 개의 별로 하트 별자리를 완성했다. 멀리 있어도 같은 하늘 아래에서 ♥',
         })
         row.revision++
-      })
+      },action==='claimPrize'?promotion(today,prices())?.prizes:undefined)
     } else if (action === 'answerDay') {
       const { answerDay: day, answer } = input
       if (!row.second) throw Error('상대가 방에 참여하면 시작할 수 있어요.')
@@ -622,16 +634,19 @@ export function createPairService(file: string, options?: { uploadsDir?: string;
         (mask, g) => (g.sender !== role && g.opened ? mask | (itemById(g.item)?.flag ?? 0) : mask),
         0,
       )
+      const offset = input.wallet.purchaseOffset ?? 0
+      const base = w ? spent(w.inventory & ~received) + gardenSpent(items) + furnitureSpent(furnishings) : 0
       if (
-        !w ||
-        !Number.isSafeInteger(earned) ||
-        earned < spent(w.inventory & ~received) + gardenSpent(items) + furnitureSpent(furnishings)
+        !w || !Number.isSafeInteger(offset) || Math.abs(offset)>40000 ||
+        (offset !== 0 && (base===0 || base+offset<1)) ||
+        !Number.isSafeInteger(earned) || earned < base+offset
       )
         throw Error('별 조각 기록을 확인해 주세요.')
-      if ((items.length || furnishings.length) && !currentOwner.get(row.id, role)) {
+      if ((items.length || furnishings.length || offset) && !currentOwner.get(row.id, role)) {
         db.exec('BEGIN IMMEDIATE')
         try {
           credit.run(row.id, role, earned, w.inventory, w.outfits[role])
+          adjust(offset)
           for (const item of items) addGood.run(row.id, role, item)
           for (const item of furnishings) addFurniture.run(row.id, role, item)
           db.exec('COMMIT')
@@ -744,7 +759,8 @@ export function createPairService(file: string, options?: { uploadsDir?: string;
           if (!row.second || !other) throw Error('상대가 방에 참여해 옷장을 연결하면 보낼 수 있어요.')
           if (!parcels().some((g) => g.sender === role && g.item === item.id)) {
             if (has(Number(other.owned), item)) throw Error('이미 상대의 옷장에 있는 소품이에요.')
-            if (Number(owner.earned) < totalSpent(Number(owner.owned)) + item.price)
+            const price = priceFor('wear',item)
+            if (Number(owner.earned) < totalSpent(Number(owner.owned)) + price)
               throw Error('별 조각이 부족해요.')
             db.prepare(
               'INSERT INTO parcels(id,room,sender,item,price,paper,ribbon,letter,sent) VALUES(?,?,?,?,?,?,?,?,?)',
@@ -753,7 +769,7 @@ export function createPairService(file: string, options?: { uploadsDir?: string;
               row.id,
               role,
               item.id,
-              item.price,
+              price,
               wrap.paper,
               wrap.ribbon,
               wrap.letter.trim(),
@@ -790,9 +806,11 @@ export function createPairService(file: string, options?: { uploadsDir?: string;
           ? furnitureFor(row.id, input.sharedHouse ? undefined : role)
           : goodsFor(row.id, input.sharedGarden ? undefined : role)
         if (!owned.includes(item.id)) {
-          if (owner.earned < totalSpent(owner.owned) + item.price) throw Error('별 조각이 부족해요.')
+          const price = priceFor(interior?'home':'garden',item)
+          if (owner.earned < totalSpent(owner.owned) + price) throw Error('별 조각이 부족해요.')
           if (interior) addFurniture.run(row.id, role, item.id)
           else addGood.run(row.id, role, item.id)
+          adjust(price-item.price)
         }
         db.exec('COMMIT')
       } catch (e) {
@@ -808,11 +826,16 @@ export function createPairService(file: string, options?: { uploadsDir?: string;
       if (action === 'buy' || action === 'buyBeret') {
         if (parcels().some((g) => g.item === item.id && g.sender !== role && !g.opened))
           throw Error('선물함에 도착한 소품이에요. 먼저 선물을 열어 주세요.')
-        if (
-          !has(owner.owned, item) &&
-          !purchase.run(item.flag, row.id, role, owner.owned, totalSpent(owner.owned) + item.price).changes
-        )
-          throw Error('별 조각이 부족해요.')
+        if (!has(owner.owned,item)) {
+          const price = priceFor('wear',item)
+          db.exec('BEGIN IMMEDIATE')
+          try {
+            if (!purchase.run(item.flag,row.id,role,owner.owned,totalSpent(owner.owned)+price).changes)
+              throw Error('별 조각이 부족해요.')
+            adjust(price-item.price)
+            db.exec('COMMIT')
+          } catch(error){ db.exec('ROLLBACK'); throw error }
+        }
       } else {
         if (typeof input.wear !== 'boolean' || !has(owner.owned, item))
           throw Error('먼저 소품을 구매해 주세요.')
@@ -1336,9 +1359,11 @@ export function createPairService(file: string, options?: { uploadsDir?: string;
     const profiles = profilesFor(row.id)
     const hats: [boolean, boolean] = [false, false]
     const outfits: Outfits = [0, 0]
+    let purchaseOffset = 0
     let inventory = 0
     let wallet = null
     for (const owner of balance.all(row.id) as {
+      delta: number
       member: Role
       earned: number
       owned: number
@@ -1347,6 +1372,7 @@ export function createPairService(file: string, options?: { uploadsDir?: string;
       outfits[owner.member] = owner.wearing
       hats[owner.member] = has(owner.wearing, beret)
       if (owner.member === role) {
+        purchaseOffset = Number(owner.delta)
         inventory = owner.owned
         wallet = { earned: owner.earned, owned: has(inventory, beret) }
       }
@@ -1366,6 +1392,7 @@ export function createPairService(file: string, options?: { uploadsDir?: string;
         photo: awards.includes('daily:photo'),
       },
       giftCost: giftCost(gifts, role),
+      purchaseOffset,
       parcels: gifts.map((g) =>
         g.sender === role || g.opened ? g : { ...g, item: '', price: 0, letter: '' },
       ),
@@ -1449,21 +1476,5 @@ export function createPairService(file: string, options?: { uploadsDir?: string;
               }),
     }
   }
-  return { execute, ...online(db, execute, photos) }
-}
-export function pairPlugin(): Plugin {
-  function setup(server: { middlewares: Connect.Server; httpServer: unknown }) {
-    const test = process.env.DIARY_TEST === '1'
-    if (!test) mkdirSync('.diary', { recursive: true })
-    const service = createPairService(test ? ':memory:' : '.diary/pair.sqlite', {
-      postgres: test ? undefined : databaseConfig('.diary'),
-    })
-    server.middlewares.use(service.handle)
-    const http = server.httpServer as import('node:http').Server | null
-    if (http) {
-      service.attach(http)
-      http.once('close', service.close)
-    }
-  }
-  return { name: 'local-pair', configureServer: setup, configurePreviewServer: setup }
+  return { execute, ...online(db, execute, photos, content) }
 }

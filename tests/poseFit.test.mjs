@@ -2,10 +2,10 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync } from 'node:fs'
 import * as T from 'three'
-import { headFor, grips } from '../src/poseFit.ts'
-import { fitted, createAccessories } from '../src/accessories.ts'
-import { catalog, itemById } from '../src/wardrobe.ts'
-import { createPaper } from '../src/paper.ts'
+import { headFor, grips } from '../src/characters/poseFit.ts'
+import { fitted, createAccessories } from '../src/characters/accessories.ts'
+import { catalog, itemById } from '../src/shop/wardrobe.ts'
+import { createPaper } from '../src/characters/paper.ts'
 
 test('every motion painting has calibrated head points for each visible character', () => {
   const files = readdirSync('public/characters/motion').filter((name) => name.endsWith('.webp'))

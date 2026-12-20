@@ -91,7 +91,7 @@ flowchart TD
 
 ---
 
-## 4. 3D 여행 월드 프레임 파이프라인 (`src/world.ts`)
+## 4. 3D 여행 월드 프레임 파이프라인 (`src/travel/world.ts`)
 
 `startWorld()`는 `requestAnimationFrame` 루프 안에서 매 프레임 아래 순서로 시뮬레이션과 렌더링을 수행합니다.
 
@@ -116,7 +116,7 @@ flowchart LR
 
 ---
 
-## 5. 캐릭터 렌더링 및 애니메이션 내부 작동 (`src/paper.ts`)
+## 5. 캐릭터 렌더링 및 애니메이션 내부 작동 (`src/characters/paper.ts`)
 
 캐릭터는 2D 그림책 일러스트(`bear`, `raccoon`, `rabbit`, `cat`)를 Three.js 3D 공간의 직교 빌보드 메시 위에 올려, **정점 변형(Vertex Deformation)** 과 **커스텀 프래그먼트 셰이더(Fragment Shader)** 를 결합해 생동감 있게 구동합니다.
 

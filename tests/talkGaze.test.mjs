@@ -1,13 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import { createPaper, measurePaper } from '../src/paper.ts'
-import { briefBlink, jointTalkEyes, talkPose } from '../src/talkGaze.ts'
+import { createPaper, measurePaper } from '../src/characters/paper.ts'
+import { briefBlink, jointTalkEyes, talkPose } from '../src/characters/talkGaze.ts'
 import { acting, sceneAt } from '../src/moments.ts'
 import { defaultProfiles, species } from '../src/pair.ts'
-import { fitted } from '../src/accessories.ts'
-import { itemById } from '../src/wardrobe.ts'
-import { dialogueFace, expressions } from '../src/dialogueArt.ts'
+import { fitted } from '../src/characters/accessories.ts'
+import { itemById } from '../src/shop/wardrobe.ts'
+import { dialogueFace, expressions } from '../src/characters/dialogueArt.ts'
 
 function fixture(src = '/characters/bear.png') {
   const pixels = new Uint8ClampedArray(20 * 20 * 4)

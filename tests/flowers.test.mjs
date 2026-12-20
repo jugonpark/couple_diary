@@ -5,11 +5,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { unlinkSync } from 'node:fs'
 import { createPairService } from '../server/pair.ts'
-import { bouquetMemory, readDiary, updateBasket, emptyBasket } from '../src/flowers.ts'
+import { bouquetMemory, readDiary, updateBasket, emptyBasket } from '../src/garden/flowers.ts'
 import { defaultProfiles, validEntry } from '../src/pair.ts'
-import { categories, flowers, flowerById } from '../src/flowerCatalog.ts'
-import { growMs } from '../src/flowers.ts'
-import { bloomTime } from '../src/nearby.ts'
+import { categories, flowers, flowerById } from '../src/garden/flowerCatalog.ts'
+import { growMs } from '../src/garden/flowers.ts'
+import { bloomTime } from '../src/travel/nearby.ts'
 
 test('legacy personal diary preserves old pages across picking, crafting, gifting and reload', () => {
   const page = { id: 'legacy', text: '첫 산책' }

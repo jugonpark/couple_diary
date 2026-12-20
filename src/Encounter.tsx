@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Heart, HeartHandshake, Handshake, HandHeart, X } from 'lucide-react'
 import type { Pair, Role, Point, Profiles } from './pair'
-import { positions } from './interior'
-import { startHolding, steer, sampleWalk, handPositions } from './handWalk'
-import type { DiaryState } from './Diary'
+import { positions } from './shop/interior'
+import { startHolding, steer, sampleWalk, handPositions } from './characters/handWalk'
+import type { DiaryState } from './journal/useDiary'
 import { moments } from './moments'
-import { rooms } from './interior'
-import { encounterSeconds, type Encounter } from './affection'
+import { rooms } from './shop/interior'
+import { encounterSeconds, type Encounter } from './characters/affection'
 import './encounter.css'
 
 const icons = { hold: Handshake, hug: HeartHandshake, kiss: Heart }

@@ -1,13 +1,13 @@
 import { test } from 'node:test'
 import { OrthographicCamera, Texture } from 'three'
-import { createPaper } from '../src/paper.ts'
-import { figureHeights } from '../src/cast.ts'
+import { createPaper } from '../src/characters/paper.ts'
+import { figureHeights } from '../src/characters/cast.ts'
 import assert from 'node:assert/strict'
 import { createPairService } from '../server/pair.ts'
 import { species, defaultProfiles, limit } from '../src/pair.ts'
 import { createEncounter } from '../src/encounterScene.ts'
-import { positions } from '../src/interior.ts'
-import { newHome } from '../src/home.ts'
+import { positions } from '../src/shop/interior.ts'
+import { newHome } from '../src/home/home.ts'
 import {
   beginWalk,
   firstStroll,
@@ -16,8 +16,8 @@ import {
   sampleWalk,
   handPositions,
   handGait,
-} from '../src/handWalk.ts'
-import { strideRig, walkView } from '../src/handStride.ts'
+} from '../src/characters/handWalk.ts'
+import { strideRig, walkView } from '../src/characters/handStride.ts'
 import { sceneAt } from '../src/moments.ts'
 
 test('all four dolls meet eyes, turn together, show backs uphill and faces downhill', () => {

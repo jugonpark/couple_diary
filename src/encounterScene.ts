@@ -1,13 +1,13 @@
 import { MathUtils } from 'three'
 import { acting, duration, sceneAt } from './moments.ts'
-import { approachSeconds, encounterSeconds, type Encounter } from './affection.ts'
+import { approachSeconds, encounterSeconds, type Encounter } from './characters/affection.ts'
 import type { Point, Profiles } from './pair.ts'
-import type { PaperMotion, poseLibrary } from './paper.ts'
-import { walkTo } from './houseWalk.ts'
-import type { Spot } from './interior.ts'
-import { gardenRoute } from './garden.ts'
-import type { Placement } from './gardenShop.ts'
-import { meetingCenter, sampleWalk, handGait } from './handWalk.ts'
+import type { PaperMotion, poseLibrary } from './characters/paper.ts'
+import { walkTo } from './home/houseWalk.ts'
+import type { Spot } from './shop/interior.ts'
+import { gardenRoute } from './garden/garden.ts'
+import type { Placement } from './shop/gardenShop.ts'
+import { meetingCenter, sampleWalk, handGait } from './characters/handWalk.ts'
 
 type Library = ReturnType<typeof poseLibrary>
 export type EncounterFrame = {

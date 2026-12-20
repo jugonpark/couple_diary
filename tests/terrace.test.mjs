@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createPairService } from '../server/pair.ts'
-import { seasonAt } from '../src/gardenLife.ts'
-import { weatherAt } from '../src/weather.ts'
-import { plazas } from '../src/nearby.ts'
-import { coastRadius } from '../src/travelCoast.ts'
+import { seasonAt } from '../src/garden/gardenLife.ts'
+import { weatherAt } from '../src/travel/weather.ts'
+import { plazas } from '../src/travel/nearby.ts'
+import { coastRadius } from '../src/travel/travelCoast.ts'
 import { limit } from '../src/pair.ts'
 test('서울 날짜에 맞춰 사계절과 3시간 단위의 게임 날씨가 결정된다', () => {
   for (const [i, season] of ['봄', '여름', '가을', '겨울'].entries()) {

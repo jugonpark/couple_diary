@@ -1,6 +1,6 @@
 import type { Entry, Profile, Profiles, Point } from './pair.ts'
 import type { Moment } from './moments.ts'
-import type { GardenLife } from './gardenLife.ts'
+import type { GardenLife } from './garden/gardenLife.ts'
 import type { Period } from './day.ts'
 
 export const moods = {

@@ -7,7 +7,7 @@ import pg from 'pg'
 const [source, ownerFile, role] = process.argv.slice(2)
 if (!source || !ownerFile || !role) throw Error('Expected SQLite file, owner config and app role')
 const config = JSON.parse(readFileSync(ownerFile, 'utf8'))
-const schema = readFileSync(new URL('./postgres.sql', import.meta.url), 'utf8')
+const schema = readFileSync(new URL('./database/postgres.sql', import.meta.url), 'utf8')
 const tables = new Set([...schema.matchAll(/CREATE TABLE (\w+)/g)].map((m) => m[1]))
 const src = new DatabaseSync(source, { readOnly: true })
 const dest = new pg.Client(config)

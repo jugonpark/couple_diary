@@ -6,7 +6,7 @@ import { mkdtempSync, rmSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { createPairService } from '../server/pair.ts'
-import { createPhotoStorage } from '../server/photoStorage.ts'
+import { createPhotoStorage } from '../server/database/photoStorage.ts'
 import { betaKey, invites, image } from './betaFixtures.mjs'
 
 const origin = 'https://diary.example'

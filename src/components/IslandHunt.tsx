@@ -1,11 +1,11 @@
 import { Fragment } from 'react'
 import { Pier } from './Pier'
 import { useEffect, useMemo, useState } from 'react'
-import { available } from '../wildlife'
+import { available } from '../travel/wildlife'
 import { Fish, Shell, LockKeyhole, Sparkles } from 'lucide-react'
-import type { DiaryState } from '../Diary'
+import type { DiaryState } from '../journal/useDiary'
 import type { Point } from '../pair'
-import { discoveries, fishing, secret, biteDelay, biteEnd, nearbySite, trailOpen } from '../trails'
+import { discoveries, fishing, secret, biteDelay, biteEnd, nearbySite, trailOpen } from '../travel/trails'
 import './islandHunt.css'
 
 export function IslandHunt({

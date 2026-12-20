@@ -1,12 +1,12 @@
 import { image as testWebp } from './betaFixtures.mjs'
-import { skyEvents, moonPath } from '../src/skyEvents.ts'
-import { skies, skySeason, focused, scopeSpot } from '../src/starAtlas.ts'
+import { skyEvents, moonPath } from '../src/travel/skyEvents.ts'
+import { skies, skySeason, focused, scopeSpot } from '../src/travel/starAtlas.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createPairService } from '../server/pair.ts'
 import { calendar } from '../src/seasonPass.ts'
 import { initial, wallet } from '../src/game.ts'
-import { dressed, starRibbon, itemById } from '../src/wardrobe.ts'
+import { dressed, starRibbon, itemById } from '../src/shop/wardrobe.ts'
 import { acting, sceneAt } from '../src/moments.ts'
 import { defaultProfiles } from '../src/pair.ts'
 
@@ -187,7 +187,7 @@ test('a matching cape overrides only the displayed neck slot, star greeting jump
   assert.equal(acting(frame, 1).pose, 'heart')
 })
 
-import { upcoming, medals } from '../src/skyBook.ts'
+import { upcoming, medals } from '../src/travel/skyBook.ts'
 test('sky reminders include both nights and badges distinguish preview from event day', () => {
   assert.equal(upcoming('2026-12-16').days, 8)
   assert.equal(upcoming('2029-01-01').days, 0)
@@ -217,7 +217,7 @@ test('seasonal charts and Korean evening events cover all months', () => {
   assert.notEqual(moonPath(0.25), moonPath(0.75))
 })
 
-import { calendar as nights, featured, periodOf } from '../src/celestial.ts'
+import { calendar as nights, featured, periodOf } from '../src/travel/celestial.ts'
 test('KST event calendar distinguishes both nights across a year boundary and never repeats by month/day', () => {
   assert.equal(new Set(nights.map((n) => n.day)).size, nights.length)
   const event = featured('2028-12-31')

@@ -1,6 +1,6 @@
 import type { Entry, Profile } from './pair.ts'
 import {isHeart,reflection} from './reflections.ts'
-import { mailPrefix } from './gardenVisit.ts'
+import { mailPrefix } from './garden/gardenVisit.ts'
 import type { Moment } from './moments.ts'
 import type { Growth } from './growth.ts'
 

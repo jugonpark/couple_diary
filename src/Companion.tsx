@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Heart, BookOpen, ChevronRight, X, MessageCircleHeart, Bell, BellOff } from 'lucide-react'
-import { artwork } from './paper'
+import { artwork } from './characters/paper'
 import { thought, suggest, invitation } from './remember'
 import { species, type Profiles, type Entry, type Pair } from './pair'
 import { moments, type Moment } from './moments'

@@ -1,0 +1,104 @@
+.cms-head,
+.revision,
+.cms-actions,
+.categories,
+.change div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.cms-head,
+.revision {
+  justify-content: space-between;
+}
+.cms-head h2,
+.cms h3 {
+  margin: 0;
+}
+.cms h3 {
+  margin: 15px 0;
+}
+.categories {
+  padding: 20px 0;
+  border-bottom: 1px solid #e1e8e9;
+  gap: 6px;
+}
+.cms button {
+  font-size: 14px;
+}
+.cms button[aria-pressed='true'],
+.cms .apply {
+  background: #116e62;
+  color: white;
+  border-color: #116e62;
+}
+.editor {
+  display: grid;
+  grid-template-columns: minmax(200px, 32%) minmax(0, 1fr);
+  gap: 24px;
+  margin: 16px 0;
+}
+.pick {
+  max-height: 360px;
+  overflow: auto;
+  padding: 5px;
+  display: grid;
+  gap: 5px;
+}
+.pick button {
+  justify-content: flex-start;
+  text-align: left;
+  border: 0;
+}
+.cms label {
+  display: block;
+  margin: 12px 0;
+}
+.cms label svg {
+  vertical-align: middle;
+}
+.cms small {
+  display: block;
+  margin-top: 5px;
+}
+.form {
+  background: #f5f8f8;
+  border-radius: 15px;
+  padding: 6px 20px 20px;
+}
+.cms-actions {
+  justify-content: flex-end;
+  padding-top: 18px;
+}
+.revision,
+.change {
+  padding: 16px 0;
+  border-bottom: 1px solid #e1e8e9;
+}
+.change div {
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+.change b {
+  color: #106b60;
+}
+@media (max-width: 800px) {
+  .editor {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .pick {
+    max-height: 144px;
+  }
+  .categories button {
+    padding: 0 9px;
+  }
+  .form {
+    padding: 4px 14px 16px;
+  }
+  .cms-actions button {
+    flex: 1;
+    padding: 0 8px;
+  }
+}

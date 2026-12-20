@@ -1,5 +1,5 @@
 import { moods, type Trace } from '../src/spaces.ts'
-import type { GameDB } from './postgres.ts'
+import type { GameDB } from './database/postgres.ts'
 import {
   keepsakes,
   type Postcard,
