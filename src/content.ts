@@ -50,7 +50,7 @@ for (const [group, prefix, items] of [
   for (const item of items) {
     const key = prefix + '.' + item.id
     field(group, key, item.name, item, 'name', '상품명', 24)
-    if (item.price) field(group, key, item.name, item, 'price', '별 조각 가격', 999, 1)
+    if (item.price) field(group, key, item.name, item, 'price', prefix==='wear'?'별 조각 가격':'개인 별 조각 · 공동 핑크별 가격', 999, 1)
   }
 }
 for (const f of [...flowers, ...hybrids]) {
@@ -84,7 +84,7 @@ const event = { title: '별빛 축제', start: '', end: '', ...prizes }
 for (const [key, label] of Object.entries({ title: '행사 이름', start: '시작일', end: '종료일' }))
   field('이벤트', 'event', '기간 보상', event, key, label, 32, undefined, key !== 'title')
 for (const [key, label] of Object.entries({ attendance: '출석', quest: '일일 미션', week: '주간 미션' }))
-  field('이벤트', 'event', '기간 보상', event, key, label + ' 별 조각', 500, 1)
+  field('이벤트', 'event', '기간 보상', event, key, label + (key==='attendance'?' 별 조각':' 핑크별'), 500, 1)
 
 export function validate(values: unknown): Settings {
   if (!values || typeof values !== 'object' || Array.isArray(values)) throw Error('설정 형식을 확인하세요.')

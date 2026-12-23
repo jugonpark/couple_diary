@@ -4,13 +4,14 @@ import { promotion } from '../src/content.ts'
 import { saveOnce, withPhotoTransaction } from './database/saveOnce.ts'
 import { initializePairSchema } from './database/pairSchema.ts'
 import { Postgres } from './database/postgres.ts'
+import {starStore} from './stars.ts'
 import type { ClientConfig } from 'pg'
 import { destination as walkTarget } from '../src/travel/movement.ts'
 import { beaconWalkRadius } from '../src/travel/travelCoast.ts'
 import { journeyRewards } from './journeyRewards.ts'
 import { unlocked } from '../src/seasonPass.ts'
 import { online } from './online.ts'
-import { digest } from './accounts.ts'
+import { digest, HttpError } from './accounts.ts'
 import {skySeason,skies,focused,scopeSpot,type Discovery} from '../src/travel/starAtlas.ts'
 import {eventFor,eventTitle} from '../src/travel/celestial.ts'
 import { createPhotoStorage } from './database/photoStorage.ts'
@@ -22,6 +23,7 @@ import { answerLimit, questionView, isDailyRecord, type DailyRow } from '../src/
 import { duration, type Moment } from '../src/moments.ts'
 import { encounterSeconds, type Encounter } from '../src/characters/affection.ts'
 import { rooms,positions as furniturePlan } from '../src/shop/interior.ts'
+import { resolveRoleLocation } from '../src/home/homeZone.ts'
 import {firstStroll,handPositions,sampleWalk,startHolding,steer,type HandRoute} from '../src/characters/handWalk.ts'
 import {meetingPoint} from '../src/travel/nearby.ts'
 import {
@@ -41,6 +43,8 @@ import { readLife, changeLife } from '../src/garden/gardenLife.ts'
 import { surprise } from '../src/feelings.ts'
 import { good, gardenSpent, paidItems, type GoodId } from '../src/shop/gardenShop.ts'
 import { product, furnitureOwned, furnitureSpent } from '../src/shop/interior.ts'
+import { ISLAND_EXPAND_COST, yardCatalogItem } from '../src/shop/yardCatalog.ts'
+import { sanitizeIslandTier, validateYardInventory, type IslandTier } from '../src/home/yard.ts'
 import { gardenStart, gardenLimit, inReach, newBeds, validBed, type Gardening } from '../src/garden/garden.ts'
 import {
   CAMP_STAGE,
@@ -135,6 +139,7 @@ export function createPairService(file: string, options?: { uploadsDir?: string;
   const getHome = db.prepare('SELECT data FROM homes WHERE room=?')
   const putHome = db.prepare('INSERT INTO homes(room,data) VALUES(?,?) ON CONFLICT(room) DO UPDATE SET data=excluded.data')
   const spaces=spaceStore(db)
+  const starsBank=starStore(db)
   function houseFor(id: string) {
     const saved = getHome.get(id) as { data: string } | undefined
     return readHome(saved && JSON.parse(saved.data))
@@ -401,6 +406,17 @@ export function createPairService(file: string, options?: { uploadsDir?: string;
       Room | undefined
     if (!row) throw Error('연결된 방을 찾을 수 없어요.')
     const role = (row.first === hash ? row.role : 1 - row.role) as Role
+    const me=accountId?{id:accountId,member:hash}:undefined
+    if((action==='buyFurniture' && input.sharedHouse!==undefined && typeof input.sharedHouse!=='boolean') ||
+       (action==='buyDecor' && input.sharedGarden!==undefined && typeof input.sharedGarden!=='boolean'))
+      throw Error('구매할 공간을 다시 확인해 주세요.')
+    if(me)starsBank.account(me)
+    const otherAccount=()=>{
+      const member=row.first===hash?row.second:row.first
+      if(!member || member.startsWith('left:'))return
+      const id=db.prepare('SELECT id FROM accounts WHERE member=?').get(member)?.id
+      if(id)return starsBank.account({id:String(id),member})
+    }
     const now = Date.now()
     if (now >= nextSweep) {
       nextSweep = now + 60_000
@@ -458,7 +474,14 @@ export function createPairService(file: string, options?: { uploadsDir?: string;
       live.gardening[role] = input.gardening ? now : 0
     }
     const guest=live.visitors[(1-role) as Role]
-    const present = (place:Encounter['place']) => (place==='garden'?live.gardening:live.atHome).every(recent)
+    const present = (place: Encounter['place']) => {
+      if (place === 'garden') return live.gardening.every(recent)
+      if (!live.atHome.every(recent)) return false
+      const home = houseFor(row.id)
+      const loc0 = resolveRoleLocation(home, 0)
+      const loc1 = resolveRoleLocation(home, 1)
+      return loc0.zone === 'indoor' && loc1.zone === 'indoor' && loc0.room === place && loc1.room === place
+    }
     const encounter=live.encounter
     if(encounter){
       if(!present(encounter.place)||departed)live.encounter=undefined
@@ -586,7 +609,12 @@ export function createPairService(file: string, options?: { uploadsDir?: string;
           text:'별빛 등대섬 · 우리가 고른 여섯 개의 별로 하트 별자리를 완성했다. 멀리 있어도 같은 하늘 아래에서 ♥',
         })
         row.revision++
-      },action==='claimPrize'?promotion(today,prices())?.prizes:undefined)
+      },action==='claimPrize'?promotion(today,prices())?.prizes:undefined,amount=>{
+        if(action==='claimPrize' && input.prize==='attendance'){
+          if(me)starsBank.reward('account',me.id,amount,'attendance','attendance:'+today)
+          else if(!db.prepare('UPDATE wardrobes SET earned=earned+? WHERE room=? AND member=?').run(amount,row.id,role).changes)throw Error('별 조각을 먼저 동기화해 주세요.')
+        }else starsBank.reward('room',row.id,amount,action+':'+(input.prize??input.milestone))
+      })
     } else if (action === 'answerDay') {
       const { answerDay: day, answer } = input
       if (!row.second) throw Error('상대가 방에 참여하면 시작할 수 있어요.')
@@ -624,7 +652,7 @@ export function createPairService(file: string, options?: { uploadsDir?: string;
         db.exec('ROLLBACK')
         throw error
       }
-    } else if (action === 'sync' && input.wallet) {
+    } else if (action === 'sync' && input.wallet && !me) {
       // This local game imports the owner's cumulative rewards, never adds repeated balances.
       const w = parseWardrobe(input.wallet)
       const earned = input.wallet.earned
@@ -731,15 +759,7 @@ export function createPairService(file: string, options?: { uploadsDir?: string;
           }:undefined,
         )
         putHome.run(row.id, JSON.stringify(home))
-        if (stars) {
-          const reward = db.prepare('UPDATE wardrobes SET earned=earned+? WHERE room=? AND member=?')
-          if (change.type==='angle' && change.mode==='pull'){
-            for(const i of [0,1])reward.run(stars,row.id,i)
-          } else if (change.type === 'serve') {
-            for (const i of [0, 1])
-              if (before.cooking?.joined || before.cooking?.chef === i) reward.run(stars, row.id, i)
-          } else reward.run(stars, row.id, role)
-        }
+        if(stars && !departed)starsBank.reward('room',row.id,stars,'house:'+change.type)
         if (entry) {
           if (entry.image) entry.image = storePhoto(entry.image)!
           storeMemory(row.id, entry)
@@ -749,18 +769,24 @@ export function createPairService(file: string, options?: { uploadsDir?: string;
     } else if (action === 'sendParcel' || action === 'openParcel') {
       db.exec('BEGIN IMMEDIATE')
       try {
+        if(departed && action==='sendParcel')throw Error('커플 연결을 확인해 주세요.')
         const owner = currentOwner.get(row.id, role)
-        if (!owner) throw Error('별 조각을 먼저 동기화해 주세요.')
+        if (!me && !owner) throw Error('별 조각을 먼저 동기화해 주세요.')
         if (action === 'sendParcel') {
           const item = itemById(input.item)
           const wrap = input.wrap
           if (!item || !validWrap(wrap)) throw Error('소품과 포장을 확인해 주세요.')
-          const other = currentOwner.get(row.id, 1 - role)
+          const partner=otherAccount()
+          const other = partner ? {owned:partner.inventory} : currentOwner.get(row.id, 1 - role)
           if (!row.second || !other) throw Error('상대가 방에 참여해 옷장을 연결하면 보낼 수 있어요.')
           if (!parcels().some((g) => g.sender === role && g.item === item.id)) {
             if (has(Number(other.owned), item)) throw Error('이미 상대의 옷장에 있는 소품이에요.')
             const price = priceFor('wear',item)
-            if (Number(owner.earned) < totalSpent(Number(owner.owned)) + price)
+            if(me)starsBank.change('account',me.id,w=>{
+              w.giftCost+=price
+              return {reason:'send:'+item.id,amount:-price}
+            })
+            else if (Number(owner!.earned) < totalSpent(Number(owner!.owned)) + price)
               throw Error('별 조각이 부족해요.')
             db.prepare(
               'INSERT INTO parcels(id,room,sender,item,price,paper,ribbon,letter,sent) VALUES(?,?,?,?,?,?,?,?,?)',
@@ -781,7 +807,12 @@ export function createPairService(file: string, options?: { uploadsDir?: string;
           const item = itemById(gift?.item)
           if (!gift || !item) throw Error('내게 온 선물을 확인해 주세요.')
           if (!gift.opened) {
-            db.prepare('UPDATE wardrobes SET owned=owned | ? WHERE room=? AND member=?').run(
+            if(me)starsBank.change('account',me.id,w=>{
+              if(!has(w.inventory,item))w.giftCost-=item.price
+              w.inventory|=item.flag
+              return {reason:'open:'+item.id,amount:0,key:'parcel:'+gift.id}
+            })
+            else db.prepare('UPDATE wardrobes SET owned=owned | ? WHERE room=? AND member=?').run(
               item.flag,
               row.id,
               role,
@@ -794,6 +825,95 @@ export function createPairService(file: string, options?: { uploadsDir?: string;
         db.exec('ROLLBACK')
         throw error
       }
+    } else if (action === 'expandIsland') {
+      if (!row.second || departed) throw new HttpError('커플 연결을 확인해 주세요.', 400)
+      const reqId = input.requestId
+      if (typeof reqId !== 'string' || reqId.length < 4 || reqId.length > 80)
+        throw new HttpError('요청 식별자를 확인해 주세요.', 400)
+      const targetTier = input.targetTier
+      if (targetTier !== undefined && targetTier !== 2 && targetTier !== 3)
+        throw new HttpError('확장 단계를 확인해 주세요.', 400)
+      const key = 'island:shared:expand:' + reqId
+      starsBank.change('room', row.id, (w) => {
+        const prior = db
+          .prepare("SELECT reason FROM star_entries WHERE scope='room' AND owner=? AND receipt=?")
+          .get(row.id, key) as { reason: string } | undefined
+        if (prior) {
+          if (targetTier !== undefined && prior.reason !== 'shared:island:expand:' + targetTier)
+            throw new HttpError('같은 요청 번호로 다른 단계를 확장할 수 없어요.', 409)
+          return
+        }
+        const home = houseFor(row.id)
+        const currentTier = sanitizeIslandTier(home.islandTier)
+        if (currentTier >= 3) throw new HttpError('이미 최대 단계까지 확장된 섬이에요.', 400)
+        const nextTier = (currentTier + 1) as 2 | 3
+        if (targetTier !== undefined && targetTier !== nextTier) {
+          if (currentTier >= targetTier)
+            throw new HttpError('이미 해당 단계까지 확장된 섬이에요.', 409)
+          throw new HttpError('이전 단계를 먼저 확장해 주세요.', 400)
+        }
+        const cost = ISLAND_EXPAND_COST[nextTier]
+        if (w.stars < cost) throw new HttpError('핑크별이 부족해요.', 400)
+        home.islandTier = nextTier
+        putHome.run(row.id, JSON.stringify(home))
+        row.revision++
+        return { reason: 'shared:island:expand:' + nextTier, amount: -cost, key }
+      })
+    } else if (action === 'buyYardProp') {
+      if (!row.second || departed) throw new HttpError('커플 연결을 확인해 주세요.', 400)
+      const reqId = input.requestId
+      if (typeof reqId !== 'string' || reqId.length < 4 || reqId.length > 80)
+        throw new HttpError('요청 식별자를 확인해 주세요.', 400)
+      const catalog = yardCatalogItem(input.item)
+      if (!catalog) throw new HttpError('등록되지 않은 마당 소품이에요.', 400)
+      const key = 'yardProp:shared:' + reqId
+      const issuedId = 'ys-' + digest(row.id + ':' + reqId).slice(0, 12)
+      starsBank.change('room', row.id, (w) => {
+        const prior = db
+          .prepare("SELECT reason FROM star_entries WHERE scope='room' AND owner=? AND receipt=?")
+          .get(row.id, key) as { reason: string } | undefined
+        if (prior) {
+          if (prior.reason !== 'shared:yardProp:' + catalog.id)
+            throw new HttpError('같은 요청 번호로 다른 상품을 구매할 수 없어요.', 409)
+          return
+        }
+        const home = houseFor(row.id)
+        const serverTier = sanitizeIslandTier(home.islandTier)
+        if (catalog.tier > serverTier)
+          throw new HttpError(`${catalog.tier}단계 섬 확장 후 구매할 수 있는 소품이에요.`, 400)
+        if (w.stars < catalog.price) throw new HttpError('핑크별이 부족해요.', 400)
+        const nextInv = [
+          ...(home.yardInventory ?? []),
+          { id: issuedId, item: catalog.id, owner: 'shared' as const },
+        ]
+        home.yardInventory = validateYardInventory(nextInv, {
+          expectedOwner: 'shared',
+          placedIds: new Set((home.yardProps ?? []).map((p) => p.id)),
+        })
+        home.yardRevision = (home.yardRevision ?? 0) + 1
+        putHome.run(row.id, JSON.stringify(home))
+        row.revision++
+        return { reason: 'shared:yardProp:' + catalog.id, amount: -catalog.price, key }
+      })
+    } else if ((action==='buyDecor' && input.sharedGarden===true)||(action==='buyFurniture' && input.sharedHouse===true)){
+      if(!row.second || departed)throw Error('커플 연결을 확인해 주세요.')
+      const interior=action==='buyFurniture'
+      const item=interior?product(input.item):good(input.item)
+      if(!item?.price)throw Error('상품을 확인해 주세요.')
+      starsBank.change('room',row.id,()=>{
+        const owned:readonly string[]=interior?furnitureFor(row.id):goodsFor(row.id)
+        if(owned.includes(item.id))return
+        const kind=interior?'home':'garden'
+        const price=priceFor(kind,item)
+        // Slot 2 is room-owned and never selected by either personal role.
+        if(interior)addFurniture.run(row.id,2,item.id)
+        else addGood.run(row.id,2,item.id)
+        return {reason:kind+':'+item.id,amount:-price}
+      })
+    } else if (me && ['buyDecor','buyFurniture','buy','wear','buyBeret','wearBeret'].includes(action)){
+      if((action==='buy'||action==='buyBeret') && parcels().some(g=>g.sender!==role&&!g.opened&&g.item===(action==='buyBeret'?beret.id:input.item)))
+        throw Error('먼저 선물을 열어 주세요.')
+      starsBank.purchase(me.id,input,content(),role)
     } else if (action === 'buyDecor' || action === 'buyFurniture') {
       const interior = action === 'buyFurniture'
       const item = interior ? product(input.item) : good(input.item)
@@ -1254,12 +1374,17 @@ export function createPairService(file: string, options?: { uploadsDir?: string;
         const reply = input.reply
         if (!input.id || typeof reply !== 'string' || reply.length > replyLimit || /[\r\n]/.test(reply))
           throw Error('답장은 120자 이내로 한 줄만 써 주세요.')
-        const changed = db
-          .prepare(
-            "UPDATE entries SET reply=? WHERE id=? AND room=? AND author=? AND kind='일기' AND visibility='shared'",
-          )
-          .run(reply.trim() || null, input.id, row.id, 1 - role)
-        if (!changed.changes) throw Error('상대가 쓴 공유 일기에만 답장할 수 있어요.')
+        const id = input.id
+        withPhotoTransaction(db, photos, () => {
+          const changed = db
+            .prepare(
+              "UPDATE entries SET reply=? WHERE id=? AND room=? AND author=? AND kind='일기' AND visibility='shared'",
+            )
+            .run(reply.trim() || null, id, row.id, 1 - role)
+          if (!changed.changes) throw Error('상대가 쓴 공유 일기에만 답장할 수 있어요.')
+          revise.run(row.id)
+        })
+        row.revision++
       } else if (action === 'write') {
         saveOnce(db, photos, row.id, hash, input, (storePhoto) => {
           if(input.eventId!==undefined){
@@ -1322,29 +1447,27 @@ export function createPairService(file: string, options?: { uploadsDir?: string;
           row.revision++
         })
       } else {
-        const existing = input.id
-          ? (db
-              .prepare('SELECT image FROM entries WHERE ' + owned)
-              .get(...owner) as { image: string | null } | undefined)
-          : undefined
-        if (
-          !input.id ||
-          !db.prepare('DELETE FROM entries WHERE ' + owned).run(...owner)
-            .changes
-        )
-          throw Error('직접 쓴 기록만 지울 수 있어요.')
-        if (existing?.image) {
-          photos.remove(existing.image)
-          const house=houseFor(row.id)
-          if(house.display?.frames.includes(input.id)){
-            house.display.frames=house.display.frames.map(id=>id===input.id?null:id)
-            house.display.revision++
-            putHome.run(row.id,JSON.stringify(house))
+        // Legacy token callers may only send an ID. The editor includes the revision it displayed.
+        const version = input.entry || member ? (input.entry?.version ?? 0) : null
+        if (version !== null && (!Number.isSafeInteger(version) || version < 0))
+          throw Error('최신 기록을 확인해 주세요.')
+        const image = withPhotoTransaction(db, photos, () => {
+          const removed = db
+            .prepare('DELETE FROM entries WHERE ' + owned + ' AND version=COALESCE(?,version) RETURNING image')
+            .get(...owner, version)
+          if (!removed) throw Error('직접 쓴 기록만 지울 수 있어요. 수정된 기록은 새로고침 후 확인해 주세요.')
+          if (removed.image && input.id) {
+            const house = houseFor(row.id)
+            if (house.display?.frames.includes(input.id)) {
+              house.display.frames = house.display.frames.map(id => id === input.id ? null : id)
+              house.display.revision++
+              putHome.run(row.id, JSON.stringify(house))
+            }
           }
-        }
-      }
-      if (action !== 'write') {
-        revise.run(row.id)
+          revise.run(row.id)
+          return removed.image as string | null
+        })
+        if (image) photos.remove(image)
         row.revision++
       }
     } else if (action !== 'sync') throw Error('지원하지 않는 요청이에요.')
@@ -1377,6 +1500,19 @@ export function createPairService(file: string, options?: { uploadsDir?: string;
         wallet = { earned: owner.earned, owned: has(inventory, beret) }
       }
     }
+    const personalWallet=me?starsBank.account(me):undefined
+    const partner=otherAccount()
+    if(partner){
+      outfits[1-role]=partner.outfits[1-role]
+      hats[1-role]=has(outfits[1-role],beret)
+    }
+    if(personalWallet){
+      inventory=personalWallet.inventory
+      outfits[role]=personalWallet.outfits[role]
+      hats[role]=has(outfits[role],beret)
+      purchaseOffset=personalWallet.purchaseOffset
+      wallet=null
+    }
     const beds = gardenFor(row.id)
     const gifts = parcels()
     const awards = (collected.all(row.id, today) as { moment: string }[]).map((r) => r.moment)
@@ -1391,7 +1527,8 @@ export function createPairService(file: string, options?: { uploadsDir?: string;
         water: awards.includes('daily:water'),
         photo: awards.includes('daily:photo'),
       },
-      giftCost: giftCost(gifts, role),
+      personalWallet,pinkStars:starsBank.pink(row.id),
+      giftCost: personalWallet?.giftCost??giftCost(gifts, role),
       purchaseOffset,
       parcels: gifts.map((g) =>
         g.sender === role || g.opened ? g : { ...g, item: '', price: 0, letter: '' },
@@ -1400,8 +1537,8 @@ export function createPairService(file: string, options?: { uploadsDir?: string;
       hats,
       outfits,
       inventory,
-      gardenItems: goodsFor(row.id, role),
-      furniture: furnitureFor(row.id, role),
+      gardenItems: personalWallet?.gardenItems??goodsFor(row.id, role),
+      furniture: personalWallet?.furniture??furnitureFor(row.id, role),
       sharedFurniture: furnitureFor(row.id),
       sharedItems: goodsFor(row.id),
       wallet,

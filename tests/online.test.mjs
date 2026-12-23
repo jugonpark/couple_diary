@@ -67,13 +67,13 @@ test('public origin, account ownership, photo isolation, recovery and leaving', 
   const a = await register('abc1'),
     b = await register('abc2'),
     c = await register('abc3')
-  const ticket = {action:'support',userId:a.id,message:'접속 문의'}
-  await post('account',ticket,'',400)
-  await post('account',ticket,b.cookie,400)
-  await post('account',{...ticket,message:'x'.repeat(301)},a.cookie,400)
-  for(let i=0;i<2;i++)assert.equal((await post('account',ticket,a.cookie)).tickets.length,1)
-  await post('account',{...ticket,message:'두 번째 문의'},a.cookie,400)
-  assert.deepEqual((await post('account',{action:'support',userId:b.id},b.cookie)).tickets,[])
+  const ticket = { action: 'support', userId: a.id, message: '접속 문의' }
+  await post('account', ticket, '', 400)
+  await post('account', ticket, b.cookie, 400)
+  await post('account', { ...ticket, message: 'x'.repeat(301) }, a.cookie, 400)
+  for (let i = 0; i < 2; i++) assert.equal((await post('account', ticket, a.cookie)).tickets.length, 1)
+  await post('account', { ...ticket, message: '두 번째 문의' }, a.cookie, 400)
+  assert.deepEqual((await post('account', { action: 'support', userId: b.id }, b.cookie)).tickets, [])
   await pair(a, 'create', { role: 0 })
   const { invite } = await pair(a, 'sync')
   await pair(b, 'join', { code: invite })
@@ -101,7 +101,21 @@ test('public origin, account ownership, photo isolation, recovery and leaving', 
   assert.equal(await photo({ cookie: '' }), 404)
   await post('space', { action: 'getEntry', id: entries[0].id }, d.cookie, 403)
   await post('space', { action: 'getEntry', id: entries[0].id }, '', 401)
-  const personal = await post('space', { action: 'writePrivateEntry', entry }, b.cookie)
+  const beforePrivate = await pair(b, 'sync')
+  const request = { action: 'writePrivateEntry', entry, requestId: crypto.randomUUID() }
+  const personal = await post('space', request, b.cookie)
+  const sync = user => post('space', {action:'syncPrivate',userId:user.id},user.cookie)
+  assert.equal((await sync(a)).entries.length,0)
+  const privatePhoto = (await sync(b)).entries[0]
+  assert.equal(privatePhoto.id,personal.id)
+  await post('space',{action:'deletePrivate',entry:privatePhoto,userId:a.id,requestId:crypto.randomUUID()},a.cookie,409)
+  assert.equal((await fetch(base+privatePhoto.image,{headers:{cookie:a.cookie}})).status,403)
+  const changed = await pair(b, 'sync', { revision: beforePrivate.revision })
+  assert.ok(changed.entries?.some((e) => e.id === personal.id))
+  assert.equal((await post('space', request, b.cookie)).id, personal.id)
+  await post('space', { ...request, entry: { ...entry, text: 'different' } }, b.cookie, 400)
+  assert.equal((await pair(b, 'sync')).revision, changed.revision)
+  assert.ok(!(await pair(a, 'sync')).entries.some((e) => e.id === personal.id))
   await pair(b, 'space', { space: { kind: 'publish', view: newHome() } })
   await pair(a, 'space', {
     requestId: crypto.randomUUID(),
@@ -115,6 +129,15 @@ test('public origin, account ownership, photo isolation, recovery and leaving', 
   const owned = (await pair(a, 'sync')).entries.find((e) => e.text === 'old-room')
   const other = await post('account', { action: 'login', name: b.name, password })
   const second = { ...b, cookie: other.cookie.split(';')[0] }
+  const added = await pair(b, 'write', {
+    entry: { kind: '일기', day: '2026.12.19', time: '', text: 'temporary-version-check' },
+  })
+  const old = added.entries.find((row) => row.text === 'temporary-version-check')
+  const updated = await pair(second, 'write', { id: old.id, entry: { ...old, text: 'second device' } })
+  const latest = updated.entries.find((row) => row.id === old.id)
+  await pair(b, 'delete', { id: old.id, entry: old }, 400)
+  assert.equal((await pair(b, 'sync')).entries.find((row) => row.id === old.id).text, 'second device')
+  await pair(b, 'delete', { id: old.id, entry: latest })
   const ws = new WebSocket(base.replace('http:', 'ws:') + '/api/live', {
     origin,
     headers: { cookie: second.cookie },
@@ -130,7 +153,7 @@ test('public origin, account ownership, photo isolation, recovery and leaving', 
     })
     const id = saved.entries.find((e) => e.text === 'remove-after-backup').id
     const settings = join(dir, 'content.json')
-    writeFileSync(settings, JSON.stringify([{version: 1, values: {'wear.beret.price': 60}}]))
+    writeFileSync(settings, JSON.stringify([{ version: 1, values: { 'wear.beret.price': 60 } }]))
     const dump = execFileSync(process.execPath, ['server/backup.mjs'], {
       encoding: 'utf8',
       windowsHide: true,
@@ -153,6 +176,8 @@ test('public origin, account ownership, photo isolation, recovery and leaving', 
   assert.equal(await photo(second), 200)
   const closed = once(ws, 'close')
   await post('account', leave, b.cookie)
+  const solo = await post('account',{action:'login',name:b.name,password})
+  assert.equal((await sync({...b,cookie:solo.cookie.split(';')[0]})).entries[0].id,personal.id)
   if (verify) {
     const { differences } = await verify()
     for (const name of ['accounts', 'rooms', 'entries']) assert.ok(differences.includes(name))

@@ -47,6 +47,44 @@ const registration = {
   password: 'local-test-231!',
   betaKey: betaKey('tester'),
 }
+test('solo account sync: session binding, retry, version conflict, private photo and deletion', async t => {
+  const { post, dir } = await setup(t,true)
+  const first = await post(registration)
+  const second = await post({...registration,action:'login'})
+  const userId = first.data.user.id
+  const send = (body,cookie=first.cookie) => post({userId,...body},cookie,'space')
+  const list = {action:'syncPrivate'}
+  assert.equal((await send({...list,userId:'other'})).status,401)
+  const initial = await send(list,second.cookie)
+  assert.deepEqual(initial.data.entries,[])
+  const entry = {day:'2026.12.20',text:'private',time:'',kind:'사진',image}
+  const create = {action:'createPrivate',entry,requestId:crypto.randomUUID()}
+  assert.equal((await send({...create,userId:'other'})).status,401)
+  assert.equal((await send(create)).status,200)
+  assert.equal((await send(create)).status,200)
+  const saved = (await send({...list,cursor:initial.data.cursor},second.cookie)).data
+  assert.equal(saved.entries.length,1)
+  const photo = saved.entries[0]
+  assert.equal(photo.image,'/api/photo/'+photo.id)
+  assert.equal(photo.visibility,'private')
+  assert.equal((await send({...list,cursor:saved.cursor})).data.entries,undefined)
+  const edit = {action:'updatePrivate',entry:{...photo,text:'new'},requestId:crypto.randomUUID()}
+  assert.equal((await send(edit,second.cookie)).status,200)
+  assert.equal((await send(edit,second.cookie)).status,200)
+  assert.equal((await send({...edit,requestId:crypto.randomUUID()})).status,409)
+  const remove = {action:'deletePrivate',entry:photo,requestId:crypto.randomUUID()}
+  assert.equal((await send(remove)).status,409)
+  const changed = (await send({...list,cursor:saved.cursor})).data.entries[0]
+  assert.equal(changed.version,1)
+  assert.equal(changed.text,'new')
+  assert.equal(changed.image,photo.image)
+  remove.entry = changed
+  assert.equal((await send(remove)).status,200)
+  assert.equal((await send(remove)).status,200)
+  assert.deepEqual((await send(list,second.cookie)).data.entries,[])
+  assert.deepEqual(readdirSync(join(dir,'uploads')),[])
+  assert.equal((await send(create)).status,409)
+})
 test('public registration defaults closed without a configured invitation', async (t) => {
   const { post } = await setup(t, false)
   assert.equal((await post(registration)).status, 403)

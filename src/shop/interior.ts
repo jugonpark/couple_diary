@@ -8,6 +8,7 @@ export const catalog = [
   { id: 'drawer', name: '체리 서랍장', price: 35, w: 1.86, d: 0.91 },
   { id: 'fridge', name: '민트 냉장고', price: 40, w: 1.36, d: 1.14 },
   { id: 'aquarium', name: '작은 수족관', price: 50, w: 1.85, d: 0.95 },
+  { id: 'bayWindow', name: '풍경 창문', price: 30, w: 1.96, d: 0.42 },
 ] as const
 export type ProductId = (typeof catalog)[number]['id']
 export const product = (id: unknown) => catalog.find((p) => p.id === id)
@@ -61,8 +62,14 @@ export function conflict(s: Spot, all: Spot[], expanded: boolean) {
   )
     return '가구와 방향을 확인해 주세요.'
   const [w, d] = size(s)
-  if (Math.abs(s.x) + w / 2 > 5.12 || s.z - d / 2 < -3.15 || s.z + d / 2 > 3.32)
+  if (Math.abs(s.x) + w / 2 > 8.3 || s.z - d / 2 < -3.15 || s.z + d / 2 > 3.32)
     return '벽 안쪽으로 옮겨 주세요.'
+  const nearDoor = (s.room !== 'bedroom' && s.x - w / 2 < -6.5) ||
+    (s.room !== 'kitchen' && s.x + w / 2 > 6.5)
+  if (expanded && nearDoor && Math.abs(s.z + 0.28) < d / 2 + 0.69)
+    return '방문 앞은 비워 주세요.'
+  if (s.room === 'living' && Math.abs(s.x) < w / 2 + 0.78 && s.z + d / 2 > 2.65)
+    return '현관 앞은 비워 주세요.'
   for (const b of all) {
     if (b.room !== s.room || b.item === s.item) continue
     const [bw, bd] = size(b)
@@ -77,6 +84,8 @@ export function renovate(plan: Plan, change: Renovation, owned: ProductId[]) {
     plan.expanded = true
     plan.places = all.map((p) => ({
       ...p,
+      ...(!plan.places && p.item === 'bed' ? { x: -1.25, z: -1.78 } : {}),
+      ...(!plan.places && p.item === 'stove' ? { x: 1.72, z: -2.18 } : {}),
       room: p.item === 'bed' ? 'bedroom' : p.item === 'stove' || p.item === 'table' ? 'kitchen' : 'living',
     }))
   } else {
@@ -104,7 +113,7 @@ export function suggestSpot(item: Item, room: Room, plan: Plan): Spot {
   if (old?.room === room) return { ...old }
   const s = { room, item, x: 0, z: 0, turn: old?.turn ?? 0 }
   for (let z = 0; z < 13; z++)
-    for (let x = 0; x < 21; x++) {
+    for (let x = 0; x < 33; x++) {
       const candidate = {
         ...s,
         x: (x % 2 ? -1 : 1) * Math.ceil(x / 2) * 0.5,

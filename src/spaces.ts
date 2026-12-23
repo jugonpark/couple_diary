@@ -2,7 +2,13 @@ import { newHome, pieces, themes, type Home } from './home/home.ts'
 import { conflict, type Spot } from './shop/interior.ts'
 import type { Role } from './pair.ts'
 
-import { yardLayout } from './home/yard.ts'
+import {
+  publicYardProps,
+  sanitizeIslandTier,
+  yardLayout,
+  type IslandTier,
+  type PublicYardProp,
+} from './home/yard.ts'
 export const keepsakes = ['압화 카드', '별빛 쿠키', '조개 목걸이'] as const
 export type Postcard = { text: string; gift: number; sent: number }
 export const decor = ['봄꽃 화분', '빨간 우체통', '나무 벤치', '정원 랜턴']
@@ -31,7 +37,12 @@ export const validPick = (i: unknown): i is number =>
 export function bottleName([a, b]: Bottle) {
   return validPick(a) && validPick(b) ? bottles[a * 3 + b] : null
 }
-export type RoomView = Pick<Home, 'theme' | 'layout' | 'places' | 'expanded' | 'yard' | 'yardSpots'>
+export type RoomView = Pick<
+  Home,
+  'theme' | 'layout' | 'places' | 'expanded' | 'yard' | 'yardSpots' | 'islandTier'
+> & {
+  yardProps?: PublicYardProp[]
+}
 export const moods = ['커피 중', '잘 준비', '보고 싶어', '일하는 중'] as const
 export const traces = {
   mail: '편지가 도착했어요',
@@ -58,7 +69,7 @@ export type SpaceAction =
   | { kind: 'publish'; view: RoomView }
   | { kind: 'hide' | 'greet' | 'visit' }
 // Construct a public copy field by field, including each nested furniture record.
-export function publicRoom(h: RoomView): RoomView {
+export function publicRoom(h: RoomView, serverTier?: IslandTier): RoomView {
   if (
     !h ||
     !Object.hasOwn(themes, h.theme) ||
@@ -79,16 +90,32 @@ export function publicRoom(h: RoomView): RoomView {
     }
     if (!pieces.every((x) => places.some((s) => s.item === x))) throw Error('기본 가구를 확인해 주세요.')
   }
-  return {
+  const cleanYard = (h.yard ?? 3) & 15
+  const cleanYardSpots = h.yardSpots ? yardLayout(h.yardSpots, cleanYard) : undefined
+  const tier = serverTier !== undefined ? sanitizeIslandTier(serverTier) : sanitizeIslandTier(h.islandTier)
+  const cleanYardProps =
+    h.yardProps !== undefined ? publicYardProps(h.yardProps, tier, cleanYardSpots, cleanYard) : undefined
+  const view: RoomView = {
     layout: [...h.layout],
     theme: h.theme,
     expanded: !!h.expanded,
     places: h.places ? places : undefined,
-    yardSpots: h.yardSpots ? yardLayout(h.yardSpots, (h.yard ?? 3) & 15) : undefined,
-    yard: (h.yard ?? 3) & 15,
+    yardSpots: cleanYardSpots,
+    yard: cleanYard,
+  }
+  if (serverTier !== undefined || h.islandTier !== undefined) view.islandTier = tier
+  if (cleanYardProps !== undefined) view.yardProps = cleanYardProps
+  return view
+}
+export const guestHome = (v: RoomView): Home => {
+  const clean = publicRoom(v)
+  const { yardProps, ...rest } = clean
+  return {
+    ...newHome(),
+    ...rest,
+    ...(yardProps ? { yardProps: yardProps.map((p) => ({ ...p, owner: 'personal' as const })) } : {}),
   }
 }
-export const guestHome = (v: RoomView): Home => ({ ...newHome(), ...publicRoom(v) })
 export function choosePart(old: Bottle, role: Role, value: number): Bottle {
   if (!validPick(value) || (old[role] !== null && old[role] !== value))
     throw Error('이미 고른 재료이거나 잘못된 선택이에요.')

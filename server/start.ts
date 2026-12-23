@@ -1,5 +1,6 @@
-import { createServer } from 'node:http'
-import { createReadStream, mkdirSync, statSync } from 'node:fs'
+import { createServer, type RequestListener } from 'node:http'
+import { createServer as createHttpsServer } from 'node:https'
+import { createReadStream, mkdirSync, readFileSync, statSync } from 'node:fs'
 import { resolve, sep, extname } from 'node:path'
 import { createPairService } from './pair.ts'
 import { databaseConfig } from './database/postgres.ts'
@@ -8,6 +9,9 @@ import { trackErrors } from './operationLog.ts'
 
 const host = process.env.HOST || '127.0.0.1'
 const site = process.env.PUBLIC_ORIGIN
+const tls = process.env.DIARY_LOCAL_TLS_DIR
+if (tls && (host !== '127.0.0.1' || site !== 'https://127.0.0.1:' + process.env.PORT))
+  throw Error('로컬 HTTPS 주소와 포트를 확인하세요.')
 if (
   (site && (!site.startsWith('https://') || new URL(site).origin !== site)) ||
   (!site && host !== '127.0.0.1')
@@ -34,7 +38,7 @@ const mime: Record<string, string> = {
   '.mp3': 'audio/mpeg',
 }
 const activity = collect(dir)
-const app = createServer((req, res) => {
+const handle: RequestListener = (req, res) => {
   res.setHeader('X-Content-Type-Options', 'nosniff')
   res.setHeader('Referrer-Policy', 'no-referrer')
   res.setHeader(
@@ -72,7 +76,13 @@ const app = createServer((req, res) => {
   } catch {
     res.writeHead(404).end()
   }
-})
+}
+const app = tls
+  ? createHttpsServer({
+      cert: readFileSync(resolve(tls, 'cert.pem')),
+      key: readFileSync(resolve(tls, 'key.pem')),
+    }, handle)
+  : createServer(handle)
 app.once('close', activity.close)
 service.attach(app)
 app.listen(Number(process.env.PORT || 8080), host, () => console.log('Diary online', app.address()))

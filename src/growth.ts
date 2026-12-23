@@ -104,6 +104,7 @@ export function grow(
   day: string,
   affection: number,
   dishes: TableDishMemory[],
+  savedMemories = 0,
 ) {
   const taste = tastes[profile.species]
   const memories = entries.filter((e) => e.day <= day && e.kind !== '약속' && e.text.trim())
@@ -111,7 +112,7 @@ export function grow(
     (e) => taste.match.test(e.text) || (profile.species === 'cat' && e.kind === '사진'),
   )
   const meals = dishes.filter((d) => d.recipeId === taste.recipe).length
-  const points = memories.length + favorites.length + affection + meals * 2
+  const points = Math.max(savedMemories, memories.length + favorites.length + meals * 2) + affection
   const level = goals.filter((n) => points >= n).length - 1
   const next = goals[level + 1]
   const progress = next ? (points - goals[level]) / (next - goals[level]) : 1

@@ -40,7 +40,7 @@ test('마당과 벽지만 공개, 편집 및 철회 후 접근 거부, 서버 �
     act(a, 'publish', { view: { ...home, messages: [{ text: '비공개' }], entries: ['일기'] } })
     assert.deepEqual(
       JSON.parse(JSON.stringify(act(b, 'visit').spaces.guestRoom)),
-      JSON.parse(JSON.stringify(publicRoom(home))),
+      JSON.parse(JSON.stringify(publicRoom(home, 1))),
     )
     assert.throws(() => act(b, 'publish', { ownerId: 'a', view: newHome() }))
     assert.throws(() => act(b, 'edit'))

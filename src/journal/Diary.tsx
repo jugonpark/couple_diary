@@ -48,10 +48,18 @@ export function useSnapshots(game: Game) {
 
 export function CopyMemory({ entry, diary }: { entry: Entry; diary: DiaryState }) {
   const [state, set] = useState<'idle' | 'sending' | 'done' | 'error'>('idle')
-  if (!diary.pair || diary.pair.invite || diary.pair.departed) return null
+  const [copy, setCopy] = useState<'idle' | 'sending' | 'done'>('idle')
+  const canShare = diary.pair && !diary.pair.invite && !diary.pair.departed
+  const local = diary.privateDiary.enabled && entry.visibility !== 'private'
+  if (!canShare && !local) return null
   return (
     <div className="copy-memory">
-      <button
+      {local && <button disabled={copy !== 'idle'} onClick={async () => {
+        if (!confirm('이 항목만 내 계정에 비공개로 복사할까요? 기기 원본은 그대로 남고 이후 수정·삭제는 각각 적용돼요.')) return
+        setCopy('sending')
+        setCopy(await diary.privateDiary.copy(entry) ? 'done' : 'idle')
+      }}>{copy === 'idle' ? '내 계정에 복사' : copy === 'sending' ? '복사 중…' : '내 계정에 복사했어요'}</button>}
+      {canShare && <button
         disabled={state === 'sending' || state === 'done'}
         onClick={async () => {
           const detail =
@@ -68,12 +76,12 @@ export function CopyMemory({ entry, diary }: { entry: Entry; diary: DiaryState }
           )
             return
           set('sending')
-          set((await diary.command({ action: 'copyEntry', entry })) ? 'done' : 'error')
+          set((await diary.copyToRoom(entry)) ? 'done' : 'error')
         }}
       >
         <Heart size={15} />
         {state === 'sending' ? '공유 중…' : state === 'done' ? '우리 달력에 공유했어요' : '우리 달력에 공유'}
-      </button>
+      </button>}
       {state === 'error' && <small role="alert">{diary.error}</small>}
     </div>
   )
@@ -134,16 +142,19 @@ export function Diary({
   const loadingCalendar = !!d.token && !p
   const linked = !!p && !p.invite && !p.departed
   const publishable = !shared || linked || !!(p?.departed && edit)
+  const accountSave = d.privateDiary.enabled && (!edit || edit.visibility === 'private')
   const scope = !shared
-    ? '나만 볼 수 있어요'
+    ? accountSave ? '나만 보기 · 내 계정에 저장' : '나만 볼 수 있어요'
     : linked
       ? '우리 둘만 볼 수 있어요'
       : p?.departed
         ? '연결이 끊어져 새 기록은 남길 수 없어요'
         : '연결이 끝나면 함께 쓸 수 있어요'
   const entries = shared ? (p?.entries ?? []) : d.personal
-  const latest = shared && edit ? entries.find(e => e.id === edit.id) : undefined
+  const latest = (shared || accountSave) && edit ? entries.find(e => e.id === edit.id) : undefined
   const conflict = latest && latest.version !== edit?.version
+  const deleted = !shared && edit?.visibility === 'private' && d.privateDiary.confirmed &&
+    !d.privateDiary.entries.some(e => e.id === edit.id)
   const photos = useSnapshots(game)
   const all = shared ? entries : [...entries, ...photos]
   const records = all.filter((e) => e.day === day).sort((a, b) => a.time.localeCompare(b.time))
@@ -229,35 +240,36 @@ export function Diary({
     notice('')
     run()
   }
-  async function submit() {
-    if ((!text.trim() && !feeling) || saving || !publishable || conflict) return
+  async function submit(asNew = false) {
+    if ((!text.trim() && !feeling) || saving || !publishable || conflict || asNew !== deleted) return
     editor.current?.blur()
     pending(true)
     const ok = await d.save({
-      id: edit?.id || '',
-      version: edit?.version,
+      id: asNew ? '' : edit?.id || '',
+      visibility: asNew ? 'private' : edit?.visibility,
+      version: asNew ? undefined : edit?.version,
       author: edit?.author ?? p?.role ?? 0,
       mood: feeling,
       day,
       text: text.trim(),
       time: kind === '약속' ? time : '',
-      kind,
-      image: edit?.image,
-    })
+      kind: asNew && kind === '사진' ? '일기' : kind,
+      image: asNew ? undefined : edit?.image,
+    }, false, asNew ? false : shared)
     pending(false)
     if (ok) {
-      if (!edit) list.current?.scrollTo({ top: 0 })
+      if (!edit || asNew) list.current?.scrollTo({ top: 0 })
       requestAnimationFrame(() => {
         const notes = list.current?.querySelectorAll('article')
         const saved = Array.from(notes ?? []).find((n) =>
-          edit
+          edit && !asNew
             ? n.dataset.entry === edit.id
             : n.textContent?.includes(text.trim()) && n.querySelector('b')?.textContent?.includes(kind),
         )
         saved?.scrollIntoView({ block: 'nearest' })
       })
       reset()
-      notice(edit ? '수정했어요' : shared ? '우리 달력에 남겼어요' : '내 달력에 남겼어요')
+      notice(edit && !asNew ? '수정했어요' : shared ? '우리 달력에 남겼어요' : '내 달력에 남겼어요')
     }
   }
   return (
@@ -298,6 +310,8 @@ export function Diary({
           {p?.invite ? '초대 대기' : p ? '커플 공간' : '둘이 쓰기'}
         </button>
       </nav>
+      {!shared && d.privateDiary.status && <p role="status">{d.privateDiary.status}</p>}
+      {!shared && d.privateDiary.error && <p className="error" role="alert">{d.privateDiary.error}</p>}
       {d.error && (
         <p className="error" role="alert">
           {d.error}
@@ -307,6 +321,7 @@ export function Diary({
         <Pairing
           previews={previews}
           diary={d}
+          calendar={()=>{d.share(true);setTab(false)}}
           start={() => {
             d.walk(true)
             d.share(true)
@@ -397,7 +412,7 @@ export function Diary({
               {(!shared || p) && (
                 <button className="walk-link" onClick={() => change(openHome)}>
                   <House size={16} />
-                  둘만의 집
+                  {shared ? '커플 집' : '내 집'}
                 </button>
               )}
               {shared && p && (
@@ -471,6 +486,13 @@ export function Diary({
                 )}
               </div>
               {kind === '일기' && <MoodPicker value={mood} choose={chooseMood} />}
+              {deleted && <section role="alert" className="save-conflict">
+                <b>다른 기기에서 삭제된 기록이에요</b>
+                <p>{kind === '사진' ? '사진은 복구하지 않고 작성한 설명만 새 일기로 남겨요.' : '작성 중인 내용은 남아 있어요. 원본은 복구되지 않아요.'}</p>
+                <button type="button" disabled={saving || (!text.trim() && !feeling)} onClick={() => void submit(true)}>
+                  {kind === '약속' ? '새 비공개 약속으로 저장' : '새 비공개 일기로 저장'}
+                </button>
+              </section>}
               {conflict && <section role="alert" className="save-conflict">
                 <b>다른 기기에서 수정한 글이에요</b>
                 <p>{latest.time} {latest.mood} {latest.text}</p>
@@ -502,12 +524,20 @@ export function Diary({
                 value={text}
                 onChange={(e) => write(e.target.value)}
               />
+              {!edit && !text && kind==='일기' && (
+                <div className="writing-start">
+                  <button type="button" onClick={()=>{
+                    write(shared?'오늘 너에게 고마웠던 건 ':'오늘 가장 기억에 남은 건 ')
+                    editor.current?.focus()
+                  }}>{shared?'고마운 마음으로 시작하기':'오늘의 한 줄 시작하기'}</button>
+                </div>
+              )}
               <div className="paper-footer">
                 <button
                   className="action"
                   title="Ctrl / ⌘ + Enter"
-                  disabled={saving || conflict || (!text.trim() && !feeling) || !publishable}
-                  onClick={submit}
+                  disabled={saving || conflict || deleted || (!text.trim() && !feeling) || !publishable}
+                  onClick={() => void submit()}
                 >
                   {saving ? '저장 중…' : edit ? '수정 완료' : shared ? '함께 기록하기' : '내 달력에 저장'}
                   <CornerDownLeft size={15} />
@@ -521,7 +551,7 @@ export function Diary({
                       : stored
                         ? '이 탭에 임시 저장됨'
                         : '임시 저장 불가'
-                    : result}
+                    : result || (shared ? '우리 달력 · 둘이 함께' : accountSave ? '내 달력 · 계정 동기화' : '내 달력 · 이 기기에 저장')}
                 </span>
                 <span>{text.length.toLocaleString()} / 1,800</span>
               </div>
@@ -549,7 +579,7 @@ export function Diary({
                         ? '둘의 답변'
                         : shared && p
                           ? p.profiles[e.author].nickname + ' · ' + (p.role === e.author ? '나' : '상대')
-                          : ''}
+                          : e.visibility === 'private' ? '내 계정' : '이 기기'}
                     </small>
                     {!isDailyRecord(e.id) &&
                       !e.id.startsWith('snap') &&
@@ -577,7 +607,7 @@ export function Diary({
                             aria-label="기록 삭제"
                             onClick={async () => {
                               if (
-                                confirm('이 기록을 삭제할까요?') &&
+                                confirm(e.visibility === 'private' ? '내 계정의 모든 기기에서 이 기록을 삭제할까요?' : '이 기록을 삭제할까요?') &&
                                 (await d.save(e, true)) &&
                                 edit?.id === e.id
                               )
@@ -592,8 +622,8 @@ export function Diary({
                   {e.image && (
                     <>
                       <img loading="lazy" src={e.image} alt="여행 사진" />
-                      {shared && (
-                        <a className="save-shared" href={e.image} download={e.day + '-우리사진.webp'}>
+                      {(shared || e.visibility === 'private') && (
+                        <a className="save-shared" href={e.image} download={e.day + (shared ? '-우리사진.webp' : '-내사진.webp')}>
                           사진 저장
                         </a>
                       )}

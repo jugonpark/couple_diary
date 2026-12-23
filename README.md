@@ -1,6 +1,6 @@
 # 둘이서 떠나요
 
-[Git 브랜치와 자동 테스트 안내](docs/GIT.md)
+[Git 브랜치와 자동 테스트 안내](docs/GIT.md) · [저장·복원·화면 안정화 검증](docs/STABLE-P0.md) · [첫 연결과 추억 카드](docs/UX-P0.md)
 
 [로컬 관리자 페이지 실행 및 로그인](docs/ADMIN-P0.md) · [콘텐츠 편집 및 복원](docs/ADMIN-P1.md) · [활동 분석과 고객 문의](docs/ADMIN-P2.md)
 

@@ -1,5 +1,5 @@
 /* Home only. Keep the stage mounted when switching to a clear view. */
-dialog[aria-label='둘만의 집']:has(.house-view) {
+dialog[data-house]:has(.house-view) {
   --edge: max(12px, env(safe-area-inset-bottom));
   --hud-shadow: var(--shadow-soft);
   & .house-view .scene-toggle {
@@ -189,7 +189,7 @@ dialog[aria-label='둘만의 집']:has(.house-view) {
 }
 
 /* The stage fills the section. Controls occupy content-sized tracks above it. */
-dialog[aria-label='둘만의 집']:has(.house-view) {
+dialog[data-house]:has(.house-view) {
   & > section {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto auto auto;

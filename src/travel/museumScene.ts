@@ -210,6 +210,13 @@ export function gallery(scene: T.Scene, show: Exhibits, image: (id: string) => T
     const shells = show.shells.filter((id) => (extra && byId.get(id)?.rare ? 14 : -7) === center)
     shells.forEach((id, i) => {
       const x = center + ((i + 1) / (shells.length + 1) - 0.5) * 6
+      const find = byId.get(id)!
+      if (find.site === 6 || find.stage !== 2) {
+        const ink = find.stage === 0 ? 0x98704c : 0x6699ad
+        shape(x, 0.98, -1.14, 0.19, 0.13, 0.11, find.site === 6 ? 0xffeed4 : ink, true, 0.24)
+        shape(x, 1.1, -1.14, 0.13, 0.055, 0.09, find.rare ? 0xffc344 : ink, true, -0.22)
+        return
+      }
       for (let k = -2; k <= 2; k++)
         shape(
           x + k * 0.064,

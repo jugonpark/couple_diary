@@ -23,8 +23,43 @@ const owners = 'our-trip-profiles'
 function profiles() {
   return JSON.parse(localStorage.getItem(owners) ?? '{}') as Record<string, string>
 }
+const pendingGuest = 'our-trip-guest-import'
+const progressOwner = 'our-trip-progress-owner'
+function guestScope(map:Record<string,string>) {
+  const count=Object.keys(map).length
+  return count ? 'guest:'+count+':' : ''
+}
+function eligible(prefix:string,id:string) {
+  const map=profiles()
+  const owner=localStorage.getItem(prefix+progressOwner)
+  return prefix===guestScope(map) && !Object.values(map).includes(prefix) &&
+    !localStorage.getItem(prefix+'our-trip-progress-cast-v1') && (!owner || owner===id)
+}
+// Remember only the guest namespace used by this tab before login. Never enumerate storage.
+export function rememberGuest(id:string) {
+  try {
+    sessionStorage.removeItem(pendingGuest)
+    if(!viewer && eligible(scope,id))
+      sessionStorage.setItem(pendingGuest,JSON.stringify({prefix:scope,id}))
+  } catch { /* No import when storage is unavailable. */ }
+}
+export function guestSource() {
+  try {
+    const candidate=JSON.parse(sessionStorage.getItem(pendingGuest)??'null')
+    if(viewer && candidate?.id===viewer.id && candidate.prefix!==scope && eligible(candidate.prefix,viewer.id))
+      return candidate.prefix as string
+  } catch { /* Fail closed on unreadable ownership data. */ }
+  return null
+}
+export function reserveGuest(prefix:string) {
+  if(!viewer || guestSource()!==prefix) throw Error()
+  // The server can commit even if the reply is lost. Allow retries only by this account.
+  localStorage.setItem(prefix+progressOwner,viewer.id)
+}
 export function keepDevice(id: string) {
   const map = profiles()
+  const owner=localStorage.getItem(scope+progressOwner)
+  if(owner && owner!==id) return
   map[id] = scope
   localStorage.setItem(owners, JSON.stringify(map))
   localStorage.removeItem(deviceKey(legacyKey))
@@ -43,9 +78,7 @@ export async function bootstrap() {
     const map = profiles()
     scope = viewer
       ? (map[viewer.id] ?? 'user:' + viewer.id + ':')
-      : Object.keys(map).length
-        ? 'guest:' + Object.keys(map).length + ':'
-        : ''
+      : guestScope(map)
   } catch {
     if (viewer) scope = 'user:' + viewer.id + ':'
   }

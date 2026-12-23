@@ -120,7 +120,7 @@ export function GardenWalk(props: Props) {
     ...aquatic.map((s) => ({
       id: s.id,
       name: s.name,
-      label: (s.rare ? '희귀 ' : '') + (s.fish ? '물고기' : '조개'),
+      label: (s.rare ? '희귀 ' : '') + (s.fish ? '물고기' : '수집품'),
     })),
     ...bugs.map((i) => ({ id: 'bug-' + i, name: insects[i].name, label: '곤충' })),
   ]
@@ -502,7 +502,7 @@ export function GardenWalk(props: Props) {
             </p>
             {diary.error && <p role="alert">{diary.error}</p>}
             {!collection.length && (
-              <p>여행지에서 물고기나 조개를 모으거나 정원 화단에서 곤충을 관찰해 보세요.</p>
+              <p>여행지에서 물고기나 수집품를 모으거나 정원 화단에서 곤충을 관찰해 보세요.</p>
             )}
             {collection.map((s) => {
               const record = donations.find((d) => d.id === s.id)
@@ -514,7 +514,7 @@ export function GardenWalk(props: Props) {
                     ) : byId.get(s.id)?.fish ? (
                       <Fish fill={'#' + byId.get(s.id)!.tint.toString(16).padStart(6, '0')} />
                     ) : (
-                      <Shell fill="#ffbba3" />
+                      byId.get(s.id)?.site === 6 ? <Mail /> : byId.get(s.id)?.stage === 2 ? <Shell fill="#ffbba3" /> : <Leaf />
                     )}
                   </span>
                   <div>
@@ -545,7 +545,7 @@ export function GardenWalk(props: Props) {
                 <p>
                   {lists[hall].join(' · ') ||
                     (hall === 3
-                      ? '희귀 물고기와 조개를 발견하면 이 수조에서 만날 수 있어요.'
+                      ? '희귀 물고기와 수집품를 발견하면 이 수조에서 만날 수 있어요.'
                       : hall === 0
                         ? '여행지에서 물고기를 낚으면 이곳에 찾아와요.'
                         : '정원에서 곤충을 관찰하면 이곳에 찾아와요.')}

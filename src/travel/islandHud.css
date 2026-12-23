@@ -46,7 +46,7 @@ main[data-weather] .right-dock.glass :is(.more-key, .diary-launch) svg {
   background: #b9e7cf;
   color: #266755;
 }
-dialog[aria-label='둘만의 집'] .house-view .yard-launch {
+dialog[data-house] .house-view .yard-launch {
   display: flex;
   align-items: center;
   gap: 7px;
@@ -57,22 +57,22 @@ dialog[aria-label='둘만의 집'] .house-view .yard-launch {
   border: 2px solid #fffdf5;
   box-shadow: var(--island-shadow);
 }
-dialog[aria-label='둘만의 집'] .house-view[data-outside='true'] .house-nav {
+dialog[data-house] .house-view[data-outside='true'] .house-nav {
   display: none;
 }
-dialog[aria-label='둘만의 집']:has(.house-view) .house-view[data-outside='true'] .house-panel.yard-panel {
+dialog[data-house]:has(.house-view) .house-view[data-outside='true'] .house-panel.yard-panel {
   width: min(94vw, 430px);
   display: grid;
   grid-template-columns: repeat(4, 1fr);
 }
-dialog[aria-label='둘만의 집']:has(.house-view)
+dialog[data-house]:has(.house-view)
   .house-view[data-outside='true']
   .house-panel.yard-panel
   button {
   width: 100%;
 }
 @media (max-width: 900px) {
-  dialog[aria-label='둘만의 집'] .house-view .yard-launch {
+  dialog[data-house] .house-view .yard-launch {
     font-size: 14px;
     padding: 6px 12px;
   }
@@ -85,7 +85,7 @@ dialog[aria-label='둘만의 집']:has(.house-view)
   }
 }
 @media (max-height: 550px) and (orientation: landscape) {
-  dialog[aria-label='둘만의 집'] .house-view .yard-launch {
+  dialog[data-house] .house-view .yard-launch {
     min-height: 30px;
     padding: 4px 9px;
     font-size: 12px;

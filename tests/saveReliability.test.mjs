@@ -1,4 +1,5 @@
 import { image as testWebp } from './betaFixtures.mjs'
+import { spawnSync } from 'node:child_process'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
@@ -27,6 +28,7 @@ function setup(t) {
   send({ action: 'space', token: other, space: { kind: 'publish', view: newHome() } })
   return {
     db,
+    dir,
     token,
     other,
     send,
@@ -78,6 +80,56 @@ test('retry preserves revision, room and author boundaries, stale edit never ove
   assert.equal(send(edit).entries[0].version, 1)
   assert.throws(() => send({ ...edit, requestId: randomUUID(), entry: { ...saved, text: '기기 B' } }), /수정/)
   assert.equal(send({ token, action: 'sync' }).entries[0].text, '기기 A')
+})
+
+test('a stale delete cannot erase a newer revision', (t) => {
+  const { send, token } = setup(t)
+  const original = send({ action: 'write', entry, token }).entries[0]
+  const changed = send({
+    action: 'write',
+    token,
+    id: original.id,
+    entry: { ...original, text: '다른 기기에서 수정' },
+  }).entries[0]
+  const remove = (entry) => send({ action: 'delete', token, id: entry.id, entry })
+  assert.throws(() => remove(original), /수정/)
+  assert.equal(send({ action: 'sync', token }).entries[0].text, changed.text)
+  assert.equal(remove(changed).entries.length, 0)
+})
+
+test('revision failure keeps deleted photo and journal together', (t) => {
+  const { db, send, token, images } = setup(t)
+  const photo = send({ action: 'write', token, entry: { ...entry, kind: '사진', image } }).entries[0]
+  db.exec(
+    "CREATE TRIGGER fail_revision BEFORE UPDATE OF revision ON rooms BEGIN SELECT RAISE(ABORT,'revision fault'); END",
+  )
+  assert.throws(() => send({ action: 'delete', token, id: photo.id, entry: photo }), /revision fault/)
+  assert.equal(images().length, 1)
+  assert.equal(db.prepare('SELECT count(*) AS n FROM entries WHERE id=?').get(photo.id).n, 1)
+})
+
+test('SQLite backup only publishes complete snapshots', (t) => {
+  const { db, dir, send, token } = setup(t)
+  send({ action: 'write', token, entry: { ...entry, kind: '사진', image } })
+  const run = () =>
+    spawnSync(process.execPath, ['server/backup.mjs'], {
+      windowsHide: true,
+      encoding: 'utf8',
+      env: { ...process.env, DATA_DIR: dir, DIARY_PG_CONFIG: '' },
+    })
+  const ok = run()
+  assert.equal(ok.status, 0, ok.stderr)
+  const saved = new DatabaseSync(ok.stdout.trim(), { readOnly: true })
+  try {
+    assert.equal(saved.prepare('SELECT image FROM entries').get().image, image)
+  } finally {
+    saved.close()
+  }
+  const snapshots = () => readdirSync(join(dir, 'backups'))
+  const before = snapshots()
+  db.exec("UPDATE entries SET image='file:missing.webp'")
+  assert.notEqual(run().status, 0)
+  assert.deepEqual(snapshots(), before)
 })
 
 test('failed photo insert rolls back receipt and only removes the new file', (t) => {

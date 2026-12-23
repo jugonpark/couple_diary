@@ -35,8 +35,8 @@ test('daily prize, weekly reset, outfit and secret island follow server progress
   const redeem = (token, milestone) => run(token, 'redeemPassport', { milestone })
   assert.throws(() => redeem(b, 0))
   assert.equal(run(b, 'sync', { tripStop: 1 }).rewards.stamps, 3)
-  assert.equal(redeem(b, 0).wallet.earned, 25)
-  assert.equal(redeem(b, 0).wallet.earned, 25)
+  assert.equal(redeem(b, 0).pinkStars, 25)
+  assert.equal(redeem(b, 0).pinkStars, 25)
   assert.equal(run(a).rewards.redeemed, 0)
   assert.equal(run(a, 'sync', { tripStop: 2 }).rewards.stamps, 7)
   assert.throws(() => redeem(b, 1))
@@ -47,19 +47,19 @@ test('daily prize, weekly reset, outfit and secret island follow server progress
     assert.notEqual(task, prev)
     prev = task
     assert.equal(claim('attendance').wallet.earned, claim('attendance').wallet.earned)
-    if (!i) assert.equal(claim('attendance', b).wallet.earned, 30)
+    if (!i) assert.equal(claim('attendance', b).wallet.earned, 5)
     for (const token of [a, b]) run(token, 'answerDay', { answerDay, answer: '같이 걷자' })
     const state = run(a)
     assert.equal(state.rewards.count, (i % 7) + 1)
     assert.equal(state.rewards.done, task === 'daily:question')
     if (state.rewards.done) {
-      assert.equal(claim('quest').wallet.earned, state.wallet.earned + 15)
-      assert.equal(claim('quest').wallet.earned, state.wallet.earned + 15)
+      assert.equal(claim('quest').pinkStars, state.pinkStars + 15)
+      assert.equal(claim('quest').pinkStars, state.pinkStars + 15)
     }
     if (i % 7 === 4) {
-      const before = run(a).wallet.earned
-      assert.equal(claim('week').wallet.earned, before + 40)
-      assert.equal(claim('week').wallet.earned, before + 40)
+      const before = run(a).pinkStars
+      assert.equal(claim('week').pinkStars, before + 40)
+      assert.equal(claim('week').pinkStars, before + 40)
       assert.equal(run(b).rewards.claimed.week, false)
     }
     if (i === 7) assert.throws(() => claim('week'))
@@ -87,8 +87,8 @@ test('daily prize, weekly reset, outfit and secret island follow server progress
   assert.ok(run(a, 'meteor').rewards.meteor)
   assert.ok(run(b).rewards.meteor)
   assert.equal(run(b).rewards.stamps, 15)
-  const balance = run(b).wallet.earned
-  for (let j = 0; j < 2; j++) assert.equal(redeem(b, 1).wallet.earned, balance + 80)
+  const balance = run(b).pinkStars
+  for (let j = 0; j < 2; j++) assert.equal(redeem(b, 1).pinkStars, balance + 80)
   assert.equal(run(a).rewards.redeemed, 0)
   now += 9000
   assert.equal(run(b).rewards.companion, undefined)

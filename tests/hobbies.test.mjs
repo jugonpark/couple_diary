@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createPairService } from '../server/pair.ts'
+import {collectPinkStars} from './pinkFixtures.mjs'
 import { initial, wallet } from '../src/game.ts'
 import { newHome, changeHome, readHome, routine } from '../src/home/home.ts'
 import { suggestSpot } from '../src/shop/interior.ts'
@@ -33,6 +34,7 @@ test('함께 거울 앞으로 이동한 뒤 유효한 사진만 공유', (t) => 
     const act = (t, houseChange) => run(t, 'house', { houseChange })
     for (const p of [a, b])
       run(p, 'sync', { atHome: true, wallet: wallet({ ...initial(Date.now()), stars: 100 }) })
+    collectPinkStars(run,a,b)
     run(a, 'buyFurniture', { item: 'mirror', sharedHouse: true })
     act(b, { type: 'place', spot: suggestSpot('mirror', 'living', newHome()), revision: 0 })
     const join = { type: 'use', value: 'mirror' },

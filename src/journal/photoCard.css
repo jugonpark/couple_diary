@@ -1,0 +1,83 @@
+.photo-card {
+  max-width: 430px;
+  margin: auto;
+  text-align: center;
+  color: #503f32;
+}
+dialog .photo-card canvas {
+  position: static;
+  filter: none;
+  display: block;
+  width: min(100%, 46dvh);
+  height: auto;
+  margin: 12px auto 4px;
+  box-shadow: 0 6px 24px #78563824;
+  border-radius: 8px;
+}
+.photo-card label,
+.photo-card div,
+.photo-card a,
+.photo-card button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  flex-wrap: wrap;
+}
+.photo-card input {
+  width: 19px;
+  height: 19px;
+  accent-color: #21604e;
+}
+.photo-card p {
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 0 auto 12px;
+  text-wrap: balance;
+}
+.photo-card a,
+.photo-card button,
+.gallery .make-card {
+  font-size: 15px;
+  font-weight: 700;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: #f5e7d9;
+  color: #654532;
+}
+.photo-card a,
+.gallery .make-card {
+  background: #25594e;
+  color: white;
+}
+.photo-card [role='alert'] {
+  color: #973744;
+}
+.gallery .make-card {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 12px;
+}
+.gallery .photo-tools {
+  display: flex;
+  align-items: center;
+}
+.gallery .photo-tools :is(a, button) {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+.gallery .photo-tools button {
+  color: #a83e50;
+}
+.photo-card :focus-visible,
+.gallery :focus-visible {
+  outline: 3px solid #245b50;
+  outline-offset: 3px;
+}

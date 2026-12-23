@@ -138,7 +138,8 @@ export function GardenStore(p: Props) {
         <Store size={18} />
         정원 상점
         <span>
-          <Star size={15} fill="#ffcc62" />
+          <Star size={15} fill={p.shared?'#ff86a5':'#ffcc62'} />
+          {p.shared?'핑크별 ':'별 조각 '}
           {account.stars}
         </span>
       </button>
@@ -156,8 +157,8 @@ export function GardenStore(p: Props) {
                 정원 꾸미기 상점
               </h2>
               <span>
-                <Star size={18} fill="#ffc754" />
-                {account.stars} <small>별 조각</small>
+                <Star size={18} fill={p.shared?'#ff86a5':'#ffc754'} />
+                {account.stars} <small>{p.shared?'핑크별':'별 조각'}</small>
               </span>
               <button aria-label="상점 닫기" onClick={() => shop(false)}>
                 <X size={20} />
@@ -165,7 +166,7 @@ export function GardenStore(p: Props) {
             </div>
             <p>
               {p.shared
-                ? '내 별 조각으로 구매하면 우리 정원에서 둘 다 사용할 수 있어요.'
+                ? '우리 핑크별로 구매한 소품은 이 정원에 남아요.'
                 : '한 번 구매하면 같은 소품을 여러 곳에 놓을 수 있어요.'}
             </p>
             <div className="store-grid">
@@ -191,7 +192,7 @@ export function GardenStore(p: Props) {
                     </span>
                   ) : (
                     <span>
-                      <Star size={14} fill="#ffca55" />
+                      <Star size={14} fill={p.shared?'#ff86a5':'#ffca55'} />
                       {g.price}
                     </span>
                   )}
@@ -207,7 +208,7 @@ export function GardenStore(p: Props) {
                     (owned
                       ? '보관함에서 언제든 꺼낼 수 있어요.'
                       : chosen.price > account.stars
-                        ? '별 조각 ' + (chosen.price - account.stars) + '개가 더 필요해요.'
+                        ? (p.shared?'핑크별 ':'별 조각 ') + (chosen.price - account.stars) + '개가 더 필요해요.'
                         : '구매 후 잔액 · ' + (account.stars - chosen.price) + '개')}
                 </p>
               </div>

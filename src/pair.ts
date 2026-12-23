@@ -52,6 +52,8 @@ export type Entry = {
   image?: string
 }
 export type Pair = {
+  personalWallet?: import('./starWallet.ts').StarWallet
+  pinkStars?: number
   rewards?: import('./seasonPass.ts').JourneyRewards
   spaces?: import('./spaces.ts').SpaceState
   daily: import('./daily.ts').Daily
@@ -108,6 +110,7 @@ export type Pair = {
 export type RequestData = {
   contentVersion?: number
   requestId?: string
+  targetTier?: 2 | 3
   starId?:string
   eventId?:string
   skyAim?:import('./travel/starAtlas.ts').Aim
@@ -177,7 +180,7 @@ export function startPoints(): [Point, Point] {
 export function limit(point: Point, stage: number, _stamps = 0): Point {
   return islandTarget(point, stage)
 }
-export function validEntry(e: Entry) {
+export function validEntryFields(e: Entry) {
   if (
     !e ||
     typeof e.text !== 'string' ||
@@ -192,6 +195,10 @@ export function validEntry(e: Entry) {
   const d = new Date(day + 'T00:00Z')
   if (!Number.isFinite(d.getTime()) || d.toISOString().slice(0, 10) !== day) return false
   if (typeof e.time !== 'string' || (e.time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(e.time))) return false
+  return true
+}
+export function validEntry(e: Entry) {
+  if (!validEntryFields(e)) return false
   return e.kind === '사진'
     ? typeof e.image === 'string' &&
         /^data:image\/webp;base64,UklGR[A-Za-z0-9+/=]+$/.test(e.image) &&

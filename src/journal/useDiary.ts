@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState, useMemo } from 'react'
+import { collectionOf, mergeCollection, type Collection } from '../accountProgress'
+import { readMuseum } from '../travel/insects'
+import type { ProgressSync } from '../useAccountProgress'
 import { dateKey, type Game, wallet } from '../game'
 import { validBed } from '../garden/garden'
 import { aquaticCollection } from '../travel/wildlife'
@@ -16,9 +19,39 @@ import { validEntry, type Entry, type Pair, type RequestData, type Profiles, typ
 import { changeHome, readHome, type HomeChange } from '../home/home'
 import { viewer, deviceKey, legacyKey } from '../account'
 import { draftFor, draftKey } from './Notebook'
-import { SaveRejected, useReliableSave } from '../SaveRecovery'
+import { SaveRejected, SessionChanged, useReliableSave } from '../SaveRecovery'
 
 import { edition } from '../content'
+import { usePrivateDiary } from './usePrivateDiary'
+import { applyLayout, snapshotLayout, type Layouts, type Part, type Yard } from '../home/personalLayout'
+import {
+  partitionYardPropsForTier,
+  sanitizeIslandTier,
+  type IslandTier,
+  type YardInventoryItem,
+} from '../home/yard'
+import type { YardPropItemId } from '../shop/yardCatalog'
+import type { YardActionOutcome } from '../shop/pendingYard'
+async function callSpace(input: Record<string, unknown>) {
+  if (!viewer) throw new SaveRejected('로그인 후 이용할 수 있어요.')
+  const response = await fetch('/api/space', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...input, userId: viewer.id }),
+    signal: AbortSignal.timeout(10000),
+  })
+  if (response.status === 401) {
+    location.reload()
+    throw new SessionChanged('로그인 상태를 다시 확인해 주세요.')
+  }
+  const data = await response.json()
+  if (!response.ok) {
+    const message = data.error || '공간 정보를 처리하지 못했어요.'
+    if (response.status < 500) throw new SaveRejected(message)
+    throw Error(message)
+  }
+  return data
+}
 async function call(input: RequestData, token?: string, revision?: number) {
   const response = await fetch('/api/pair', {
     method: 'POST',
@@ -33,8 +66,11 @@ async function call(input: RequestData, token?: string, revision?: number) {
     }),
     signal: AbortSignal.timeout(6500),
   })
+  if (response.status === 401) {
+    location.reload()
+    throw new SessionChanged('로그인 상태를 다시 확인해 주세요.')
+  }
   const data = await response.json()
-  if (response.status === 401) location.reload()
   if (!response.ok) {
     const message = data.error || '연결할 수 없어요.'
     if (response.status < 500) throw new SaveRejected(message)
@@ -50,7 +86,7 @@ function read(key: string) {
   }
 }
 
-export function useDiary(game: Game, onJournal: () => void, onReward: (stars: number) => void, onPhotos: (photos: Game['photos']) => void) {
+export function useDiary(game: Game, onJournal: () => void, onReward: (stars: number, change:import('../starWallet').HomeActivity) => void, onPhotos: (photos: Game['photos']) => void) {
   const memberKey = deviceKey(legacyKey),
     journalKey = deviceKey('our-trip-notes')
   const account = useRef(game)
@@ -86,7 +122,11 @@ export function useDiary(game: Game, onJournal: () => void, onReward: (stars: nu
   const [pair, setPair] = useState<Pair | null>(null)
   const [answerDrafts, setAnswerDrafts] = useState<Record<string, string>>({})
   const last = useRef<Pair | null>(null)
+  const personalYardVersion = useRef(0)
+  const personalYardSynced = useRef(false)
   const reliable = useReliableSave()
+  const privateDiary = usePrivateDiary()
+  const personal = useMemo(() => [...privateDiary.entries, ...book.entries], [privateDiary.entries, book.entries])
   const [error, setError] = useState('')
   const [shared, share] = useState(Boolean(token))
   const [observation,setObservation]=useState<string>()
@@ -95,6 +135,147 @@ export function useDiary(game: Game, onJournal: () => void, onReward: (stars: nu
   const [walking, walk] = useState(false)
   const [atHome, enterHome] = useState<'personal' | 'shared' | null>(null)
   const [visiting, visit] = useState<'personal' | 'shared' | null>(null)
+  function applyServerPersonalYard(
+    saved: { yard?: { version: number; value: Yard } | null; islandTier?: IslandTier },
+    force = false,
+  ) {
+    personalYardSynced.current = true
+    if (saved.yard && typeof saved.yard.version === 'number') {
+      personalYardVersion.current = saved.yard.version
+    }
+    const serverTier = saved.islandTier !== undefined ? sanitizeIslandTier(saved.islandTier) : 1
+    const serverYard = saved.yard?.value
+    const hasServerAssets =
+      serverTier > 1 ||
+      (serverYard?.yardProps?.length ?? 0) > 0 ||
+      (serverYard?.yardInventory?.length ?? 0) > 0
+    if (!force && !hasServerAssets) return
+    changeBook((current) => {
+      const home = readHome(current.house)
+      const hasLocalStarter = current.house?.yard !== undefined || current.house?.yardSpots !== undefined
+      const nextMask = hasLocalStarter ? (home.yard ?? 3) : (serverYard?.yard ?? home.yard ?? 3)
+      const nextSpots = hasLocalStarter ? home.yardSpots : (serverYard?.yardSpots ?? home.yardSpots)
+      let nextProps = serverYard?.yardProps ?? home.yardProps
+      let nextInv = serverYard?.yardInventory ?? home.yardInventory
+      if (nextProps !== undefined) {
+        const { active, stowed } = partitionYardPropsForTier(nextProps, serverTier, nextSpots, nextMask)
+        const activeIds = new Set(active.map((p) => p.id))
+        const mergedInv: YardInventoryItem[] = []
+        const seen = new Set<string>()
+        for (const item of [...(nextInv ?? []), ...stowed]) {
+          if (!item || activeIds.has(item.id) || seen.has(item.id)) continue
+          seen.add(item.id)
+          mergedInv.push(item)
+        }
+        nextProps = active
+        nextInv = mergedInv
+      }
+      const nextHouse = {
+        ...home,
+        islandTier: serverTier,
+        ...(hasLocalStarter ? {} : { ...(serverYard?.yard !== undefined ? { yard: nextMask } : {}), ...(nextSpots ? { yardSpots: nextSpots } : {}) }),
+        ...(nextProps !== undefined ? { yardProps: nextProps } : {}),
+        ...(nextInv !== undefined ? { yardInventory: nextInv } : {}),
+      }
+      const changed =
+        home.islandTier !== nextHouse.islandTier ||
+        home.yard !== nextHouse.yard ||
+        JSON.stringify(home.yardSpots) !== JSON.stringify(nextHouse.yardSpots) ||
+        JSON.stringify(home.yardProps) !== JSON.stringify(nextHouse.yardProps) ||
+        JSON.stringify(home.yardInventory) !== JSON.stringify(nextHouse.yardInventory)
+      if (!changed) return current
+      return {
+        ...current,
+        house: { ...nextHouse, yardRevision: (home.yardRevision ?? 0) + 1 },
+      }
+    })
+  }
+  async function syncPersonalYard(force = false) {
+    if (!viewer) return false
+    try {
+      const saved = (await callSpace({ action: 'readLayouts' })) as Layouts
+      applyServerPersonalYard(saved, force)
+      return true
+    } catch {
+      return false
+    }
+  }
+  useEffect(() => {
+    if (!viewer) return
+    void syncPersonalYard(false)
+  }, [])
+  async function buyPersonalYardProp(item: YardPropItemId, requestId: string): Promise<YardActionOutcome> {
+    try {
+      const res = (await callSpace({ action: 'buyYardProp', item, requestId })) as {
+        item: YardInventoryItem
+        yard: { version: number; value: Yard } | null
+        islandTier: IslandTier
+        stars: number
+      }
+      applyServerPersonalYard({ yard: res.yard, islandTier: res.islandTier }, true)
+      setError('')
+      return { status: 'ok' }
+    } catch (e) {
+      const msg =
+        e instanceof Error && /[가-힣]/.test(e.message)
+          ? e.message
+          : '서버 응답을 확인하지 못했어요. 같은 요청으로 결과를 다시 확인해 주세요.'
+      setError(msg)
+      if (e instanceof SaveRejected) return { status: 'rejected', error: msg }
+      return { status: 'uncertain', error: msg }
+    }
+  }
+  async function expandPersonalIsland(targetTier: 2 | 3, requestId: string): Promise<YardActionOutcome> {
+    try {
+      const res = (await callSpace({ action: 'expandIsland', targetTier, requestId })) as {
+        islandTier: IslandTier
+        stars: number
+      }
+      applyServerPersonalYard({ islandTier: res.islandTier }, true)
+      setError('')
+      return { status: 'ok' }
+    } catch (e) {
+      if (e instanceof SaveRejected) void syncPersonalYard(false)
+      const msg =
+        e instanceof Error && /[가-힣]/.test(e.message)
+          ? e.message
+          : '서버 응답을 확인하지 못했어요. 같은 요청으로 결과를 다시 확인해 주세요.'
+      setError(msg)
+      if (e instanceof SaveRejected) return { status: 'rejected', error: msg }
+      return { status: 'uncertain', error: msg }
+    }
+  }
+  async function runSharedYardAction(input: RequestData): Promise<YardActionOutcome> {
+    if (!token) return { status: 'rejected', error: '커플 연결을 확인해 주세요.' }
+    try {
+      const data = await call(input, token, last.current?.revision)
+      if (!last.current || data.version > last.current.version) {
+        const next = {
+          ...data,
+          entries:
+            (data.entries as Entry[] | undefined)?.filter((e) => e.visibility !== 'private') ??
+            last.current?.entries ??
+            [],
+        }
+        last.current = next
+        setPair((prev) =>
+          prev && positionVersion.current > next.version && prev.stage === next.stage
+            ? { ...next, positions: prev.positions, gardenPositions: prev.gardenPositions }
+            : next,
+        )
+      }
+      setError('')
+      return { status: 'ok' }
+    } catch (e) {
+      const msg =
+        e instanceof Error && /[가-힣]/.test(e.message)
+          ? e.message
+          : '서버 응답을 확인하지 못했어요. 같은 요청으로 결과를 다시 확인해 주세요.'
+      setError(msg)
+      if (e instanceof SaveRejected) return { status: 'rejected', error: msg }
+      return { status: 'uncertain', error: msg }
+    }
+  }
   function changeBook(change: (current: PersonalDiary) => PersonalDiary | string | null) {
     try {
       const current = readDiary(localStorage.getItem(journalKey))
@@ -177,7 +358,7 @@ export function useDiary(game: Game, onJournal: () => void, onReward: (stars: nu
       }
       if (!secret) return false
       const data = await reliable.send(input, request => call(
-        request.action === 'sync' ? { ...request, wallet: wallet(account.current) } : request,
+        request.action === 'sync' && !viewer ? { ...request, wallet: wallet(account.current) } : request,
         secret,
         last.current?.revision,
       ))
@@ -194,7 +375,7 @@ export function useDiary(game: Game, onJournal: () => void, onReward: (stars: nu
         if (entry.kind === '일기') onJournal()
       }
       if (!last.current || data.version > last.current.version) {
-        const next = { ...data, entries: data.entries ?? last.current?.entries ?? [] }
+        const next = { ...data, entries: (data.entries as Entry[] | undefined)?.filter(e => e.visibility !== 'private') ?? last.current?.entries ?? [] }
         if (
           next.spaces &&
           JSON.stringify(next.spaces.bottle) !== JSON.stringify(last.current?.spaces?.bottle)
@@ -329,6 +510,12 @@ export function useDiary(game: Game, onJournal: () => void, onReward: (stars: nu
     }
   }, [token])
   async function save(entry: Entry, remove = false, room = shared) {
+    if (!room && viewer && (!entry.id || entry.visibility === 'private')) {
+      const action = remove ? 'deletePrivate' : entry.id ? 'updatePrivate' : 'createPrivate'
+      const ok = await privateDiary.send({ action, entry })
+      if (ok && action === 'createPrivate' && entry.kind === '일기') onJournal()
+      return ok
+    }
     const sharedCaption =
       viewer && room && entry.kind === '사진' && entry.id && entry.image === '/api/photo/' + entry.id
     if (!remove && !sharedCaption && !validEntry(entry)) {
@@ -367,7 +554,23 @@ export function useDiary(game: Game, onJournal: () => void, onReward: (stars: nu
     onIsland:!!beacon,setBeacon,setObservation,setTripStop,walking,
     walk,
     command,
-    recovery: reliable.recovery(command),
+    recovery: privateDiary.recovery ?? reliable.recovery(command),
+    privateDiary,
+    async copyToRoom(entry: Entry) {
+      if (entry.visibility !== 'private' || !entry.image) return command({action:'copyEntry', entry})
+      try {
+        if (entry.image !== '/api/photo/' + entry.id) throw Error()
+        const response = await fetch(entry.image, { signal: AbortSignal.timeout(10000) })
+        if (!response.ok) throw Error()
+        const bytes = new Uint8Array(await response.arrayBuffer())
+        let raw = ''
+        for (const b of bytes) raw += String.fromCharCode(b)
+        return command({action:'copyEntry', entry:{...entry, image:'data:image/webp;base64,' + btoa(raw)}})
+      } catch {
+        setError('계정 사진을 불러오지 못했어요. 다시 확인해 주세요.')
+        return false
+      }
+    },
     keepGift(entry: Entry, sharedGift: boolean) {
       if (sharedGift) return command({ action: 'anniversary' })
       return changeBook((current) =>
@@ -377,7 +580,7 @@ export function useDiary(game: Game, onJournal: () => void, onReward: (stars: nu
       )
     },
     save,
-    personal: book.entries,
+    personal,
     refreshPersonal(photos: Game['photos']) {
       setBook(readDiary(localStorage.getItem(journalKey)))
       onPhotos(photos)
@@ -385,9 +588,78 @@ export function useDiary(game: Game, onJournal: () => void, onReward: (stars: nu
     atHome,
     enterHome,
     house: readHome(book.house),
+    restoreCollection(saved:Collection) {
+      return changeBook(current => {
+        const house=readHome(current.house)
+        const {life}=current
+        const {marks,rare,seen,unlocked}=mergeCollection(collectionOf(house,life),saved)
+        return {...current,house:{...house,marks,rare},
+          life:{...life,unlocked,museum:{...readMuseum(life.museum),seen}}}
+      })
+    },
+    restoreLayout(part: Part, saved: Layouts) {
+      if (!viewer) return false
+      const ok = changeBook(current => {
+        const home = readHome(current.house)
+        try {
+          if (JSON.stringify(snapshotLayout(home,part)) !== JSON.stringify(snapshotLayout(readHome(book.house),part)))
+            return '다른 탭에서 배치가 바뀌었어요. 기기 배치를 다시 확인해 주세요.'
+          return {...current, house:applyLayout(home,part,saved,account.current.furniture)}
+        } catch (error) {
+          return (error as Error).message
+        }
+      })
+      if (ok && part === 'yard' && saved.yard) {
+        personalYardVersion.current = saved.yard.version
+        personalYardSynced.current = true
+      }
+      return ok
+    },
+    syncPersonalYard,
+    buyPersonalYardProp,
+    expandPersonalIsland,
+    runSharedYardAction,
     async household(change: HomeChange, role: Role) {
       if (atHome === 'shared' && change.type !== 'collect' && change.type !== 'cast' && change.type !== 'angle')
         return command({ action: 'house', houseChange: change })
+      if (viewer && atHome !== 'shared' && change.type === 'yardProp') {
+        if (!personalYardSynced.current) await syncPersonalYard(false)
+        let nextHome
+        try {
+          const current = readDiary(localStorage.getItem(journalKey))
+          nextHome = changeHome(
+            readHome(current.house),
+            change,
+            role,
+            Date.now(),
+            account.current.furniture,
+            false,
+            true,
+          ).home
+        } catch (e) {
+          setError(e instanceof Error ? e.message : '마당 배치를 확인해 주세요.')
+          return false
+        }
+        try {
+          const saved = (await callSpace({
+            action: 'saveLayout',
+            part: 'yard',
+            version: personalYardVersion.current,
+            value: snapshotLayout(nextHome, 'yard'),
+          })) as { version: number; value: Yard }
+          personalYardVersion.current = saved.version
+          personalYardSynced.current = true
+          return changeBook((current) => ({ ...current, house: nextHome }))
+        } catch (e) {
+          if (e instanceof SaveRejected) void syncPersonalYard(true)
+          setError(
+            e instanceof Error && /[가-힣]/.test(e.message)
+              ? e.message
+              : '마당 배치를 계정에 저장하지 못했어요. 잠시 후 다시 시도해 주세요.',
+          )
+          return false
+        }
+      }
       let earned = 0
       const ok = changeBook((current) => {
         try {
@@ -415,7 +687,8 @@ export function useDiary(game: Game, onJournal: () => void, onReward: (stars: nu
           return (e as Error).message
         }
       })
-      if (ok && earned) onReward(earned)
+      if (ok && (change.type==='collect'||change.type==='cast'||change.type==='angle'||
+        change.type==='cook'||change.type==='serve')) onReward(earned,change)
       return ok
     },
     basket: book.basket,
@@ -431,4 +704,4 @@ export function useDiary(game: Game, onJournal: () => void, onReward: (stars: nu
     setError,
   }
 }
-export type DiaryState = ReturnType<typeof useDiary>
+export type DiaryState = ReturnType<typeof useDiary> & {progress?:ProgressSync;bank?:import('../useStarWallet').StarControl}

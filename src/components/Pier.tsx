@@ -1,3 +1,4 @@
+import {viewer} from '../account'
 import { useEffect, useMemo, useState } from 'react'
 import { Fish, Users } from 'lucide-react'
 import { deadline, type Angling } from '../travel/angling'
@@ -48,7 +49,7 @@ export function Pier({ d, stage, near }: { d: DiaryState; stage: number; near: (
         ? await d.command({ action: 'house', houseChange: change })
         : await d.household(change, 0)
       set(Date.now())
-      if (ok && mode === 'catch') say(fish.name + ' · 도감에 등록했어요! 별 조각 +10')
+      if (ok && mode === 'catch') say(fish.name + ' · 도감에 등록했어요! '+(viewer?'적립 확인 중':(pair?'핑크별':'별 조각')+' +10'))
     } finally {
       wait(false)
     }
@@ -83,7 +84,7 @@ export function Pier({ d, stage, near }: { d: DiaryState; stage: number; near: (
         </b>
         <small>
           {won
-            ? '둘이 잡았어요! 각자 별 조각 +30'
+            ? '둘이 잡았어요! 우리 핑크별 +30'
             : !both
               ? '전체 메뉴에서 함께 산책을 켜고 둘 다 이 부두로 와 주세요.'
               : !live

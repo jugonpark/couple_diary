@@ -1,4 +1,5 @@
 import { createPairService } from '../server/pair.ts'
+import {collectPinkStars} from './pinkFixtures.mjs'
 import { initial, wallet } from '../src/game.ts'
 import { allSites } from '../src/travel/trails.ts'
 import test from 'node:test'
@@ -73,6 +74,7 @@ test('paired home shares a partner catch, stocking and both meals through SQLite
     now += 3000
     act(a, { type: 'collect', stage: 0, site: 3 })
     for (const token of [a, b]) run(token, 'sync', { atHome: true, walking: false })
+    collectPinkStars(run,a,b)
     run(a, 'buyFurniture', { item: 'aquarium', sharedHouse: true })
     act(a, { type: 'place', spot: suggestSpot('aquarium', 'living', newHome()), revision: 0 })
     for (const token of [a, b]) act(token, { type: 'use', value: 'aquarium' })
@@ -152,7 +154,8 @@ test('legend requires two people at the same pier and two timely pulls for a sin
     assert.throws(() => act(a, 'pull'))
     sync().forEach((p, i) => {
       assert.equal(p.house.rare['0-legend'], 3)
-      assert.equal(p.wallet.earned, start[i] + 30)
+      assert.equal(p.wallet.earned, start[i])
+      assert.equal(p.pinkStars,30)
       assert.equal(p.entries.length, 1)
     })
   } finally {

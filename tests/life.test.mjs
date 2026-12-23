@@ -16,14 +16,17 @@ test('island paths pass the gate, stay on land, and reach every stop both ways',
     const step = moved.steps[0]
     assert.equal(yardStop(step.x, step.z), outings.indexOf(p))
     for (const reverse of [false, true]) {
-      const start = reverse ? [p.x, p.z] : [1, 0]
-      const goal = reverse ? { x: 1, z: 0 } : step
+      // homeZone isolates outdoor (z > 3.25) from indoor (z <= 3.25); test full yard round-trip from the outdoor gate doorstep.
+      const doorstep = [0, 3.5]
+      const start = reverse ? [p.x, p.z] : doorstep
+      const goal = reverse ? { x: doorstep[0], z: doorstep[1] } : step
       const route = walkTo(
         positions(home),
         { ...goal, room: 'living', item: 'table', turn: 0 },
         start,
         0,
         true,
+        'outdoor',
       )
       assert.deepEqual(route.at(-1), [goal.x, goal.z])
       let [x, z] = start
@@ -39,7 +42,8 @@ test('island paths pass the gate, stay on land, and reach every stop both ways',
   for (const [x, z] of [
     [5, 4],
     [2.5, 16.5],
-    [8, 11],
+    [14.6, 11.4],
+    [16.5, 11],
     [0, 21],
     [50, 0],
   ])
@@ -109,7 +113,8 @@ test('couple chat, steps, shared stamps, bonus and room isolation', (t) => {
       run(u, 'move', { point: sites[0].point, stage: 0 })
       house(u, claim)
       assert.throws(() => house(u, claim))
-      assert.equal(sync(u).wallet.earned, 10)
+      assert.equal(sync(u).wallet.earned, 0)
+      assert.equal(sync(u).pinkStars,u===a?10:20)
     }
     assert.equal(stamps(sync(a).house), 3)
     assert.equal(sync(b).entries.length, 2)
@@ -122,8 +127,9 @@ test('couple chat, steps, shared stamps, bonus and room isolation', (t) => {
     house(b, { type: 'join', start })
     t.mock.method(Date, 'now', () => start + 6500)
     house(b, { type: 'serve', start })
-    assert.equal(sync(a).wallet.earned, 30)
-    assert.equal(sync(b).wallet.earned, 30)
+    assert.equal(sync(a).pinkStars, 40)
+    assert.equal(sync(b).pinkStars, 40)
+    assert.equal(sync(c).pinkStars,0)
     assert.equal(sync(c).wallet.earned, 0)
     assert.throws(() => house(a, { type: 'serve', start }))
   } finally {
@@ -144,10 +150,12 @@ test('여행 퀘스트는 저장된 도장을 인정하고 개인별 칭호와 �
   assert.equal(journey(home, 2, 1).complete, false)
   assert.equal(journey(home, 0).progress, 1)
 })
-test('여행 레벨은 별 조각 지출 후에도 누적 획득량을 따른다', () => {
+test('여행 레벨은 별 조각 적립과 지출에 관계없이 여행 XP를 따른다', () => {
   const game = initial(0)
   assert.equal(traveler(game).level, 1)
   game.stars = 52
+  assert.deepEqual(traveler(game), { level: 1, progress: 0 })
+  game.travelXp = 52
   assert.deepEqual(traveler(game), { level: 2, progress: 2 })
   game.giftCost = 30
   game.stars -= 30

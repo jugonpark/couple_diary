@@ -14,6 +14,7 @@ dialog:has(.house-view) section > div:first-child {
   margin-bottom: 12px;
 }
 .house-view {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1.95fr) minmax(304px, 1fr);
   grid-template-rows: auto 1fr;
@@ -275,5 +276,86 @@ main[data-period] .house-stage canvas {
   .house-meal,
   .home-colors {
     margin-top: 8px;
+  }
+}
+
+.room-doors-bar {
+  position: absolute;
+  left: 50%;
+  top: 12px;
+  transform: translateX(-50%);
+  z-index: 12;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px;
+  border-radius: 999px;
+  background: #fffaf0eb;
+  border: 1px solid #e2c9af;
+  box-shadow: 0 4px 14px #5e3b231a;
+  backdrop-filter: blur(6px);
+}
+.room-doors-bar button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 5px 11px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #6b5344;
+  font: 700 13px/1 var(--face);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 150ms ease, color 150ms ease;
+}
+.room-doors-bar button[aria-pressed='true'] {
+  background: var(--hot);
+  color: #fffdf8;
+  box-shadow: 0 2px 6px #5a342024;
+}
+
+.door-transition {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  background: radial-gradient(circle at 50% 50%, #fffaf2, #f5e6d3e6);
+  animation: door-veil 590ms ease both;
+}
+.door-transition-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: #fffefb;
+  border: 1px solid #dfc5a7;
+  color: #4d392d;
+  font: 700 14px/1.2 var(--face);
+  box-shadow: 0 8px 20px #5e3c241c;
+}
+@keyframes door-veil {
+  0% {
+    opacity: 0;
+  }
+  28% {
+    opacity: 1;
+  }
+  72% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .door-transition {
+    animation: none;
+    opacity: 0.92;
   }
 }

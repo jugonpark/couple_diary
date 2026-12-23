@@ -4,7 +4,18 @@ import { gardenDay } from '../garden/gardenLife.ts'
 import { angle, type Angling, type FishingState } from '../travel/angling.ts'
 import { ornaments, available, byId, found, fedToday } from '../travel/wildlife.ts'
 import { collect, fishing, biteDelay, biteEnd } from '../travel/trails.ts'
-import {yardPoint, yardLayout, initialYard, type YardSpot} from './yard.ts'
+import {
+  yardLayout,
+  initialYard,
+  sanitizeIslandTier,
+  validateYardInventory,
+  validateYardProps,
+  type IslandTier,
+  type YardInventoryItem,
+  type YardPlacedProp,
+  type YardSpot,
+} from './yard.ts'
+import { decodeStep } from './homeZone.ts'
 import { rooms, type Room } from '../shop/interior.ts'
 import type { Mood } from '../feelings.ts'
 import { validEntry } from '../pair.ts'
@@ -39,6 +50,9 @@ export type Home = Plan & {
   yard?: number
   yardSpots?: YardSpot[]
   yardRevision?: number
+  islandTier?: IslandTier
+  yardProps?: YardPlacedProp[]
+  yardInventory?: YardInventoryItem[]
   steps?: Partial<Record<Role, { x: number; z: number; room: Room }>>
   messages?: { author: Role; time: number; text: string }[]
   marks?: Record<string, number>
@@ -60,6 +74,13 @@ export type Home = Plan & {
 export type HomeChange =
   | DisplayChange
   | { type: 'yard'; index: number; spot?: YardSpot; revision?: number }
+  | {
+      type: 'yardProp'
+      op: 'place' | 'move'
+      prop: Omit<YardPlacedProp, 'owner'>
+      revision: number
+    }
+  | { type: 'yardProp'; op: 'remove'; id: string; revision: number }
   | { type: 'step'; room: Room; x: number; z: number }
   | { type: 'message'; text: string }
   | { type: 'cast'; stage:number }
@@ -106,6 +127,7 @@ export function readHome(data?: Home): Home {
       !Number.isFinite(data.cooking.start))
   )
     return newHome()
+  if (data.islandTier !== undefined) data.islandTier = sanitizeIslandTier(data.islandTier)
   return data
 }
 export function changeHome(
@@ -132,18 +154,12 @@ export function changeHome(
     case 'step': {
       const { room, x, z } = change
       if (working) throw Error('먼저 요리를 마쳐 주세요.')
-      if (
-        typeof room !== 'string' ||
-        !Object.hasOwn(rooms, room) ||
-        (!home.expanded && room !== 'living') ||
-        !Number.isFinite(x) ||
-        !Number.isFinite(z) ||
-        !yardPoint(x,z) || (room!=='living' && z>3.25)
-      )
+      const decoded = decodeStep({ room, x, z }, !!home.expanded)
+      if (!decoded)
         throw Error('걸어갈 수 있는 바닥이나 산책로를 골라 주세요.')
       home.activities[role] = 'auto'
       home.steps ??= {}
-      home.steps[role] = { x, z, room }
+      home.steps[role] = { x: decoded.x, z: decoded.z, room: decoded.room }
       break
     }
     case 'message': {
@@ -347,10 +363,68 @@ export function changeHome(
           spots[change.index] = change.spot
           home.yard = (home.yard ?? 3) | bit
         } else home.yard = (home.yard ?? 3) ^ bit
-        home.yardSpots = yardLayout(spots, home.yard)
+        home.yardSpots = yardLayout(spots, home.yard, home.yardProps)
         home.yardRevision = (home.yardRevision ?? 0) + 1
       }
       break
+    case 'yardProp': {
+      if (
+        typeof change.revision !== 'number' ||
+        !Number.isSafeInteger(change.revision) ||
+        change.revision !== (home.yardRevision ?? 0)
+      )
+        throw Error('마당이 바뀌었어요. 새 위치를 확인한 뒤 다시 놓아 주세요.')
+      const owner = shared ? 'shared' : 'personal'
+      const tier = sanitizeIslandTier(home.islandTier)
+      const currentProps = Array.isArray(home.yardProps) ? [...home.yardProps] : []
+      const currentInv = Array.isArray(home.yardInventory) ? [...home.yardInventory] : []
+      let nextProps: YardPlacedProp[]
+      let nextInv: YardInventoryItem[] = currentInv
+      if (change.op === 'remove') {
+        const target = currentProps.find((p) => p.id === change.id)
+        if (typeof change.id !== 'string' || !target)
+          throw Error('치울 마당 소품을 찾을 수 없어요.')
+        nextProps = currentProps.filter((p) => p.id !== change.id)
+        // Stow into yardInventory so the item is preserved and can be re-placed later!
+        if (!currentInv.some((s) => s.id === target.id)) {
+          nextInv = [...currentInv, { id: target.id, item: target.item, owner }]
+        }
+      } else if (change.op === 'place') {
+        if (!change.prop || typeof change.prop !== 'object') throw Error('마당 소품 정보를 확인해 주세요.')
+        if (currentProps.some((p) => p.id === change.prop.id)) throw Error('이미 배치된 소품이에요.')
+        const stowed = currentInv.find((s) => s.id === change.prop.id)
+        if (!stowed) throw Error('보유한 마당 소품만 놓을 수 있어요.')
+        if (change.prop.item !== stowed.item) throw Error('보관 중인 소품의 종류가 맞지 않아요.')
+        nextInv = currentInv.filter((s) => s.id !== stowed.id)
+        nextProps = [...currentProps, { ...change.prop, item: stowed.item, owner }]
+      } else if (change.op === 'move') {
+        if (!change.prop || typeof change.prop !== 'object') throw Error('마당 소품 정보를 확인해 주세요.')
+        const idx = currentProps.findIndex((p) => p.id === change.prop.id)
+        if (idx < 0) throw Error('옮길 마당 소품을 찾을 수 없어요.')
+        const existing = currentProps[idx]
+        if (change.prop.item !== undefined && change.prop.item !== existing.item)
+          throw Error('이동할 소품의 종류는 바꿀 수 없어요.')
+        nextProps = currentProps.map((p, i) =>
+          i === idx
+            ? { id: existing.id, item: existing.item, owner, x: change.prop.x, z: change.prop.z, turn: change.prop.turn }
+            : p,
+        )
+      } else {
+        throw Error('마당 배치 동작을 확인해 주세요.')
+      }
+      home.yardProps = validateYardProps(nextProps, {
+        tier,
+        expectedOwner: owner,
+        spots: home.yardSpots ?? initialYard,
+        mask: home.yard ?? 3,
+      })
+      home.yardInventory = validateYardInventory(nextInv, {
+        expectedOwner: owner,
+        placedIds: new Set(home.yardProps.map((p) => p.id)),
+      })
+      home.yardRevision = (home.yardRevision ?? 0) + 1
+      break
+    }
     case 'theme':
       if (typeof change.value !== 'string' || !Object.hasOwn(themes, change.value))
         throw Error('테마를 확인해 주세요.')

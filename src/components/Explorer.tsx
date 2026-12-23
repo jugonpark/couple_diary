@@ -7,7 +7,7 @@ import { species } from '../pair'
 import '../styles/explorer.css'
 
 const postcards = [
-  { tone: 'park', detail: '꽃길 끝, 햇볕이 드는 벤치' },
+  { tone: 'park', detail: '연못 옆 숲길과 햇살 드는 벤치' },
   { tone: 'river', detail: '강변 나무길과 노을에 켜지는 다리' },
   { tone: 'beach', detail: '파도 소리를 따라 모닥불과 등대까지' },
 ] as const
@@ -57,7 +57,8 @@ export function ProfileCard({ trip }: { trip: TripController }) {
         </span>
       </div>
       <progress value={progress} max={50} aria-label="여행 레벨 경험치" />
-      <p>별 조각을 {50 - progress}개 더 모으면 다음 레벨이에요.</p>
+      <p>다음 여행 레벨까지 {50 - progress} XP</p>
+      {pair && <p>우리 공간 · 핑크별 {pair.pinkStars??0}개</p>}
       <div className="profile-sky">
         <Weather size={16} />
         {trip.season} · {trip.weather} ·{' '}
@@ -78,7 +79,7 @@ export function JourneyList({ trip }: { trip: TripController }) {
         const q = journey(trip.diary.house, stage)
         const Landmark = [Trees, Sailboat, Shell][stage] ?? Flag
         return (
-          <button type="button" key={stage} data-scene={postcards[stage].tone} onClick={() => trip.travel(stage)}>
+          <button type="button" key={stage} aria-label={['공원', '한강', '바닷가'][stage]} aria-description={postcards[stage].detail} data-scene={postcards[stage].tone} onClick={() => trip.travel(stage)}>
             <Landmark className="journey-illustration" size={26} aria-hidden />
             <span>
               <strong>{destinations[stage]}</strong>
@@ -95,8 +96,11 @@ export function JourneyList({ trip }: { trip: TripController }) {
 export function QuestKey({ trip, open }: { trip: TripController; open?: () => void }) {
   const stage = open ? trip.game.stage : trip.place
   const pair = trip.diary.walking ? trip.diary.pair : null
-  const q = journey(pair?.house ?? trip.diary.house, stage, pair?.role ?? 0)
+  const home = pair?.house ?? trip.diary.house
+  const q = journey(home, stage, pair?.role ?? 0)
   const nearby = !open && trip.site && 'hint' in trip.site ? trip.site.labels[stage] : null
+  const areaLabel = ['공원 산책', '한강 야경·낚시', '바닷가 탐색'][stage] ?? '산책 탐색'
+  const foundCount = [3, 4, 5, 6, 7].filter((i) => !!home.marks?.[stage + '-' + i]).length
   return (
     <button
       className="m-secondary quest-key"
@@ -104,8 +108,8 @@ export function QuestKey({ trip, open }: { trip: TripController; open?: () => vo
       onClick={open ?? (() => trip.setModal('산책 수첩'))}
     >
       {q.complete ? <Award size={17} /> : <Flag size={17} />}
-      <span>{nearby ?? (open ? '퀘스트 · ' + q.name : q.objective)}</span>
-      <b>{nearby ? '발견!' : q.progress + '/3'}</b>
+      <span>{nearby ?? (open ? '퀘스트 · ' + q.name : areaLabel)}</span>
+      <b>{nearby ? '발견!' : foundCount + '/5'}</b>
     </button>
   )
 }

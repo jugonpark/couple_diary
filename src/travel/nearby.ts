@@ -11,12 +11,35 @@ export type Outing = {
 export type NearbyAction =
   'release' | 'plaza' | 'festival' | 'bench' | 'sit' | 'stand' | 'garden' | 'pick' | 'approach' | 'hold' | 'hug' | 'portrait'
 export const plazas = [
- {name:'꽃무대',activity:'꽃무대 댄스',moment:'dance'},
- {name:'바람개비 광장',activity:'바람에 손 흔들기',moment:'wave'},
+ {name:'숲속 무대',activity:'숲속 무대 댄스',moment:'dance'},
+ {name:'강변 잔디마당',activity:'강바람에 손 흔들기',moment:'wave'},
  {name:'조개빛 광장',activity:'바닷가 볼 뽀뽀',moment:'kiss'},
 ] as const
 export const onPlaza=([u,v]:Point)=>Math.abs(u)<=1.5&&v>=3.65&&v<=5.35
 export { bench }
+// All sittable benches per stage: Park (3 benches), Han River (2 riverside benches), Beach (none).
+export const stageBenches: readonly (readonly Point[])[] = [
+  [bench, [7.8, 4.6], [-6.8, 8.2]],
+  [
+    [4.8, -3.45],
+    [-4.8, -3.45],
+  ],
+  [],
+]
+export function nearestBench(stage: number, p: Point): Point | null {
+  const list = stageBenches[stage]
+  if (!list?.length) return null
+  let best = list[0]
+  let bestD = Math.hypot(p[0] - best[0], p[1] - best[1])
+  for (let i = 1; i < list.length; i++) {
+    const d = Math.hypot(p[0] - list[i][0], p[1] - list[i][1])
+    if (d < bestD) {
+      best = list[i]
+      bestD = d
+    }
+  }
+  return best
+}
 export const benchWidth = 2.96
 export const benchFront = bench[1] + 0.38
 export const benchTop = 0.55
@@ -29,16 +52,19 @@ export const bloomTime = 15000
 export function outing(): Outing {
   return { seats: [null, null], flower: null }
 }
-export function seatX(seat: Role) {
-  return bench[0] + (seat ? 0.58 : -0.58)
+export function seatX(seat: Role, target: Point = bench) {
+  return target[0] + (seat ? 0.58 : -0.58)
 }
 const distance = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1])
-export function freeSeat(p: Point, taken: Role | null): Role {
+export function freeSeat(p: Point, taken: Role | null, target: Point = bench): Role {
   if (taken !== null) return taken === 1 ? 0 : 1
-  return p[0] < bench[0] ? 0 : 1
+  return p[0] < target[0] ? 0 : 1
 }
 export function canSit(stage: number, p: Point) {
-  return stage === 0 && p[1] >= benchFront && p[1] <= 0.13 && Math.abs(p[0] - bench[0]) <= 1.34
+  const b = nearestBench(stage, p)
+  if (!b) return false
+  const front = b[1] + 0.38
+  return p[1] >= front && p[1] <= b[1] + 1.38 && Math.abs(p[0] - b[0]) <= 1.34
 }
 export function canPick(stage: number, p: Point) {
   return distance(p, gardens[stage]) <= 1.18
@@ -57,7 +83,7 @@ export function available(
   if (state.seats[role] !== null) return ['stand']
   const p = positions[role]
   const list: NearbyAction[] = []
-  if (stage === 0) list.push(canSit(stage, p) ? 'sit' : 'bench')
+  if (stageBenches[stage]?.length) list.push(canSit(stage, p) ? 'sit' : 'bench')
   if (!state.flower || now - state.flower.at >= bloomTime) list.push(canPick(stage, p) ? 'pick' : 'garden')
   if (partner && state.seats[1 - role] === null) {
     if (togetherHere(p, positions[1 - role])) list.push('hold', 'hug')
@@ -76,14 +102,16 @@ export function walkTo(
 ): Point {
   const side = p[0] < other[0] ? -1 : 1
   const [x, y] = gardens[stage]
-  const seat = freeSeat(p, taken)
+  const targetBench = nearestBench(stage, p) ?? bench
+  const seat = freeSeat(p, taken, targetBench)
+  const approachV = targetBench[1] + 1.02
   const options: Point[] =
     action === 'bench'
       ? [
-          [seatX(seat), -0.22],
-          [seatX(seat === 0 ? 1 : 0), -0.22],
-          [bench[0] + 1.2, -0.22],
-          [bench[0] - 1.2, -0.22],
+          [seatX(seat, targetBench), approachV],
+          [seatX(seat === 0 ? 1 : 0, targetBench), approachV],
+          [targetBench[0] + 1.2, approachV],
+          [targetBench[0] - 1.2, approachV],
         ]
       : action === 'garden'
         ? [
@@ -109,7 +137,8 @@ export function interact(state: Outing, role: Role, action: string, stage: numbe
   }
   if (state.seats[role] !== null) return false
   if (action === 'sit' && canSit(stage, p)) {
-    state.seats[role] = freeSeat(p, state.seats[1 - role])
+    const targetBench = nearestBench(stage, p) ?? bench
+    state.seats[role] = freeSeat(p, state.seats[1 - role], targetBench)
     return true
   }
   if (action === 'pick' && canPick(stage, p) && (!state.flower || now - state.flower.at >= bloomTime)) {

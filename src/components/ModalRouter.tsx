@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Download, Heart, Gift, Camera, Trash2, X } from 'lucide-react'
+import '../journal/photoCard.css'
+import { Images, Download, Heart, Gift, Camera, Trash2, X } from 'lucide-react'
 import { completed, destinations, goal, type Game } from '../game'
 import type { DiaryState } from '../journal/useDiary'
 import { animals, defaultProfiles, validProfile, species, type Profiles } from '../pair'
@@ -45,7 +46,11 @@ function Modal({ title, children, close }: { title: string; children: ReactNode;
   return (
     <dialog
       ref={ref}
-      onCancel={close}
+      onCancel={(event) => {
+        if (title === '상대 집') event.preventDefault()
+        close()
+      }}
+      data-house={title==='내 집'||title==='커플 집'||title==='상대 집'?true:undefined}
       aria-label={title}
       onClick={(e) => {
         if (e.target === ref.current) close()
@@ -63,8 +68,16 @@ function Modal({ title, children, close }: { title: string; children: ReactNode;
     </dialog>
   )
 }
+const PhotoCard = lazy(() => import('../journal/PhotoCard'))
+
 function Album({ game: g, remove, diary }: { game: Game; remove: (id: number) => void; diary: DiaryState }) {
   const photos = useSnapshots(g)
+  const [selected, select] = useState<number>()
+  const shot = g.photos.find(p => p.id === selected)
+  if (shot) return <PhotoCard key={shot.id} image={shot.image} day={shot.day} back={()=>{
+    select(undefined)
+    requestAnimationFrame(()=>document.getElementById('card-'+shot.id)?.focus())
+  }}/>
   return (
     <>
       <div className="daily flex items-center gap-2">
@@ -91,7 +104,7 @@ function Album({ game: g, remove, diary }: { game: Game; remove: (id: number) =>
               <img src={p.image} alt={destinations[p.stage] + '에서의 추억'} />
               <div className="flex items-center justify-between mt-3">
                 <h3>{destinations[p.stage]}</h3>
-                <div className="flex gap-3">
+                <div className="photo-tools">
                   <a
                     href={p.image}
                     download={p.day + '-' + destinations[p.stage] + '-' + p.id + '.webp'}
@@ -134,6 +147,7 @@ function Album({ game: g, remove, diary }: { game: Game; remove: (id: number) =>
                   : ''}
               </p>
               {p.tasks.length > 0 && <p className="break-words">{p.tasks.join(' · ')}</p>}
+              <button id={'card-'+p.id} className="make-card" onClick={()=>select(p.id)}><Images size={18}/>추억 카드 만들기</button>
               <CopyMemory entry={photos[index]} diary={diary} />
             </article>
           ))}
@@ -313,14 +327,14 @@ export function ModalRouter({ trip }: { trip: TripController }) {
             open={(key) => {
               if (key === 'day') openDay()
               if (key === 'diary') {
-                diary.share(!!diary.pair)
+                diary.share(!trip.personal)
                 openDiary()
               }
               if (key === 'pair') openDiary(true)
               if (key === 'talk') setModal('우리 대화')
               if (key === 'garden') {
                 setModal(null)
-                enterGarden(!!diary.pair)
+                enterGarden(!trip.personal)
               }
             }}
           />
@@ -328,25 +342,26 @@ export function ModalRouter({ trip }: { trip: TripController }) {
             <p>{diary.error || '우리 집을 불러오고 있어요…'}</p>
           ) : (
             <House
+              key={trip.visitingPartner ? 'guest' : trip.personal ? 'personal' : 'shared'}
               trip={trip}
               visit={(stop) => {
                 if (stop === 0) {
                   setModal(null)
-                  enterGarden(!!diary.pair)
+                  enterGarden(!trip.personal)
                 }
                 if (stop === 1) {
-                  diary.share(!!diary.pair)
+                  diary.share(!trip.personal)
                   openDiary()
                 }
                 if (stop === 2) showIslandMap(true)
               }}
               shop={{
-                stars: game.stars,
+                stars: diary.atHome==='shared' ? diary.pair?.pinkStars??0 : game.stars,
                 owned: game.furniture,
                 buy: buyFurniture,
               }}
               d={diary}
-              profiles={profiles}
+              profiles={trip.personal ? personalCast : profiles}
               outfits={outfits}
               period={period}
               quiet={quiet}
@@ -561,7 +576,7 @@ export function ModalRouter({ trip }: { trip: TripController }) {
           잠시 책을 읽고, 함께 산책할 때는 내 친구만 움직여요.
         </p>
         <p>
-          벤치나 꽃밭으로 걸어가면 앉거나 꽃을 딸 수 있어요. 꽃은 15초 뒤 다시 피어요. 친구 옆에서는 손잡기와
+          벤치에 앉거나 풀숲에서 계절 식물을 모아 보세요. 15초 뒤 다시 채집할 수 있어요. 친구 옆에서는 손잡기와
           포옹하기를 골라 보세요. E는 표시된 행동, H는 포옹이에요. 함께 산책할 때는 상대가 수락하면 그
           자리에서 교감해요.
         </p>
@@ -608,6 +623,7 @@ export function ModalRouter({ trip }: { trip: TripController }) {
     <Modal
       key={modal}
       title={
+        modal === '둘만의 집' ? (trip.visitingPartner ? '상대 집' : trip.personal ? '내 집' : '커플 집') :
         modal === '바닷가 저녁'
           ? campView.kind === 'spot'
             ? stageCulinary.modalTitleSpot
@@ -617,6 +633,7 @@ export function ModalRouter({ trip }: { trip: TripController }) {
           : modal
       }
       close={() => {
+        if (trip.visitingPartner) return openHouse(false)
         if (modal === '둘만의 집') baseTo(false)
         diary.enterHome(null)
         showRecord(null)
@@ -624,6 +641,11 @@ export function ModalRouter({ trip }: { trip: TripController }) {
       }}
     >
       <Suspense fallback={<p role="status">불러오고 있어요…</p>}>{content()}</Suspense>
+      {modal === '둘만의 집' && trip.personal && (
+        <div className="visit-return" role="status" aria-live="polite" aria-atomic="true">
+          {trip.visitEnded && !trip.visitingPartner && '상대가 집 공개를 잠시 닫아 내 집으로 돌아왔어요.'}
+        </div>
+      )}
     </Modal>
   )
 }

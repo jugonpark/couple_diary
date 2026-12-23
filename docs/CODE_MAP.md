@@ -2,6 +2,8 @@
 
 프로젝트 폴더를 VS Code로 열고 아래 파일 링크를 따라가세요. 화면에 보이는 문구는 Ctrl+Shift+F로 검색하면 해당 버튼이나 대사를 찾기 쉽습니다. 파일 이름의 대소문자는 그대로 유지하세요.
 
+[모바일 홈 안내, 초대 코드, 첫 일기와 추억 카드 수정 위치](UX-P0.md)
+
 ## 폴더에서 바로 찾기
 
 | 폴더 | 여기서 수정하는 내용 | 먼저 확인할 테스트 |
@@ -80,8 +82,17 @@
 - **운영 관리** — [활동 분석, 비용, 문의, 장애 알림](ADMIN-P2.md), [콘텐츠 설정과 코드 위치](ADMIN-P1.md) 및 [관리자 안내서](ADMIN-P0.md)에서 로그인 방법을 확인하세요. [관리 화면](../admin/ui/main.tsx), [권한과 세션](../admin/server.ts), [통계와 저장소](../admin/status.ts)는 일반 앱과 분리되어 있습니다.
 
 - **실행** — [package.json](../package.json)에서 명령을 찾습니다. [vite.config.ts](../vite.config.ts)는 개발 서버 주소, [pairPlugin.ts](../server/pairPlugin.ts)는 Vite와 API 연결, [development.ts](../server/development.ts)는 개발 DB 준비, [start.ts](../server/start.ts)는 빌드한 앱의 서버 실행을 담당합니다.
-- **통신** — [src/pair.ts](../src/pair.ts)는 요청과 응답에 쓰는 공통 타입과 검증, [server/online.ts](../server/online.ts)는 HTTP와 실시간 연결, [server/pair.ts](../server/pair.ts)는 커플 방과 게임 명령 처리를 담당합니다. 권한과 저장 검증은 서버에서도 확인하세요.
+- **통신** — [src/pair.ts](../src/pair.ts)는 요청과 응답에 쓰는 공통 타입과 검증, [server/online.ts](../server/online.ts)는 HTTP와 실시간 연결, [personalSpace.ts](../server/personalSpace.ts)는 개인 공간·비공개 기록·방문 동의, [server/pair.ts](../server/pair.ts)는 커플 방과 게임 명령 처리를 담당합니다. 권한과 저장 검증은 서버에서도 확인하세요.
 - **저장** — [postgres.ts](../server/database/postgres.ts), [pgWorker.mjs](../server/database/pgWorker.mjs), [photoStorage.ts](../server/database/photoStorage.ts)에서 연결과 사진 저장을 관리합니다. [postgres.sql](../server/database/postgres.sql)은 새 DB용입니다. 기존 DB에는 별도 변경 절차가 필요합니다.
 - **백업** — [PostgreSQL 안내](POSTGRES.md)와 [비공개 베타 안내](P0-D.md)를 먼저 확인하세요. `.diary/`에는 실제 데이터, 사진, 접속 정보가 있습니다. 직접 수정하거나 Git에 올리지 마세요.
 
 `dist/`는 빌드 결과, `node_modules/`는 설치된 패키지, `.artifacts/`는 검증 결과입니다. 앱 수정은 원본 코드와 `public/`에서 진행합니다.
+
+## 집과 여행지의 이동 규칙
+
+- 집과 마당에서 여행을 누르면 [목적지 선택 화면](../src/components/MobileSpaces.tsx)이 열립니다. 목적지를 선택해야 이동합니다. [여행 카드](../src/components/Explorer.tsx)에서 장소별 안내와 퀘스트를 수정합니다.
+- [방 이동](../src/home/House.tsx)은 생활 모드에서 캐릭터의 방과 위치를 함께 기록합니다. 가구 배치 중에는 편집할 방만 바뀝니다. [문과 현관](../src/home/homeScene.ts)의 위치를 바꾸면 [가구 배치 검사](../src/shop/interior.ts)의 여유 공간도 확인하세요.
+- [지형 경계](../src/travel/travelCoast.ts)는 렌더링과 이동 판정이 공유합니다. 나무와 가로등, 해변 바위의 좌표는 [scenery.ts](../src/travel/scenery.ts)에 있습니다. 길의 무늬는 [islandWash.ts](../src/travel/islandWash.ts)에서 그립니다.
+- [채집 위치](../src/travel/trails.ts)는 30분마다 바뀝니다. 장소와 수집품 번호는 기존 기록을 식별하므로 순서를 유지합니다. 봄과 여름에만 야외 꽃을 표시하고 나비는 맑은 낮이나 노을에만 표시합니다. 실내 장식과 직접 재배한 식물은 별도로 관리합니다.
+
+`npm run build` 후 `node tests/spaceJourney.mjs`를 실행하면 문을 눌러 침실로 이동하고 마당과 여행지를 확인합니다. 화면 캡처는 `.artifacts/space-*.png`에 저장합니다.

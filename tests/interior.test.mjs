@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createPairService } from '../server/pair.ts'
+import {collectPinkStars} from './pinkFixtures.mjs'
 import { initial, update, wallet } from '../src/game.ts'
 import { newHome, changeHome } from '../src/home/home.ts'
 import { catalog, positions, conflict, suggestSpot } from '../src/shop/interior.ts'
@@ -22,7 +23,7 @@ test('기존 가구 유지, 회전 폭, 벽, 충돌, 이전 편집, 보관 검�
   assert.equal(positions(h).length, 6)
   for (const p of catalog)
     assert.equal(conflict(suggestSpot(p.id, 'living', h), positions(h), true), undefined)
-  const spot = { item: 'drawer', room: 'kitchen', turn: 1, x: 4.5, z: 0 }
+  const spot = { item: 'drawer', room: 'kitchen', turn: 1, x: 7.7, z: 0 }
   const change = { type: 'place', spot, revision: 1 }
   assert.throws(() => changeHome(h, change, 0, 0))
   for (const s of [
@@ -47,9 +48,11 @@ test('공동 상점 중복 결제 방지, 동시 참여 시에만 함께 본 TV�
     const act = (t, houseChange) => run(t, 'house', { houseChange })
     for (const p of [a, b])
       run(p, 'sync', { atHome: true, wallet: wallet({ ...initial(Date.now()), stars: 10 }) })
-    assert.deepEqual(buy(a).furniture, ['lamp'])
+    collectPinkStars(run,a,b)
+    assert.deepEqual(buy(a).sharedFurniture, ['lamp'])
     assert.deepEqual(buy(b).furniture, [])
-    assert.throws(() => run(a, 'buyDecor', { item: 'pinwheel' }))
+    assert.equal(run(b).pinkStars,40)
+    assert.deepEqual(run(a, 'buyDecor', { item: 'pinwheel' }).gardenItems,['pinwheel'])
     act(b, { type: 'place', spot: suggestSpot('lamp', 'living', newHome()), revision: 0 })
     assert.equal(positions(run(a).house).length, 7)
     for (const value of ['tv', 'rain']) {

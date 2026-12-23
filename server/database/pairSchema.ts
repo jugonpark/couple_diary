@@ -2,6 +2,8 @@ import type { DatabaseSync } from 'node:sqlite'
 
 export function initializePairSchema(db: DatabaseSync) {
   db.exec(`
+  CREATE TABLE IF NOT EXISTS star_wallets(scope TEXT NOT NULL, owner TEXT NOT NULL, balance BIGINT NOT NULL CHECK(balance>=0), data TEXT NOT NULL, revision BIGINT NOT NULL DEFAULT 0, PRIMARY KEY(scope,owner));
+  CREATE TABLE IF NOT EXISTS star_entries(scope TEXT NOT NULL, owner TEXT NOT NULL, receipt TEXT NOT NULL, reason TEXT NOT NULL, amount BIGINT NOT NULL, created BIGINT NOT NULL, PRIMARY KEY(scope,owner,receipt));
   CREATE TABLE IF NOT EXISTS rooms(
     id TEXT PRIMARY KEY, first TEXT UNIQUE, second TEXT UNIQUE, invite TEXT UNIQUE,
     role INTEGER NOT NULL,stage INTEGER NOT NULL,revision INTEGER DEFAULT 0

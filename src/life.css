@@ -1,4 +1,4 @@
-dialog[aria-label='둘만의 집']:has(.life-bar) {
+dialog[data-house]:has(.life-bar) {
   width: min(1390px, 98vw);
   max-width: 100vw;
   max-height: 97dvh;
@@ -10,7 +10,7 @@ dialog[aria-label='둘만의 집']:has(.life-bar) {
     0 4px 0 #ae7e5d,
     0 25px 80px #50362f4d;
 }
-dialog[aria-label='둘만의 집']::backdrop {
+dialog[data-house]::backdrop {
   background: linear-gradient(#cce5dd, #fce2bf);
   backdrop-filter: none;
 }

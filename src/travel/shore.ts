@@ -55,7 +55,7 @@ function beachSurf(root: T.Object3D, sea: number, edge: (a: number) => { x: numb
   let still = false
   return {
     update(t: number, time: Period) {
-      material.color.set(time === 'night' ? 0x9bd8ed : time === 'dusk' ? 0xffe7d6 : 0xffffff)
+      material.color.set(time === 'night' ? 0x9bd8ed : time === 'dusk' ? 0xf7b0a0 : 0xffffff)
       if (reduced.matches && still) return
       still = reduced.matches
       if (still) t = 0
@@ -83,6 +83,88 @@ function beachSurf(root: T.Object3D, sea: number, edge: (a: number) => { x: numb
   }
 }
 
+// Three translucent breakers roll onto the single northern Busan beach shoreline in one draw call.
+function beachLinearSurf(
+  root: T.Object3D,
+  sea: number,
+  uMin: number,
+  uMax: number,
+  edgeV: (u: number) => number,
+  isoPos: (u: number, v: number) => readonly [number, number],
+) {
+  const steps = 160,
+    rows = 3,
+    stride = 5
+  const coast = Array.from({ length: steps }, (_, i) => {
+    const u = uMin + ((uMax - uMin) * i) / (steps - 1)
+    return { u, v: edgeV(u), a: (i / (steps - 1)) * 2 * PI }
+  })
+  const points = new T.BufferAttribute(new Float32Array(steps * rows * stride * 3), 3).setUsage(
+    T.DynamicDrawUsage,
+  )
+  const colors = new T.BufferAttribute(new Float32Array(steps * rows * stride * 4), 4).setUsage(
+    T.DynamicDrawUsage,
+  )
+  const indices: number[] = []
+  for (let row = 0; row < rows; row++) {
+    for (let i = 0; i < steps - 1; i++) {
+      const base = (row * steps + i) * stride
+      const next = (row * steps + i + 1) * stride
+      for (let k = 0; k < stride - 1; k++) {
+        indices.push(base + k, next + k, base + k + 1, next + k, next + k + 1, base + k + 1)
+      }
+    }
+  }
+  const geometry = new T.BufferGeometry()
+  geometry.setAttribute('position', points)
+  geometry.setAttribute('color', colors)
+  geometry.setIndex(indices)
+  const material = new T.MeshBasicMaterial({
+    vertexColors: true,
+    transparent: true,
+    depthWrite: false,
+    side: T.DoubleSide,
+    toneMapped: false,
+  })
+  material.forceSinglePass = true
+  const mesh = new T.Mesh(geometry, material)
+  mesh.frustumCulled = false
+  root.add(mesh)
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
+  const offsets = [0, 0.05, 0.16, 0.52, 1]
+  const alpha = [0, 1, 0.82, 0.56, 0]
+  let still = false
+  return {
+    update(t: number, time: Period) {
+      material.color.set(time === 'night' ? 0x9bd8ed : time === 'dusk' ? 0xf7b0a0 : 0xffffff)
+      if (reduced.matches && still) return
+      still = reduced.matches
+      if (still) t = 0
+      for (let row = 0; row < rows; row++) {
+        const phase = (row / rows + t / 10) % 1
+        const fade = Math.min(1, phase * 6, (1 - phase) * 6)
+        coast.forEach(({ u, v, a }, i) => {
+          const ripple = sin(a * 9 + t * 1.3) + 0.42 * cos(a * 24 - t * 2) + 0.22 * sin(a * 48 + t)
+          const crest = 0.22 + (1 - phase) * 3.45 + 0.14 * ripple + 0.18 * sin(a * 5 + t + row)
+          const foam = fade * (0.48 + 0.4 * phase) * (0.78 + 0.22 * sin(a * 14 + t * 1.6))
+          for (let k = 0; k < stride; k++) {
+            const j = (row * steps + i) * stride + k
+            const vv = v - crest - offsets[k] * (0.62 + 0.14 * ripple)
+            const [x, z] = isoPos(u, vv)
+            points.setXYZ(j, x, sea + 0.015 + 0.024 * sin(k * 0.78), z)
+            colors.setXYZW(j, k < 3 ? 1 : 0.12, k < 3 ? 1 : 0.82, 1, alpha[k] * foam)
+          }
+        })
+      }
+      points.needsUpdate = colors.needsUpdate = true
+    },
+    dispose() {
+      geometry.dispose()
+      material.dispose()
+    },
+  }
+}
+
 // Travel maps use the same continuous contour for land, wet sand and waves.
 export function shoreline(root: T.Group | T.Scene, kind: Kind, grass: string, snow = false) {
   const home = kind === 'home',
@@ -96,8 +178,8 @@ export function shoreline(root: T.Group | T.Scene, kind: Kind, grass: string, sn
     if (kind !== 'garden' && kind !== 'home')
       return { x: (x + z) * Math.SQRT1_2, z: (z - x) * Math.SQRT1_2, r: coastRadius(kind, a) }
     const p = garden ? 4 : 2.7
-    const w = garden ? 4.88 : 8.26 + Math.max(0, sin(a * 2) * Math.sign(x)) * 1.64
-    const h = garden ? 4.84 : z > 0 ? 18.6 : 5.8
+    const w = garden ? 4.88 : 15.8 + Math.max(0, sin(a * 2) * Math.sign(x)) * 2.4
+    const h = garden ? 4.84 : z > 0 ? 22.8 : 7.8
     const r =
       ((abs(x) / w) ** p + (abs(z) / h) ** p) ** (-1 / p) +
       0.17 * sin(5 * a + 1) +
@@ -108,7 +190,13 @@ export function shoreline(root: T.Group | T.Scene, kind: Kind, grass: string, sn
   const pos: number[] = [],
     colors: number[] = [],
     indices: number[] = []
-  function band(y: number, color: string, offset: number, spread = 0, scale = 1) {
+  function band(
+    y: number,
+    color: string | ((a: number) => string),
+    offset: number,
+    spread = 0,
+    scale = 1,
+  ) {
     const base = pos.length / 3
     for (let j = 0; j < n; j++) {
       const a = (j * PI * 2) / n,
@@ -116,7 +204,8 @@ export function shoreline(root: T.Group | T.Scene, kind: Kind, grass: string, sn
       const d =
         r * scale + offset + (home || garden ? spread : spread * 0.38) * (sin(a * 12) + 0.48 * cos(a * 23))
       pos.push(x * d, y, z * d)
-      const c = new T.Color(color).multiplyScalar(1 + 0.025 * sin(7 * a))
+      const hex = typeof color === 'function' ? color(a) : color
+      const c = new T.Color(hex).multiplyScalar(1 + 0.025 * sin(7 * a))
       colors.push(c.r, c.g, c.b)
       const i = base + j,
         k = base + ((j + 1) % n)
@@ -142,29 +231,160 @@ export function shoreline(root: T.Group | T.Scene, kind: Kind, grass: string, sn
     pos.length = colors.length = indices.length = 0
     return mesh
   }
-  band(top, grass, 0, 0, 0)
-  band(top, grass, -0.08)
-  band(top - 0.024, grass, 0)
-  band(sea + 0.058, kind === 'beach' ? '#efbc80' : '#97b958', 0.078)
-  band(sea + 0.053, '#ffe4ae', 0.096)
-  band(sea + 0.039, '#ffe2aa', home ? 0.54 : 0.31, 0.067)
-  band(sea + 0.015, '#efbe84', home ? 0.71 : 0.43, 0.085)
-  band(sea - 0.08, '#ebba80', home ? 0.78 : 0.48, 0.085)
+  // Derive outer meadow tones directly from the active seasonal `grass` color so there is never a harsh ring seam in any season!
+  const parkOuter = grass
+  const parkDeep = '#' + new T.Color(grass).multiplyScalar(0.95).getHexString()
+  // Continuous riverfront embankment in screen-aligned (u, v) space — zero diagonal polar V-seams!
+  const riverEdge = (u: number) => {
+    const base = -5.75 + 0.42 * cos(u * 0.14)
+    const westCove = u < -8.2 ? Math.min(8.8, (-8.2 - u) * 2.15) : 0
+    return base + westCove
+  }
+  // Busan 1-side ocean coastline: pure sweeping Gwangalli/Haeundae crescent on the north, wide sand + city south.
+  const beachEdge = (u: number) => -5.85 + 0.55 * cos(u * 0.11)
+  const isoPos = (u: number, v: number) => [(v + u) * Math.SQRT1_2, (v - u) * Math.SQRT1_2] as const
+  const extraMeshes: T.Mesh[] = []
+
+  if (kind === 'river' || kind === 'beach') {
+    const segs = 128
+    const uMin = -48,
+      uMax = 48
+    const addStrip = (
+      y: number,
+      v0Fn: (u: number) => number,
+      v1Fn: (u: number) => number,
+      c0Hex: string,
+      c1Hex: string,
+    ) => {
+      const base = pos.length / 3
+      const c0 = new T.Color(c0Hex),
+        c1 = new T.Color(c1Hex)
+      for (let i = 0; i <= segs; i++) {
+        const u = uMin + ((uMax - uMin) * i) / segs
+        const [x0, z0] = isoPos(u, v0Fn(u))
+        const [x1, z1] = isoPos(u, v1Fn(u))
+        pos.push(x0, y, z0, x1, y, z1)
+        colors.push(c0.r, c0.g, c0.b, c1.r, c1.g, c1.b)
+        if (i < segs) {
+          const a = base + i * 2
+          indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2)
+        }
+      }
+    }
+    if (kind === 'river') {
+      const parkFar = grass
+      addStrip(top, (u) => riverEdge(u) + 0.28, () => 14, grass, grass)
+      addStrip(top, () => 14, () => 48, grass, parkFar)
+      addStrip(top + 0.015, (u) => riverEdge(u) + 0.04, (u) => riverEdge(u) + 0.34, '#e6dccb', '#d5c9b6')
+      addStrip(sea + 0.04, (u) => riverEdge(u) - 0.36, (u) => riverEdge(u) + 0.04, '#c7b8a2', '#b2a38d')
+    } else {
+      // Busan beach: wet sand slope -> broad sunlit dry sand -> wooden boardwalk promenade -> urban seaside road & city sidewalk!
+      addStrip(sea + 0.03, (u) => beachEdge(u) - 0.48, (u) => beachEdge(u) + 0.12, '#d8a674', '#e5b884')
+      addStrip(top, (u) => beachEdge(u) + 0.12, (u) => beachEdge(u) + 1.15, '#e8be8b', grass)
+      addStrip(top, (u) => beachEdge(u) + 1.15, () => 9.5, grass, '#f9deb0')
+      addStrip(top + 0.018, () => 9.5, () => 11.4, '#e7d6be', '#dfd0bc')
+      addStrip(top + 0.01, () => 11.4, () => 14.2, '#cfd5db', '#c3cbd3')
+      addStrip(top + 0.02, () => 14.2, () => 48, '#dde2e7', '#ced6df')
+    }
+  } else {
+    band(top, grass, 0, 0, 0)
+    band(top, grass, -0.08)
+    band(top - 0.024, grass, 0)
+    if (kind === 'park') {
+      band(top - 0.028, parkOuter, 0.35, 0.08)
+      band(top - 0.032, parkOuter, 3.2, 0.14)
+      band(top - 0.04, parkDeep, 16, 0.2)
+      band(top - 0.04, parkDeep, 70)
+    } else {
+      band(sea + 0.058, '#97b958', 0.078)
+      band(sea + 0.053, '#ffe4ae', 0.096)
+      band(sea + 0.039, '#ffe2aa', home ? 0.54 : 0.31, 0.067)
+      band(sea + 0.015, '#efbe84', home ? 0.71 : 0.43, 0.085)
+      band(sea - 0.08, '#ebba80', home ? 0.78 : 0.48, 0.085)
+    }
+  }
   const floor = surface(true)
+  const lawnColor = floor.geometry.getAttribute('color')
+  const originalLawn = home ? lawnColor.array.slice() : null
+  let lastSeason: Season | undefined
   const shore = home ? 0.75 : 0.48
-  band(sea, '#ffffee', 0, 0, 0)
-  band(sea, '#f5fff4', shore + 0.1, 0.09)
-  band(sea, kind === 'river' ? '#c6ebe0' : '#a0efdb', shore + 0.14, 0.09)
-  band(sea, kind === 'river' ? '#abdcd6' : '#9bead7', shore + 0.43, 0.16)
-  band(sea, kind === 'river' ? '#98d3d0' : '#78ded3', shore + 0.49, 0.16)
   const deep = kind === 'river' ? '#5788b6' : garden ? '#469fb3' : '#319dc9'
-  band(sea, kind === 'river' ? '#81cbcb' : '#5ed0d4', shore + 1.52, 0.24)
-  band(sea, kind === 'river' ? '#6cb4c5' : '#4dbed2', shore + 1.6, 0.24)
-  band(sea, deep, 12, 0.29)
-  band(sea, deep, 70)
+
+  if (kind === 'park') {
+    // Organic layered woodland pond sitting cleanly above the park meadow beneath the west dock (no straight slice!).
+    const [px, pz] = isoPos(-12.4, 1.55)
+    const addPondRing = (rx: number, rz: number, y: number, color: string) => {
+      const m = new T.Mesh(
+        new T.CircleGeometry(1, 40),
+        new T.MeshBasicMaterial({ color, toneMapped: false }),
+      )
+      m.rotation.set(-PI / 2, 0, PI / 4)
+      m.position.set(px, y, pz)
+      m.scale.set(rx, rz, 1)
+      root.add(m)
+      extraMeshes.push(m)
+    }
+    addPondRing(4.25, 3.35, top + 0.004, snow ? '#cad9e4' : '#b7c79a')
+    addPondRing(3.95, 3.08, top + 0.007, snow ? '#a8d1df' : '#8fd8d4')
+    addPondRing(3.4, 2.6, top + 0.01, snow ? '#8abed3' : '#6cc2cd')
+    addPondRing(2.45, 1.85, top + 0.013, snow ? '#78adc6' : '#58aec2')
+    band(sea - 0.8, parkDeep, 0, 0, 0)
+    band(sea - 0.8, parkDeep, 1)
+  } else if (kind === 'river' || kind === 'beach') {
+    // Continuous horizontal water stretching across the full north horizon ONLY (no water on south/east).
+    const segs = 128
+    const uMin = -48,
+      uMax = 48
+    const edgeFn = kind === 'river' ? riverEdge : beachEdge
+    const addWaterStrip = (
+      v0Fn: (u: number) => number,
+      v1Fn: (u: number) => number,
+      c0Hex: string,
+      c1Hex: string,
+    ) => {
+      const base = pos.length / 3
+      const c0 = new T.Color(c0Hex),
+        c1 = new T.Color(c1Hex)
+      for (let i = 0; i <= segs; i++) {
+        const u = uMin + ((uMax - uMin) * i) / segs
+        const [x0, z0] = isoPos(u, v0Fn(u))
+        const [x1, z1] = isoPos(u, v1Fn(u))
+        pos.push(x0, sea, z0, x1, sea, z1)
+        colors.push(c0.r, c0.g, c0.b, c1.r, c1.g, c1.b)
+        if (i < segs) {
+          const a = base + i * 2
+          indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2)
+        }
+      }
+    }
+    if (kind === 'river') {
+      // Option A (rolling horizon): Han River ends at the thin north embankment (-12.3..-11.5), opening immediately into wide sky behind the Seoul skyline!
+      addWaterStrip((u) => edgeFn(u) - 0.65, (u) => edgeFn(u) + 0.2, '#b9e3dc', '#dff5ee')
+      addWaterStrip((u) => edgeFn(u) - 2.6, (u) => edgeFn(u) - 0.65, '#83c3c9', '#b9e3dc')
+      addWaterStrip(() => -11.5, (u) => edgeFn(u) - 2.6, deep, '#83c3c9')
+      // Thin riverfront embankment strip only — behind it is open atmospheric sky (no tall brown ground wall!).
+      addWaterStrip(() => -12.4, () => -11.5, '#7f93a0', '#8fa3ae')
+      addWaterStrip(() => -52, () => -12.4, '#5a7ea6', '#89a8c8')
+    } else {
+      addWaterStrip((u) => edgeFn(u) - 0.85, (u) => edgeFn(u) + 0.18, '#a0efdb', '#f5fff4')
+      addWaterStrip((u) => edgeFn(u) - 2.4, (u) => edgeFn(u) - 0.85, '#66d6d5', '#a0efdb')
+      addWaterStrip(() => -14, (u) => edgeFn(u) - 2.4, deep, '#66d6d5')
+      addWaterStrip(() => -56, () => -14, '#298fb9', deep)
+    }
+  } else {
+    band(sea, '#ffffee', 0, 0, 0)
+    band(sea, '#f5fff4', shore + 0.1, 0.09)
+    band(sea, '#a0efdb', shore + 0.14, 0.09)
+    band(sea, '#9bead7', shore + 0.43, 0.16)
+    band(sea, '#78ded3', shore + 0.49, 0.16)
+    band(sea, '#5ed0d4', shore + 1.52, 0.24)
+    band(sea, '#4dbed2', shore + 1.6, 0.24)
+    band(sea, deep, 12, 0.29)
+    band(sea, deep, 70)
+  }
   const ocean = surface(false)
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
-  const surf = kind === 'beach' ? beachSurf(root, sea, point) : null
+  const surf = kind === 'beach' ? beachLinearSurf(root, sea, -36, 36, beachEdge, isoPos) : null
   let seed = 809
   function rand() {
     seed = (seed * 16807) % 2147483647
@@ -174,13 +394,21 @@ export function shoreline(root: T.Group | T.Scene, kind: Kind, grass: string, sn
   const glints = new T.InstancedMesh(
     new T.SphereGeometry(1, 8, 5),
     new T.MeshBasicMaterial({ transparent: true, opacity: 0.6, toneMapped: false }),
-    520,
+    kind === 'park' || kind === 'river' || kind === 'beach' ? 0 : 520,
   )
   for (let i = 0; i < glints.count; i++) {
-    const a = rand() * 2 * PI,
-      { x, z, r } = point(a),
-      d = r + shore + rand() * 11
-    dummy.position.set(x * d, sea + 0.009, z * d)
+    if (kind === 'river' || kind === 'beach') {
+      const edgeFn = kind === 'river' ? riverEdge : beachEdge
+      const u = (rand() - 0.5) * 44
+      const v = edgeFn(u) - 0.85 - rand() * 14
+      const [gx, gz] = isoPos(u, v)
+      dummy.position.set(gx, sea + 0.009, gz)
+    } else {
+      const a = rand() * 2 * PI,
+        { x, z, r } = point(a),
+        d = r + shore + rand() * 11
+      dummy.position.set(x * d, sea + 0.009, z * d)
+    }
     dummy.rotation.y = home ? 0 : -PI / 4
     dummy.scale.set(0.034 + rand() ** 3 * 0.31, 0.007, 0.012 + 0.032 * rand())
     dummy.updateMatrix()
@@ -188,12 +416,24 @@ export function shoreline(root: T.Group | T.Scene, kind: Kind, grass: string, sn
   }
   root.add(glints)
   return {
+    lawn(season: Season) {
+      if (!originalLawn || lastSeason === season) return
+      lastSeason = season
+      const tint = new T.Color(season === '겨울' ? '#e2f0fa' : '#d8aa6b')
+      const mix = season === '겨울' ? 0.9 : season === '가을' ? 0.64 : 0
+      for (let i = 0; i < lawnColor.count; i++) {
+        const c = new T.Color().fromArray(originalLawn, 3 * i)
+        if (c.g > c.r) c.lerp(tint, mix)
+        lawnColor.setXYZ(i, c.r, c.g, c.b)
+      }
+      lawnColor.needsUpdate = true
+    },
     edge(a: number, inset: number) {
       const { x, z, r } = point(a)
       return [x * (r - inset), z * (r - inset)] as const
     },
     animate(t: number, time: Period) {
-      ocean.material.color.set(time === 'night' ? 0x8391c3 : time === 'dusk' ? 0xffc8cb : 0xffffff)
+      ocean.material.color.set(time === 'night' ? 0x8391c3 : time === 'dusk' ? 0xd98c92 : 0xffffff)
       surf?.update(t, time)
       if (reduced.matches) t = 0
       if (ocean.material.map) ocean.material.map.offset.x = 0.0028 * sin(t * 0.82)
@@ -204,6 +444,10 @@ export function shoreline(root: T.Group | T.Scene, kind: Kind, grass: string, sn
       floor.material.map?.dispose()
       ocean.material.map?.dispose()
       surf?.dispose()
+      for (const m of extraMeshes) {
+        ;(m.material as T.Material).dispose()
+        m.geometry.dispose()
+      }
       for (const m of [floor, ocean, glints]) {
         m.material.dispose()
         m.geometry.dispose()
@@ -213,13 +457,15 @@ export function shoreline(root: T.Group | T.Scene, kind: Kind, grass: string, sn
 }
 
 // Batch the exterior by shape, independent of the furniture pick list.
-export function cottage(root: T.Scene, wash: T.Texture) {
+export function cottage(root: T.Scene, wash: T.Texture, skipRoof = false) {
   const grass = meadow()
   const coast = shoreline(root, 'home', '#b4d383')
+  let seasonDecor!: T.InstancedMesh
   const parts = [
     new T.SphereGeometry(1, 12, 9),
     new RoundedBoxGeometry(1, 1, 1, 2, 0.14),
     new T.CylinderGeometry(0.9, 1, 1, 24),
+    new T.SphereGeometry(1, 8, 6), // Outdoor flowers only
   ]
   const batches = parts.map(() => [] as [T.Matrix4, T.Color][])
   const o = new T.Object3D()
@@ -235,6 +481,7 @@ export function cottage(root: T.Scene, wash: T.Texture) {
     tilt = 0,
     roll = 0,
   ) {
+    if (skipRoof && y > 3.5 && z < -1.8) return
     o.position.set(x, y, z)
     o.scale.set(w, h, d)
     o.rotation.set(tilt, 0, roll)
@@ -297,7 +544,7 @@ export function cottage(root: T.Scene, wash: T.Texture) {
       if (j % 2) {
         for (let k = 0; k < 5; k++)
           part(
-            0,
+            3,
             px + 0.054 * cos(k * 1.257),
             y + 0.06 + 0.06 * sin(k * 1.257),
             -2.245,
@@ -306,7 +553,7 @@ export function cottage(root: T.Scene, wash: T.Texture) {
             0.036,
             Math.abs(j) === 1 ? cream : 0xff9377,
           )
-        part(0, px, y + 0.06, -2.208, 0.035, 0.035, 0.025, 0xffbe51)
+        part(3, px, y + 0.06, -2.208, 0.035, 0.035, 0.025, 0xffbe51)
       }
     }
     for (let j = 0; j < 9; j++) {
@@ -409,7 +656,7 @@ export function cottage(root: T.Scene, wash: T.Texture) {
       if (j % 3 === 0) {
         for (let p = 0; p < 5; p++)
           part(
-            0,
+            3,
             x + 0.085 * cos(p * 1.257),
             0.18 + 0.085 * sin(p * 1.257),
             z,
@@ -418,7 +665,7 @@ export function cottage(root: T.Scene, wash: T.Texture) {
             0.05,
             j % 2 ? cream : 0xffaaa4,
           )
-        part(0, x, 0.18, z + 0.05, 0.069, 0.069, 0.053, 0xffb847)
+        part(3, x, 0.18, z + 0.05, 0.069, 0.069, 0.053, 0xffb847)
       }
       grass.add(x, z, start, batches[0].length)
     }
@@ -432,7 +679,7 @@ export function cottage(root: T.Scene, wash: T.Texture) {
         part(0, xx, -0.04, zz, 0.48, 0.42, 0.47, j % 2 ? 0x509b62 : 0x82bd58)
         for (let k = 0; k < 5; k++)
           part(
-            0,
+            3,
             xx + 0.116 * cos(k * 1.257),
             0.37 + 0.098 * sin(k * 1.257),
             zz + 0.18,
@@ -441,7 +688,7 @@ export function cottage(root: T.Scene, wash: T.Texture) {
             0.09,
             j % 2 ? 0xff9daa : cream,
           )
-        part(0, xx, 0.37, zz + 0.26, 0.075, 0.079, 0.074, 0xffb844)
+        part(3, xx, 0.37, zz + 0.26, 0.075, 0.079, 0.074, 0xffb844)
       }
       continue
     }
@@ -467,13 +714,13 @@ export function cottage(root: T.Scene, wash: T.Texture) {
     part(1, -6 + s * 1.06, 0.93, 8.48, 0.17, 2.36, 0.2, cream)
     for (let i = 0; i < 10; i++) {
       const a = i * 0.17
-      part(0, -6 + s * 1.08 * cos(a), 2 + sin(a), 8.48, 0.27, 0.27, 0.25, i % 3 === 0 ? cream : 0xff8ba8)
+      part(0, -6 + s * 1.08 * cos(a), 2 + sin(a), 8.48, 0.27, 0.27, 0.25, i % 3 === 0 ? cream : 0x629476)
     }
     for (let i = 0; i < 24; i++) {
       const x = -6 + s * (1.05 + 0.27 * sin(5 * i)),
         z = 8.26 + 0.135 * i
       part(0, x, -0.09, z, 0.245, 0.23, 0.25, 0x6caf5b)
-      part(0, x, 0.12, z, 0.126, 0.12, 0.134, [0xff85aa, cream, 0xffbd34][i % 3])
+      part(3, x, 0.12, z, 0.126, 0.12, 0.134, [0xff85aa, cream, 0xffbd34][i % 3])
     }
     part(1, s * 1.26, 0.51, 17.5, 0.12, 1.55, 0.12, bark)
     part(1, s * 1.26, 1.31, 17.5, 0.4, 0.54, 0.4, 0xffec9d)
@@ -510,10 +757,10 @@ export function cottage(root: T.Scene, wash: T.Texture) {
   part(0, 2.45, 3.66, 16.5, 0.11, 0.14, 0.11, 0xffc039)
   part(1, 2.45, 0.27, 17.3, 0.49, 0.94, 0.12, bark)
   part(0, 2.45, 1.65, 17.13, 0.18, 0.18, 0.08, 0x4f737a)
-  for (let i = 0; i < 144; i++) {
-    const x = 8.3 * sin(i * 42.5),
-      z = 6.3 + ((i * 1.74) % 10.7)
-    if (Math.abs(x) < 1.47 || Math.abs(z - 9) < 1.95 || Math.hypot(x / 8.7, z / 18) > 0.99) continue
+  for (let i = 0; i < 240; i++) {
+    const x = 14.6 * sin(i * 42.5),
+      z = 6.3 + ((i * 1.74) % 13.2)
+    if (Math.abs(x) < 1.47 || Math.abs(z - 9) < 1.95 || Math.hypot(x / 15.4, z / 22.0) > 0.99) continue
     for (const s of [-1, 1]) part(0, x + s * 0.06, -0.135, z, 0.048, 0.15, 0.044, 0x6eb258, 0, -s * 0.58)
     if (i % 2) part(0, x, 0.016, z, 0.09, 0.086, 0.086, i % 3 ? cream : 0xff91a0)
   }
@@ -578,7 +825,7 @@ export function cottage(root: T.Scene, wash: T.Texture) {
       part(0, x, -0.08, z, 0.46, 0.29 + 0.16 * cos(i), 0.47, i % 3 ? 0x63b566 : 0x98cc52)
       for (let j = 0; j < 5; j++)
         part(
-          0,
+          3,
           x + 0.12 * cos(j * 1.257),
           0.23 + 0.113 * sin(j * 1.257) + 0.13 * cos(i),
           z + 0.27,
@@ -587,7 +834,7 @@ export function cottage(root: T.Scene, wash: T.Texture) {
           0.08,
           [cream, 0xff87a2, 0xffc639][i % 3],
         )
-      part(0, x, 0.23 + 0.13 * cos(i), z + 0.34, 0.08, 0.08, 0.08, 0xff9a32)
+      part(3, x, 0.23 + 0.13 * cos(i), z + 0.34, 0.08, 0.08, 0.08, 0xff9a32)
       grass.add(x, z, start, batches[0].length)
     }
   }
@@ -596,6 +843,7 @@ export function cottage(root: T.Scene, wash: T.Texture) {
   parts.forEach((geo, j) => {
     const batch = batches[j],
       mesh = new T.InstancedMesh(geo, new T.MeshStandardMaterial({ roughness: 1, map: wash }), batch.length)
+    if (j === 3) seasonDecor = mesh
     if (j === 0) {
       plants = mesh
       mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
@@ -645,11 +893,16 @@ export function cottage(root: T.Scene, wash: T.Texture) {
   })
   return (t: number, time: Period, season: Season, feet: Walker[], dt: number, enabled: boolean) => {
     grass.update(plants, batches[0], feet, dt, enabled)
-    caps.visible = season === '겨울'
+    seasonDecor.visible = season === '봄' || season === '여름'
+    caps.visible = !skipRoof && season === '겨울'
     coast.animate(t, time)
+    coast.lawn(season)
     smoke.forEach((m, i) => {
       const f = (t * 0.24 + i / 4) % 1
-      m.position.set(-3.91 - f * f * 1.28, 5.84 + f * 1.73, -4)
+      const sx = skipRoof ? 2.65 : -3.91
+      const sy = skipRoof ? 6.08 : 5.84
+      const sz = skipRoof ? -0.2 : -4
+      m.position.set(sx - f * f * 1.15, sy + f * 1.65, sz)
       m.scale.setScalar(0.093 + f * 0.31)
       m.material.opacity = (1 - f) * 0.84
     })

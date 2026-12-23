@@ -10,8 +10,10 @@ import {
   type Bottle,
 } from '../src/spaces.ts'
 import type { Role } from '../src/pair.ts'
+import { sanitizeIslandTier } from '../src/home/yard.ts'
+import { islandSlot } from './personalSpace.ts'
 type Room = { id: string; first: string; second: string | null; role: Role }
-type Saved = { home_data: string; visit_consent: number }
+type Saved = { home_data: string; yard_data?: string; visit_consent: number }
 export function spaceStore(db: GameDB) {
   if (!('postgres' in db)) {
     db.exec(
@@ -37,7 +39,7 @@ export function spaceStore(db: GameDB) {
   const inbox = db.prepare(
     'SELECT text,gift,sent FROM space_mail WHERE room=? AND recipient=? ORDER BY id DESC LIMIT 20',
   )
-  const read = db.prepare('SELECT home_data,visit_consent FROM user_spaces WHERE owner_id=?')
+  const read = db.prepare('SELECT home_data,yard_data,visit_consent FROM user_spaces WHERE owner_id=?')
   const greeting = db.prepare('SELECT sent FROM space_greetings WHERE room=? AND recipient=?')
   const beach = db.prepare("SELECT pick_a,pick_b FROM shared_souvenirs WHERE pair_id=? AND spot_id='beach'")
   // Server membership, never a client-supplied owner or character, determines the target.
@@ -61,7 +63,9 @@ export function spaceStore(db: GameDB) {
     let guestRoom = null
     if (theirs?.visit_consent && me) {
       const data = JSON.parse(theirs.home_data)
-      if (data?.mobileLayout && data?.pairId === row.id) guestRoom = publicRoom(data.mobileLayout)
+      const theirTier = sanitizeIslandTier(JSON.parse(theirs.yard_data ?? '{}')[islandSlot])
+      if (data?.mobileLayout && data?.pairId === row.id)
+        guestRoom = publicRoom(data.mobileLayout, theirTier)
     }
     return {
       mood: Number(mood.get(row.id, role)?.mood ?? -1),
@@ -99,7 +103,12 @@ export function spaceStore(db: GameDB) {
       case 'publish': {
         const saved = read.get(me) as Saved | undefined
         const existing = JSON.parse(saved?.home_data ?? '{}')
-        const home = JSON.stringify({ ...existing, mobileLayout: publicRoom(a.view), pairId: row.id })
+        const serverTier = sanitizeIslandTier(JSON.parse(saved?.yard_data ?? '{}')[islandSlot])
+        const home = JSON.stringify({
+          ...existing,
+          mobileLayout: publicRoom(a.view, serverTier),
+          pairId: row.id,
+        })
         db.prepare(
           'INSERT INTO user_spaces(owner_id,home_data,visit_consent,updated_at) VALUES(?,?,1,?) ON CONFLICT(owner_id) DO UPDATE SET home_data=excluded.home_data,visit_consent=1,updated_at=excluded.updated_at',
         ).run(me, home, Date.now())

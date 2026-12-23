@@ -38,14 +38,14 @@
 .garden-hud .garden-tools .tender-menu button svg:only-child {
   display: block;
 }
-dialog[aria-label='둘만의 집'] .house-view .house-panel:has(.tender-menu) {
+dialog[data-house] .house-view .house-panel:has(.tender-menu) {
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 7px 14px;
   min-width: min(335px, 95vw);
 }
-dialog[aria-label='둘만의 집'] .house-view .house-panel .tender-menu button {
+dialog[data-house] .house-view .house-panel .tender-menu button {
   width: auto;
   flex: 1;
   max-width: 95px;
@@ -57,12 +57,12 @@ dialog[aria-label='둘만의 집'] .house-view .house-panel .tender-menu button 
   padding-left: 10px;
 }
 @media (max-width: 900px) {
-  dialog[aria-label='둘만의 집']:has(.house-view)
+  dialog[data-house]:has(.house-view)
     .house-view[data-dock='true']
     .house-panel:has(.tender-launch) {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
-  dialog[aria-label='둘만의 집']:has(.house-view)
+  dialog[data-house]:has(.house-view)
     .house-view[data-dock='true']
     .house-panel:has(.tender-menu) {
     display: flex;

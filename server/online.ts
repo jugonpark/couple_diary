@@ -1,13 +1,15 @@
+import {AlmostReady} from './starActivities.ts'
 import { featureOf, mark } from './activity.ts'
 import type { Connect } from 'vite'
 import type { GameDB } from './database/postgres.ts'
 import type { IncomingMessage, Server } from 'node:http'
-import { randomUUID } from 'node:crypto'
+import { personalSpace } from './personalSpace.ts'
+import {starStore} from './stars.ts'
+import { retryRemovals } from './database/privateCleanup.ts'
 import { WebSocketServer, type WebSocket } from 'ws'
 import { accounts, clientIp, digest, HttpError, type Account } from './accounts.ts'
 import type { PhotoStorage } from './database/photoStorage.ts'
-import { withPhotoTransaction } from './database/saveOnce.ts'
-import { validEntry, type RequestData } from '../src/pair.ts'
+import { type RequestData } from '../src/pair.ts'
 
 type PairCall = (
   input: RequestData & { token?: string; revision?: number },
@@ -15,16 +17,17 @@ type PairCall = (
   accountId?: string,
 ) => any
 
-type SpaceRow = {
-  owner_id: string
-  home_data: string
-  yard_data: string
-  visit_consent: number
-  updated_at: number
-}
-
-export function online(db: GameDB, execute: PairCall, photos: PhotoStorage, content: () => import('../src/content.ts').Edition) {
+export function online(
+  db: GameDB,
+  execute: PairCall,
+  photos: PhotoStorage,
+  content: () => import('../src/content.ts').Edition,
+) {
   const auth = accounts(db)
+  const stars=starStore(db)
+  retryRemovals(db, photos)
+  const cleanupTimer = setInterval(() => retryRemovals(db, photos), 300000)
+  cleanupTimer.unref()
   const site = process.env.PUBLIC_ORIGIN
   const originOk = (req: IncomingMessage) => {
     const origin = req.headers.origin
@@ -33,179 +36,7 @@ export function online(db: GameDB, execute: PairCall, photos: PhotoStorage, cont
     )
   }
   const roomFor = db.prepare('SELECT id, first, second FROM rooms WHERE first=? OR second=?')
-  const accountById = db.prepare('SELECT id, name, member FROM accounts WHERE id=?')
-  const readSpace = db.prepare(
-    'SELECT owner_id,home_data,yard_data,visit_consent,updated_at FROM user_spaces WHERE owner_id=?',
-  )
-  const upsertSpace = db.prepare(
-    'INSERT INTO user_spaces(owner_id,home_data,yard_data,visit_consent,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(owner_id) DO UPDATE SET home_data=excluded.home_data,yard_data=excluded.yard_data,visit_consent=excluded.visit_consent,updated_at=excluded.updated_at',
-  )
-
-  function ensureSpace(ownerId: string): SpaceRow {
-    const existing = readSpace.get(ownerId) as SpaceRow | undefined
-    if (existing) return existing
-    const now = Date.now()
-    upsertSpace.run(ownerId, '{}', '{}', 0, now)
-    return { owner_id: ownerId, home_data: '{}', yard_data: '{}', visit_consent: 0, updated_at: now }
-  }
-
-  function canVisitSpace(viewer: Account, targetOwnerId: string): { allowed: boolean; targetName: string } {
-    if (viewer.id === targetOwnerId) return { allowed: true, targetName: viewer.name }
-    const target = accountById.get(targetOwnerId) as
-      | { id: string; name: string; member: string | null }
-      | undefined
-    if (!target) return { allowed: false, targetName: '' }
-    // Currently 1:1 pair membership; structured via helper so future multi-friend permissions table can plug in here.
-    if (!viewer.member || !target.member) return { allowed: false, targetName: target.name }
-    const viewerRoom = roomFor.get(viewer.member, viewer.member) as
-      | { id: string; first: string; second: string | null }
-      | undefined
-    const targetRoom = roomFor.get(target.member, target.member) as
-      | { id: string; first: string; second: string | null }
-      | undefined
-    const sameActiveRoom =
-      !!viewerRoom &&
-      !!targetRoom &&
-      viewerRoom.id === targetRoom.id &&
-      !viewerRoom.first.startsWith('left:') &&
-      !viewerRoom.second?.startsWith('left:')
-    return { allowed: sameActiveRoom, targetName: target.name }
-  }
-
-  function handleSpace(user: Account, input: Record<string, unknown>) {
-    const action = input.action
-    const currentRoom = user.member
-      ? ((roomFor.get(user.member, user.member) as { id: string } | undefined)?.id ?? null)
-      : null
-
-    if (action === 'getMine') {
-      const space = ensureSpace(user.id)
-      const privateEntries = db
-        .prepare(
-          "SELECT id,day,kind,time,author,text,CASE WHEN image IS NOT NULL THEN '/api/photo/'||id END AS image,mood,visibility FROM entries WHERE owner_id=? AND visibility='private' ORDER BY rowid DESC",
-        )
-        .all(user.id)
-      return {
-        space: {
-          ownerId: space.owner_id,
-          homeData: JSON.parse(space.home_data),
-          yardData: JSON.parse(space.yard_data),
-          visitConsent: space.visit_consent === 1,
-          updatedAt: space.updated_at,
-        },
-        privateEntries,
-      }
-    }
-
-    if (action === 'update') {
-      if (input.ownerId !== undefined && input.ownerId !== user.id) {
-        throw new HttpError('본인의 공간만 편집할 수 있어요.', 403)
-      }
-      const prev = ensureSpace(user.id)
-      const homeData =
-        input.homeData && typeof input.homeData === 'object'
-          ? JSON.stringify(input.homeData)
-          : prev.home_data
-      const yardData =
-        input.yardData && typeof input.yardData === 'object'
-          ? JSON.stringify(input.yardData)
-          : prev.yard_data
-      const visitConsent =
-        typeof input.visitConsent === 'boolean' ? (input.visitConsent ? 1 : 0) : prev.visit_consent
-      const now = Date.now()
-      upsertSpace.run(user.id, homeData, yardData, visitConsent, now)
-      return {
-        space: {
-          ownerId: user.id,
-          homeData: JSON.parse(homeData),
-          yardData: JSON.parse(yardData),
-          visitConsent: visitConsent === 1,
-          updatedAt: now,
-        },
-      }
-    }
-
-    if (action === 'visit') {
-      const targetOwnerId = typeof input.targetOwnerId === 'string' ? input.targetOwnerId : ''
-      if (!targetOwnerId) throw new HttpError('방문할 공간을 확인해 주세요.', 400)
-      const { allowed, targetName } = canVisitSpace(user, targetOwnerId)
-      if (!allowed) throw new HttpError('방문할 수 없는 공간이에요.', 403)
-      const space = ensureSpace(targetOwnerId)
-      if (targetOwnerId !== user.id && space.visit_consent !== 1) {
-        throw new HttpError('상대가 공간 방문 공개에 동의하지 않았어요.', 403)
-      }
-      // Strictly read-only DTO: personal diary entries are never included in visit responses.
-      return {
-        space: {
-          ownerId: space.owner_id,
-          ownerName: targetName,
-          homeData: JSON.parse(space.home_data),
-          yardData: JSON.parse(space.yard_data),
-          visitConsent: space.visit_consent === 1,
-          readOnly: targetOwnerId !== user.id,
-          updatedAt: space.updated_at,
-        },
-      }
-    }
-
-    if (action === 'writePrivateEntry') {
-      const entry = input.entry as Record<string, unknown> | undefined
-      if (!entry || !validEntry(entry as never)) throw new HttpError('기록의 날짜와 내용을 확인해 주세요.', 400)
-      const id = randomUUID()
-      return withPhotoTransaction(db,photos,save=>{
-      const storedImage = save(typeof entry.image === 'string' ? entry.image : null)
-      db.prepare(
-        'INSERT INTO entries(id,room,day,kind,time,author,text,image,mood,owner_id,visibility) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
-      ).run(
-        id,
-        currentRoom,
-        entry.day as string,
-        entry.kind as string,
-        entry.time as string,
-        0,
-        entry.text as string,
-        storedImage,
-        typeof entry.mood === 'string' ? entry.mood : null,
-        user.id,
-        'private',
-      )
-      return {
-        id,
-        image: storedImage ? '/api/photo/' + id : null,
-        visibility: 'private',
-      }
-      })
-    }
-
-    if (action === 'listEntries') {
-      const rows = db.prepare(
-        "SELECT id,room,day,kind,time,author,owner_id,visibility,text,CASE WHEN image IS NOT NULL THEN '/api/photo/'||id END AS image,mood,reply FROM entries WHERE (owner_id=? AND visibility='private') OR (room=? AND visibility='shared') ORDER BY rowid DESC",
-      ).all(user.id, currentRoom ?? null)
-      return { entries: rows }
-    }
-
-    if (action === 'getEntry') {
-      const id = typeof input.id === 'string' ? input.id : ''
-      const row = db
-        .prepare(
-          "SELECT id,room,day,kind,time,author,owner_id,visibility,text,CASE WHEN image IS NOT NULL THEN '/api/photo/'||id END AS image,mood,reply FROM entries WHERE id=?",
-        )
-        .get(id) as
-        | { id: string; room: string | null; owner_id: string | null; visibility: string }
-        | undefined
-      if (!row) throw new HttpError('기록을 찾을 수 없어요.', 404)
-      if (row.visibility === 'private' && row.owner_id !== user.id) {
-        throw new HttpError('비공개 개인 일기는 작성자 본인만 볼 수 있어요.', 403)
-      }
-      if (row.visibility === 'shared' && (!currentRoom || row.room !== currentRoom)) {
-        throw new HttpError('접근할 수 없는 기록이에요.', 403)
-      }
-      return { entry: row }
-    }
-
-    throw new HttpError('지원하지 않는 공간 요청이에요.', 400)
-  }
-
+  const handleSpace = personalSpace(db, photos, roomFor, stars)
   const sockets = new Map<WebSocket, { room: string; req: IncomingMessage; user: string; alive: boolean }>()
   const ws = new WebSocketServer({ noServer: true, maxPayload: 1024, perMessageDeflate: false })
   const check = (socket: WebSocket) => {
@@ -273,8 +104,8 @@ export function online(db: GameDB, execute: PairCall, photos: PhotoStorage, cont
   const handle: Connect.NextHandleFunction = async (req, res, next) => {
     try {
       if (req.method === 'GET' && req.url === '/api/content') {
-        res.setHeader('Cache-Control','no-store')
-        res.setHeader('Content-Type','application/json; charset=utf-8')
+        res.setHeader('Cache-Control', 'no-store')
+        res.setHeader('Content-Type', 'application/json; charset=utf-8')
         res.end(JSON.stringify(content()))
         return
       }
@@ -352,6 +183,12 @@ export function online(db: GameDB, execute: PairCall, photos: PhotoStorage, cont
           return
         }
         mark(res, user.id, featureOf(input))
+        if(['readStars','starActivity','starEvents','importLegacyStars','buy','wear','buyDecor','buyFurniture'].includes(input.action)){
+          if(input.userId!==user.id)throw new HttpError('계정을 다시 확인해 주세요.',401)
+          if(input.sharedHouse || input.sharedGarden)throw Error('공동 상점을 다시 열어 주세요.')
+          res.end(JSON.stringify(stars.handle(user,input,content)))
+          return
+        }
         res.end(JSON.stringify(handleSpace(user, input)))
         return
       }
@@ -386,6 +223,9 @@ export function online(db: GameDB, execute: PairCall, photos: PhotoStorage, cont
         throw Error('연결된 계정으로 로그인해 주세요.')
       if (input.action === 'write' && input.id && !Number.isSafeInteger(input.entry?.version))
         throw new HttpError('최신 글을 다시 열어 수정해 주세요.', 409)
+      // The internal legacy loader accepts trusted snapshots. A guest token can
+      // later be claimed by an account, so HTTP sync may only open an empty seat.
+      if(input.wallet) input.wallet={earned:0,owned:false,wearing:[false,false]}
       const result = execute(input, user?.member ?? undefined, user?.id)
       mark(res, user?.id, featureOf(input))
       res.end(JSON.stringify(result))
@@ -406,8 +246,17 @@ export function online(db: GameDB, execute: PairCall, photos: PhotoStorage, cont
       }
     } catch (e) {
       if (res.writableEnded) return
-      res.statusCode = e instanceof HttpError ? e.status :
-        e instanceof Error && e.message.startsWith('PostgreSQL') ? 503 : 400
+      if(e instanceof AlmostReady){
+        res.statusCode=409
+        res.end(JSON.stringify({retryAfter:e.delay}))
+        return
+      }
+      res.statusCode =
+        e instanceof HttpError
+          ? e.status
+          : e instanceof Error && e.message.startsWith('PostgreSQL')
+            ? 503
+            : 400
       res.end(
         JSON.stringify({
           error: e instanceof Error && /[가-힣]/.test(e.message) ? e.message : '기록을 처리하지 못했어요.',
@@ -419,6 +268,7 @@ export function online(db: GameDB, execute: PairCall, photos: PhotoStorage, cont
     handle,
     attach,
     close() {
+      clearInterval(cleanupTimer)
       clearInterval(timer)
       for (const socket of sockets.keys()) socket.terminate()
       ws.close()

@@ -34,7 +34,7 @@ flowchart TB
   subgraph Server["서버 (Node.js · server/start.ts)"]
     HTTP["HTTP API\n/api/account · /api/pair\n/api/space · /api/photo/:id"]
     WS["WebSocket 브로커\n/api/live"]
-    Core["비즈니스·권한 엔진\nserver/online.ts · server/pair.ts\nserver/accounts.ts · server/spaces.ts"]
+    Core["비즈니스·권한 엔진\nserver/online.ts · server/pair.ts\nserver/accounts.ts · server/spaces.ts · server/personalSpace.ts"]
     DB[("SQLite DB\npair.sqlite (WAL)\n+ photoStorage")]
   end
 
@@ -186,7 +186,7 @@ sequenceDiagram
   S-->>B: 최신 Pair 상태 반영 (3D 씬 & UI 업데이트)
 ```
 
-### 서버 API 및 보안 경계 (`server/start.ts`, `server/online.ts`, `server/accounts.ts`)
+### 서버 API 및 보안 경계 (`server/start.ts`, `server/online.ts`, `server/personalSpace.ts`, `server/accounts.ts`)
 - **HTTP 엔드포인트**:
   - `GET /healthz`: 헬스 체크
   - `POST /api/account`: 회원가입·로그인·비밀번호 정책 검증·세션 관리

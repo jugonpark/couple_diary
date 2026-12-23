@@ -2,7 +2,7 @@ import type { StageCulinaryConfig } from './campDinner.ts'
 import type { Point } from '../pair.ts'
 
 export const CAMP_TABLE_POS: Point = [-0.08, -0.82]
-export const CAMP_BASKET_POS: Point = [1.02, -0.74]
+export const CAMP_BASKET_POS: Point = [1.67, -0.9]
 
 // ---------------------------------------------------------------------------
 // Stage 2: 바닷가 캠핑 (캠핑 저녁 — 기존 구현 100% 유지)
@@ -41,7 +41,7 @@ export const beachCampConfig: StageCulinaryConfig = {
       id: 'spot-seafood',
       name: '해변 통발',
       category: 'seafood',
-      mapPosition: [2.18, -0.25],
+      mapPosition: [1.92, -3.38],
       subtitle: '방금 파도 끝에서 건져 올린 싱싱한 해산물',
       ingredientIds: ['shrimp', 'clam'],
     },
@@ -49,7 +49,7 @@ export const beachCampConfig: StageCulinaryConfig = {
       id: 'spot-meat',
       name: '캠핑 아이스박스',
       category: 'meat',
-      mapPosition: [-1.42, 0.35],
+      mapPosition: [-3.25, 0.68],
       subtitle: '숯불에 굽기 좋게 손질해 둔 캠핑 고기',
       ingredientIds: ['beef-skewer', 'sausage'],
     },
@@ -57,7 +57,7 @@ export const beachCampConfig: StageCulinaryConfig = {
       id: 'spot-veggie',
       name: '모래밭 채소 상자',
       category: 'veggie',
-      mapPosition: [-1.32, 1.55],
+      mapPosition: [-4.25, 2.68],
       subtitle: '아삭하게 씻어 담아 온 제철 채소',
       ingredientIds: ['tomato', 'asparagus'],
     },
@@ -65,7 +65,7 @@ export const beachCampConfig: StageCulinaryConfig = {
       id: 'spot-spice',
       name: '모닥불 허브 바구니',
       category: 'spice',
-      mapPosition: [1.35, 0.95],
+      mapPosition: [2.12, 1.35],
       subtitle: '저녁 향기를 완성해 줄 허브와 갈릭 버터',
       ingredientIds: ['rosemary', 'garlic-butter'],
     },

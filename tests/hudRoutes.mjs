@@ -66,6 +66,7 @@ try {
     await button(dialog, '닫기').first().click()
     await page.waitForSelector('dialog[aria-label="둘만의 집"][open]')
     await button(dialog,width<=760?'여행 떠나기':'닫기').first().click()
+    if (width<=760) await button(page, '공원').click()
     await dialog.waitFor({ state: 'hidden' })
     await page.waitForSelector('.hud-shell')
     await inspect('.hud-shell', 'travel')
@@ -96,6 +97,7 @@ try {
       else assert.equal(title, expected)
       if (title === '둘만의 집') await page.waitForSelector('.house-tabs',{state:'attached'})
       await button(dialog,width<=760&&title==='둘만의 집'?'여행 떠나기':'닫기').first().click()
+      if (width<=760&&title==='둘만의 집') await button(page, '공원').click()
       await dialog.waitFor({ state: 'hidden' })
     }
     await tapMenu()

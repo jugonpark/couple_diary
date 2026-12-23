@@ -29,7 +29,7 @@ export const species = habitats.flatMap((_, stage) => {
       [0xb49963, 0x86b2a1, 0xb78675][stage],
       true,
     ),
-    make(2, ['민물담치', '콩재첩', '진주조개'][stage], 0xb594e1, true),
+    make(2, ['황금 도토리', '금빛 종이배', '진주조개'][stage], 0xb594e1, true),
     ...seasons.map((season, i) => ({
       ...make(
         0,

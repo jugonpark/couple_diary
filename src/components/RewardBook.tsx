@@ -58,7 +58,7 @@ export function RewardBook({ diary, walk, garden, gardenHint, question }: Props)
         onClick={() =>
           run(
             { action: 'claimPrize', prize: kind, answerDay: pass!.day },
-            '별 조각 ' + prizes[kind] + '개를 받았어요!',
+            (kind==='attendance'?'별 조각 ':'우리 핑크별 ') + prizes[kind] + '개를 받았어요!',
           )
         }
       >
@@ -69,7 +69,7 @@ export function RewardBook({ diary, walk, garden, gardenHint, question }: Props)
           </>
         ) : (
           <>
-            <Star size={15} fill="#ffd473" />+{prizes[kind]} 받기
+            <Star size={15} fill={kind==='attendance'?'#ffd473':'#ff86a5'} />{kind==='attendance'?'별 조각':'핑크별'} +{prizes[kind]} 받기
           </>
         )}
       </button>
@@ -220,7 +220,7 @@ export function RewardBook({ diary, walk, garden, gardenHint, question }: Props)
                   : '오늘의 질문에 각자 한 줄씩 답해요.'}
         </small>
         <div className="book-row">
-          <span>한 사람당 ★ {prizes.quest}</span>
+          <span>한 사람당 핑크별 {prizes.quest}개</span>
           {pass.done ? (
             collect('quest')
           ) : (

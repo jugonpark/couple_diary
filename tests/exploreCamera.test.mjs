@@ -22,15 +22,35 @@ test('travel camera rests through small motions and keeps similar lag at 30 and 
 test('all three islands allow exploration before collecting stamps', () => {
   for (let stage = 0; stage < 3; stage++) {
     assert.deepEqual(limit([-9, 2], stage), [-9, 2])
-    for (const point of [
-      [9, 2],
-      [0, -6],
-      [0, 12],
-      [-6, -4],
-    ]) {
+    const points =
+      stage === 2
+        ? [
+            [9, 2],
+            [0, -4.5],
+            [0, 9],
+            [-6, -3.5],
+          ]
+        : stage === 1
+          ? [
+              [9, 2],
+              [0, -4.2],
+              [0, 12],
+              [-6, -1.8],
+            ]
+          : [
+              [9, 2],
+              [0, -6],
+              [0, 12],
+              [-6, -4],
+            ]
+    for (const point of points) {
       for (const stamps of [0, 1, 3]) assert.deepEqual(limit(point, stage, stamps), point)
     }
   }
+  // Han River keeps characters south of the riverside railing; Beach keeps them out of the sea and off the road.
+  assert.ok(limit([0, -6], 1)[1] > -5.1)
+  assert.ok(limit([0, -6], 2)[1] > -5.1)
+  assert.ok(limit([0, 12], 2)[1] < 9.5)
 })
 
 import { meetingPoint, walkTo } from '../src/travel/nearby.ts'

@@ -85,7 +85,7 @@ export function Passport({ diary, back, enter }: Props & { enter: () => void }) 
         return (
           <div className="pass-gift" key={i}>
             <span>
-              {need}곳 · 별 조각 {amount}개
+              {need}곳 · 핑크별 {amount}개
             </span>
             <button
               disabled={busy || taken || n < need}
@@ -93,7 +93,7 @@ export function Passport({ diary, back, enter }: Props & { enter: () => void }) 
                 set(true)
                 try {
                   if (await diary.command({ action: 'redeemPassport', milestone: i }))
-                    say('별 조각 ' + amount + '개를 받았어요.')
+                    say('우리 핑크별 ' + amount + '개를 받았어요.')
                 } finally {
                   set(false)
                 }

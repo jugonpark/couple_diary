@@ -18,7 +18,9 @@ const GardenWalk = lazy(async () => ({ default: (await import('./garden/GardenWa
 import { spokenOff } from './Companion'
 import { useSnapshots } from './journal/Diary'
 import { useDiary } from './journal/useDiary'
-import { bootstrap, deviceKey } from './account'
+import SoloOnboarding from './components/SoloOnboarding'
+import { bootstrap, deviceKey, legacyKey, viewer } from './account'
+import {useStarWallet} from './useStarWallet'
 import { recoverBackup } from './personalBackup'
 import { grow } from './growth'
 import './growth.css'
@@ -33,9 +35,14 @@ import { type Portrait } from './garden/FlowerStudio'
 import { type Moment } from './moments'
 import { animals, defaultProfiles, species, validProfile, type Profiles } from './pair'
 
-import { wallet } from './game'
+import { wallet, travelExperience } from './game'
+import { collectionOf } from './accountProgress'
+import { useAccountProgress } from './useAccountProgress'
 import { gardenSpent, type GoodId } from './shop/gardenShop'
 import { furnitureSpent, type ProductId } from './shop/interior'
+import type { YardPropItemId } from './shop/yardCatalog'
+import type { YardActionOutcome } from './shop/pendingYard'
+import type { YardPropOwner } from './home/yard'
 import { spent, wardrobe, dressed, has, type Product, type Outfits } from './shop/wardrobe'
 import { names, periodAt } from './day'
 import { Sky } from './art'
@@ -167,7 +174,11 @@ function useTrip() {
   const [campMenuOpen, setCampMenuOpen] = useState(false)
   const [testsOpen, setTestsOpen] = useState(false)
   const [target, aim] = useState<Target>({ index: 0, x: 0, y: 0 })
-  const diary = useDiary(game, recordJournal, (stars) => send({ type: 'lifeReward', stars }), photos => {
+  const diary = useDiary(game, recordJournal, (stars,change) => {
+    const position=world.current?.trailPosition()
+    const point='stage' in change && position?.stage===change.stage ? position.point : undefined
+    send({type:'lifeReward',stars,change,point})
+  }, photos => {
     current.current = {...current.current, photos}
     setGame(current.current)
   })
@@ -178,14 +189,49 @@ function useTrip() {
     query.addEventListener('change', resize)
     return () => query.removeEventListener('change', resize)
   }, [])
-  const [personal, setPersonal] = useState(mobile)
+  const [personal, setPersonal] = useState(true)
+  const linked = !!diary.pair && !diary.pair.invite && !diary.pair.departed
+  const [visitOpen, setVisitOpen] = useState(false)
+  const [visitEnded, setVisitEnded] = useState(false)
+  const visitReason = !diary.token || diary.pair?.departed ? '커플로 연결한 뒤 방문할 수 있어요.'
+    : diary.syncFailed ? '연결을 확인한 뒤 다시 시도해 주세요.'
+    : !diary.pair ? '연결 상태를 확인하고 있어요.'
+    : diary.pair.invite ? '상대가 초대를 수락하면 방문할 수 있어요.'
+    : !diary.pair.spaces?.guestRoom ? '상대가 아직 집을 공개하지 않았어요.'
+    : ''
+  const inPersonalHouse = personal && modal === '둘만의 집'
+  const visitingPartner = visitOpen && !visitReason && inPersonalHouse
+  // Only a complete, still-linked snapshot can confirm withdrawal. Missing data also blocks viewing.
+  const revoked = inPersonalHouse && linked && !!diary.token && !diary.syncFailed &&
+    diary.pair?.spaces?.guestRoom === null
+  useEffect(() => {
+    if (!visitOpen || visitingPartner) return
+    setVisitOpen(false)
+    if (revoked) setVisitEnded(true)
+  }, [visitOpen, visitingPartner, revoked])
+  useEffect(() => {
+    if (!visitEnded) return
+    if (!inPersonalHouse || !linked) {
+      setVisitEnded(false)
+      return
+    }
+    const timer = window.setTimeout(() => setVisitEnded(false), 8000)
+    return () => window.clearTimeout(timer)
+  }, [visitEnded, inPersonalHouse, linked])
+  function showPartner() {
+    if (visitReason) return
+    openHouse(false)
+    setVisitEnded(false)
+    setVisitOpen(true)
+  }
   const [base, baseTo] = useState(location.hash !== '#travel')
   useEffect(() => {
     if (base && !modal && !diary.walking && !diary.visiting) setModal('둘만의 집')
     if (base && diary.walking) baseTo(false)
-    if (base && modal === '둘만의 집') diary.enterHome(diary.token && !personal ? 'shared' : 'personal')
+    if (!personal && !linked) setPersonal(true)
+    if (base && modal === '둘만의 집') diary.enterHome(linked && !personal ? 'shared' : 'personal')
     else if (modal !== '둘만의 집') diary.enterHome(null)
-  }, [base, modal, diary.token, diary.walking, diary.visiting, personal])
+  }, [base, modal, linked, diary.walking, diary.visiting, personal])
   async function travel(stage: number) {
     // Leaving home never moves the other member. WalkBar owns explicit shared trips.
     diary.walk(false)
@@ -196,9 +242,15 @@ function useTrip() {
     world.current?.select(diary.pair?.role ?? 0)
   }
   function openHouse(shared: boolean) {
+    setVisitOpen(false)
+    document.getElementById('trip-menu')?.hidePopover()
+    if (shared && !linked) {
+      openDiary(true)
+      return
+    }
     setPersonal(!shared)
     diary.walk(false)
-    baseTo(mobile || shared || !diary.token)
+    baseTo(true)
     diary.setError('')
     diary.enterHome(shared ? 'shared' : 'personal')
     setModal('둘만의 집')
@@ -260,6 +312,35 @@ function useTrip() {
   const profiles = diary.pair?.profiles ?? personalCast
   const friendKey = (index: number) => index + '-' + profiles[index].species
   const snapshots = useSnapshots(game)
+  const points=useMemo(()=>{
+    const result={...game.growthPoints}
+    const entries=[...diary.personal,...snapshots]
+    personalCast.forEach((p,i)=>{
+      const id=i+'-'+p.species
+      const score=grow(p,entries,game.day,0,diary.pair?[]:campDinner.state.dishes).points
+      if(score) result[id]=Math.max(result[id]??0,score)
+    })
+    return result
+  },[game.growthPoints,game.day,diary.personal,snapshots,personalCast,!!diary.pair,campDinner.state.dishes])
+  const collection=collectionOf(diary.house,diary.life)
+  const progress=useAccountProgress({
+    cast:personalCast,xp:travelExperience(game),friends:game.friends,points,...collection,
+  },castKey,saved=>{
+    const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b)
+    const g=current.current
+    // Wallet hydration may replace the game while the progress request is in flight.
+    if (storageError || !same(g.friends,game.friends) || !same(g.growthPoints,game.growthPoints)) return false
+    if (!same(saved.cast,personalCast) && !saveCast(saved.cast)) return false
+    const {marks,rare,seen,unlocked}=saved
+    if (!same(collection,{marks,rare,seen,unlocked}) && !diary.restoreCollection(saved)) return false
+    if (g.travelXp!==saved.xp || !same(g.friends,saved.friends) || !same(g.growthPoints,saved.points)) {
+      const next={...g,travelXp:Math.max(g.travelXp??0,saved.xp),friends:saved.friends,growthPoints:saved.points}
+      if(!save(next)) return false
+      current.current=next
+      setGame(next)
+    }
+    return true
+  })
   const memories = useMemo(
     () => together?.entries ?? [...diary.personal, ...snapshots],
     [together?.entries, diary.personal, snapshots],
@@ -273,6 +354,7 @@ function useTrip() {
           game.day,
           together?.bond.total ?? friendship(game, friendKey(i)).total,
           together?.campDinner.dishes ?? (diary.pair ? [] : campDinner.state.dishes),
+          together ? 0 : game.growthPoints?.[friendKey(i)],
         ),
       ),
     [
@@ -280,6 +362,7 @@ function useTrip() {
       memories,
       game.day,
       game.friends,
+      game.growthPoints,
       together?.bond.total,
       together?.campDinner.dishes,
       !!diary.pair,
@@ -411,6 +494,7 @@ function useTrip() {
   const [editing, edit] = useState(false)
   const current = useRef(game),
     enabled = useRef(false)
+  const bank=useStarWallet(game,current,setGame,save,diary.pair?.personalWallet)
   const canvas = useRef<HTMLCanvasElement>(null),
     world = useRef<ReturnType<typeof startWorld> | null>(null)
   const list = useRef<HTMLDivElement>(null)
@@ -489,7 +573,8 @@ function useTrip() {
   }, [modal, visiting,diary.onIsland])
   const opened = trailOpen(together?.house ?? diary.house, place)
   useEffect(() => world.current?.trail(trailCount, opened), [trailCount, opened, place, base])
-  const clockDelay = game.end !== null || diary.house.cooking ? 250 : visiting || modal ? 1000 : 5000
+  const clockDelay =
+    game.end !== null || diary.house.cooking ? 250 : visiting ? 1000 : modal === '둘만의 집' ? 15000 : 5000
   useEffect(() => {
     const tick = () => send({ type: 'tick' })
     const id = window.setInterval(tick, clockDelay)
@@ -565,7 +650,7 @@ function useTrip() {
   useEffect(() => world.current?.setOutfits(outfits), [outfits])
   useEffect(() => {
     const p = diary.pair
-    if (!p?.wallet) return
+    if (viewer || !p?.wallet) return
     const g = current.current
     const earned = Math.max(wallet(g).earned, p.wallet.earned)
     const stars =
@@ -595,7 +680,56 @@ function useTrip() {
     setGame(next)
     if (!save(next)) warn('브라우저 저장 공간을 확인해 주세요.')
   }, [diary.pair])
+  async function buyYardProp(
+    item: YardPropItemId,
+    owner: YardPropOwner,
+    requestId: string,
+  ): Promise<YardActionOutcome> {
+    if (owner === 'shared') {
+      if (!diary.pair) return { status: 'rejected', error: '커플 연결을 확인해 주세요.' }
+      return diary.runSharedYardAction({ action: 'buyYardProp', item, requestId })
+    }
+    if (!viewer) {
+      const error = '로그인 후 마당 소품을 구매할 수 있어요.'
+      diary.setError(error)
+      return { status: 'rejected', error }
+    }
+    await bank.refresh()
+    const res = await diary.buyPersonalYardProp(item, requestId)
+    if (res.status === 'ok') await bank.refresh()
+    return res
+  }
+  async function expandIsland(
+    owner: YardPropOwner,
+    targetTier: 2 | 3,
+    requestId: string,
+  ): Promise<YardActionOutcome> {
+    if (owner === 'shared') {
+      if (!diary.pair) return { status: 'rejected', error: '커플 연결을 확인해 주세요.' }
+      return diary.runSharedYardAction({ action: 'expandIsland', targetTier, requestId })
+    }
+    if (!viewer) {
+      const error = '로그인 후 섬을 확장할 수 있어요.'
+      diary.setError(error)
+      return { status: 'rejected', error }
+    }
+    await bank.refresh()
+    const res = await diary.expandPersonalIsland(targetTier, requestId)
+    if (res.status === 'ok') await bank.refresh()
+    return res
+  }
+  async function refreshYardState(owner: YardPropOwner): Promise<boolean> {
+    if (owner === 'shared') {
+      if (!diary.pair) return false
+      return diary.command({ action: 'sync' })
+    }
+    if (!viewer) return false
+    await bank.refresh()
+    return diary.syncPersonalYard(true)
+  }
   async function buyFurniture(item: ProductId) {
+    if(viewer && diary.token && current.current.commands?.length)await bank.refresh()
+    if(viewer && !diary.token)return bank.purchase('buyFurniture',{item,role:0})
     if (diary.token)
       return (
         !!diary.pair &&
@@ -613,6 +747,8 @@ function useTrip() {
     return true
   }
   async function buyDecor(item: GoodId) {
+    if(viewer && diary.token && current.current.commands?.length)await bank.refresh()
+    if(viewer && !diary.token)return bank.purchase('buyDecor',{item,role:0})
     if (diary.token) {
       if (!diary.pair) return false
       return (
@@ -627,7 +763,9 @@ function useTrip() {
     return true
   }
   async function purchase(role: 0 | 1, product: Product, wear?: boolean) {
+    if(viewer && diary.token && current.current.commands?.length)await bank.refresh()
     const item = product.id
+    if(viewer && !diary.token)return bank.purchase(wear===undefined?'buy':'wear',{item,role,wear})
     if (diary.token) {
       if (!diary.pair || diary.pair.role !== role) return false
       if (wear !== undefined) return diary.command({ action: 'wear', item, wear })
@@ -722,9 +860,10 @@ function useTrip() {
     setCampMenuOpen,
     testsOpen,
     setTestsOpen,
-    diary,
+    diary:{...diary,progress,bank},
     baseTo,
     openHouse,
+    visitingPartner, visitReason, showPartner, visitEnded,
     campDinner,
     together,
     pilot,
@@ -816,6 +955,9 @@ function useTrip() {
     saveCampDishToDiary,
     outfits,
     buyFurniture,
+    buyYardProp,
+    expandIsland,
+    refreshYardState,
     purchase,
     savedGift,
     feelings,
@@ -830,6 +972,36 @@ function useTrip() {
   }
 }
 export type TripController = ReturnType<typeof useTrip>
+function needsGuestSetup() {
+  if (viewer || resumePair || location.hash === '#travel') return false
+  try {
+    return ![castKey, key, 'our-trip-notes', legacyKey, 'our-trip-progress-cast-v1'].some(
+      name => localStorage.getItem(deviceKey(name)) !== null,
+    )
+  } catch {
+    // Do not replace a profile when its storage cannot be read.
+    return false
+  }
+}
+
+function Entry() {
+  const [setup, showSetup] = useState(needsGuestSetup)
+  if (!setup) return <App />
+  return <SoloOnboarding initialSpecies="bear" initialNickname="" onComplete={({species, nickname})=>{
+    const cast = defaultProfiles(species, species === 'raccoon' ? 'bear' : 'raccoon')
+    cast[0].nickname = nickname.trim()
+    if (!validProfile(cast[0])) return false
+    try {
+      if (needsGuestSetup()) localStorage.setItem(deviceKey(castKey), JSON.stringify(cast))
+      else if (!localStorage.getItem(deviceKey(castKey))) return false
+    } catch {
+      return false
+    }
+    showSetup(false)
+    return true
+  }} />
+}
+
 function App() {
   const trip = useTrip()
   const {
@@ -942,7 +1114,7 @@ function App() {
         <Suspense fallback={null}>
           <GardenWalk
             shop={{
-              stars: game.stars,
+              stars: gardenPair?.pinkStars??game.stars,
               owned: gardenPair?.sharedItems ?? game.gardenItems,
               buy: buyDecor,
             }}
@@ -998,7 +1170,7 @@ void Promise.all([bootstrap(),loadContent()]).then(() => {
       return
     }
   }
-  root.render(<App />)
+  root.render(<Entry />)
   if (new URLSearchParams(location.search).get('measure') === '1')
     void import('./betaMeasure').then(module => module.installMeter())
 })

@@ -28,6 +28,8 @@ import {
   benchWidth,
   benchTop,
   benchFront,
+  nearestBench,
+  stageBenches,
   bloomTime,
   gardens,
   interact,
@@ -56,7 +58,7 @@ import { floorAt } from '../characters/travelFeet'
 import { talkPose } from '../characters/talkGaze'
 import { dialogueFace, deliveryAt, shyGlance } from '../characters/dialogueArt'
 import { figureHeights, isNewAnimal } from '../characters/cast'
-import { emptyCampDinnerState, getStageCulinary, spotById, type CampDinnerState } from '../cooking/campDinner'
+import { emptyCampDinnerState, getStageCulinary, type CampDinnerState } from '../cooking/campDinner'
 import {
   campAnchorsEqual,
   createCampScene,
@@ -106,11 +108,11 @@ export function startWorld(
   const sun = new T.DirectionalLight(0xffefd6, 2.28)
   sun.position.set(4, 10, 1)
   sun.castShadow = true
-  Object.assign(sun.shadow.camera, { left: -7.5, right: 7.5, top: 7.5, bottom: -7.5, near: 1, far: 23 })
-  sun.shadow.mapSize.set(1024, 1024)
-  sun.shadow.bias = -0.00025
-  sun.shadow.normalBias = 0.024
-  sun.shadow.radius = 3
+  Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 18, bottom: -18, near: 1, far: 48 })
+  sun.shadow.mapSize.set(2048, 2048)
+  sun.shadow.bias = -0.00035
+  sun.shadow.normalBias = 0.028
+  sun.shadow.radius = 3.5
   const ambient = skyLight(2.04)
   const rim = rimLight()
   scene.add(ambient, sun, rim)
@@ -155,14 +157,14 @@ export function startWorld(
     const cfg = getStageCulinary(stage)
     let dest: Point
     if (target.kind === 'table') {
-      dest = limit([cfg.tablePos[0], Math.max(-0.2, Math.min(2.2, cfg.tablePos[1] + 0.62))], stage)
+      dest = limit([cfg.tablePos[0], cfg.tablePos[1] + 0.72], stage)
     } else if (target.kind === 'basket') {
-      dest = limit([cfg.basketPos[0], Math.max(-0.2, Math.min(2.2, cfg.basketPos[1] + 0.56))], stage)
+      dest = limit([cfg.basketPos[0], cfg.basketPos[1] + 0.64], stage)
     } else {
-      const spot = spotById(target.spotId)
+      const spot = cfg.spots.find((s) => s.id === target.spotId)
       if (!spot) return
       const [su, sv] = spot.mapPosition
-      dest = limit([su * 0.82, Math.max(-0.2, Math.min(2.2, sv))], stage)
+      dest = limit([su, sv + 0.64], stage)
     }
     go(dest, role)
   }
@@ -198,10 +200,7 @@ export function startWorld(
       readyForPhoto()
     )
       list.push('portrait')
-    if ((pair?.outing ?? local).seats[role] === null) {
-      if (!onPlaza(paths[role])) list.push('plaza')
-      else if (list.includes('hug') && onPlaza(paths[1 - role])) list.unshift('festival')
-    }
+    // Plaza system removed from travel outings for freer, clutter-free exploration.
     return list
   }
   function visitPlaza() {
@@ -357,20 +356,23 @@ export function startWorld(
       const kind=stage===0?'park':stage===1?'river':'beach'
       if(Math.hypot(u,v)>coastRadius(kind,Math.atan2(v,u))+.3)return
       if (active?.walk) return go([u, v], role)
-      if (onPlaza([u, v])) return visitPlaza()
       const [gu, gv] = gardens[stage]
       // A click on a raised prop projects beyond its base on the ground plane.
-      const place =
-        stage === 0 && Math.abs(u - bench[0]) < benchWidth / 2 && v < benchFront && v > -3.45
-          ? 'bench'
-          : Math.abs(u - gu) < 0.4 && v >= gv - 1.17 && v < gv + 0.25
-            ? 'garden'
-            : null
+      const hitBench = (stageBenches[stage] ?? []).find(
+        (b) => Math.abs(u - b[0]) < benchWidth / 2 && v < b[1] + 0.52 && v > b[1] - 2.2,
+      )
+      const place = hitBench
+        ? 'bench'
+        : Math.abs(u - gu) < 0.4 && v >= gv - 1.17 && v < gv + 0.25
+          ? 'garden'
+          : null
       const other = 1 - role
       go(
-        place
-          ? walkTo(place, stage, paths[role], paths[other], (pair?.outing ?? local).seats[other], trailCount)
-          : [u, v],
+        hitBench
+          ? walkTo('bench', stage, hitBench, paths[other], (pair?.outing ?? local).seats[other], trailCount)
+          : place
+            ? walkTo(place, stage, paths[role], paths[other], (pair?.outing ?? local).seats[other], trailCount)
+            : [u, v],
         role,
       )
     }
@@ -447,6 +449,7 @@ export function startWorld(
       generation: 0,
       seat: 0,
       seatX: 0,
+      seatFront: benchFront,
       bubble: button.querySelector('span')!,
       paper: null as ReturnType<typeof createPaper> | null,
     }
@@ -490,9 +493,11 @@ export function startWorld(
     rim.intensity = l.edge
     mist.color.setHex(l.mist)
     renderer.toneMappingExposure = l.exposure
-    if (time === 'day') sun.position.set(5, 9, 2)
-    if (time === 'dusk') sun.position.set(-7, 6, 3)
-    if (time === 'night') sun.position.set(2, 6, 5)
+    if (time === 'day') sun.position.set(5, 11, 2)
+    if (time === 'dusk') sun.position.set(-10, 4.2, -10)
+    if (time === 'night') sun.position.set(3, 8, 6)
+    // Physically consistent directional shadows: crisp in clear daylight/sunset, softened off in overcast rain/snow or dark night.
+    sun.castShadow = !overcast && time !== 'night'
     renderer.shadowMap.needsUpdate = true
     actors.forEach(({ paper }) => paper?.mesh.material.color.setHex(l.tint))
   }
@@ -923,9 +928,13 @@ export function startWorld(
       }
       const speed = Math.hypot(pt[0] - previousU, pt[1] - previousV) / Math.max(dt, 0.001)
       const moving = speed > 0.16 && !cue?.contact && !role?.pose && !relax && (!happy || reward < 0.52)
-      const seat = !cue && !happy && !relax && stage === 0 ? outingState.seats[i] : null
+      const seat = !cue && !happy && !relax && (stageBenches[stage]?.length ?? 0) > 0 ? outingState.seats[i] : null
       const actor = actors[i]
-      if (seat !== null) actor.seatX = seatX(seat)
+      if (seat !== null) {
+        const b = nearestBench(stage, pt) ?? bench
+        actor.seatX = seatX(seat, b)
+        actor.seatFront = b[1] + 0.38
+      }
       // Line up with the free seat before climbing; reverse the same arc on the way down.
       const lateral = actor.seatX - pt[0]
       const approach = Math.abs(lateral) / 3.5
@@ -936,7 +945,7 @@ export function startWorld(
       const resting = seated > 0.48
       const elevation = (benchTop - 0.055) * seated + 0.18 * Math.sin(Math.PI * seated)
       const u = pt[0] + lateral * T.MathUtils.smoothstep(phase, 0, approach + 0.1)
-      const v = T.MathUtils.lerp(pt[1], benchFront, seated)
+      const v = T.MathUtils.lerp(pt[1], actor.seatFront, seated)
       const [x, z] = iso(u, v)
       const picking = !cue && !happy && !relax && flower?.role === i && since < 1.1 && !moving && !seated
       const a = reward - i * 0.064
@@ -1158,7 +1167,7 @@ export function startWorld(
         pad.material.opacity = 0.54 * (1 - T.MathUtils.smoothstep(sole.y - y, 0, 0.065))
       })
       if (resting) {
-        const [sx, sz] = iso(u, benchFront - 0.23)
+        const [sx, sz] = iso(u, actor.seatFront - 0.23)
         shadow.position.set(sx, benchTop + 0.006, sz)
         shadow.scale.set(0.69, 0.29, 1)
       } else {
@@ -1377,15 +1386,10 @@ export function startWorld(
     renderer.shadowMap.needsUpdate = true
   }
   let houseOpen = false
-  renderer.setAnimationLoop(() => {
+  function renderFrame() {
     timer.update()
     const dt = Math.min(0.033, timer.getDelta())
-    if (
-      document.hidden ||
-      renderer.getContext().isContextLost() ||
-      houseOpen
-    )
-      return
+    if (renderer.getContext().isContextLost()) return
     t += dt
     if (garden) {
       if (camera.zoom !== desiredZoom) {
@@ -1461,9 +1465,19 @@ export function startWorld(
       : lead === null
         ? [0, 0]
         : paths[lead]
-    const [shift, depth] = tracking.follow(
-      u, v, dt, width / (2 * zoom), height * Math.sqrt(3) / (2 * zoom), reduceTravelMotion.matches,
+    const halfW = width / (2 * zoom)
+    const halfD = (height * Math.sqrt(3)) / (2 * zoom)
+    const [rawShift, rawDepth] = tracking.follow(
+      u, v, dt, halfW, halfD, reduceTravelMotion.matches,
     )
+    // Clamp camera pan inside the decorated scenic frame so walking near map edges never exposes empty outer voids.
+    const [boundU, minV, maxV] =
+      stage === 2 ? [18.4, -14.2, 15.6] : stage === 1 ? [17.2, -12.8, 13.8] : [16.5, -12.5, 12.8]
+    const maxShift = Math.max(0, boundU - halfW)
+    const shift = Math.max(-maxShift, Math.min(maxShift, rawShift))
+    const minDepth = Math.min(0, minV + halfD)
+    const maxDepth = Math.max(0, maxV - halfD)
+    const depth = Math.max(minDepth, Math.min(maxDepth, rawDepth))
     const nextTop = originTop - depth / Math.sqrt(3)
     const nextLeft = shift - width / 2
     if (Math.abs(camera.top - nextTop) + Math.abs(camera.left - nextLeft) > 0.001) {
@@ -1518,7 +1532,12 @@ export function startWorld(
       photo(shot.id, snapshot())
     }
     renderer.render(scene, camera)
-  })
+  }
+  function updateLoop() {
+    renderer.setAnimationLoop(disposed || houseOpen || document.hidden ? null : renderFrame)
+  }
+  document.addEventListener('visibilitychange', updateLoop)
+  updateLoop()
   return {
     adjust,
     gardenPhoto(u: number, v: number, span: number) {
@@ -1584,8 +1603,10 @@ export function startWorld(
       profiles = next
     },
     setPaused(value: boolean) {
-      if (value && !houseOpen) travelIdle = idleTogether('travel')
+      if (houseOpen === value) return
+      if (value) travelIdle = idleTogether('travel')
       houseOpen = value
+      updateLoop()
     },
     setFeelings(next: Feeling[], disabled: boolean, blocked: boolean, connected: boolean, joined: boolean) {
       feelings = next
@@ -1735,6 +1756,7 @@ export function startWorld(
     dispose() {
       disposed = true
       leaveGarden()
+      document.removeEventListener('visibilitychange', updateLoop)
       renderer.setAnimationLoop(null)
       timer.dispose()
       observer.disconnect()

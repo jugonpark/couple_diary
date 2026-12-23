@@ -59,12 +59,21 @@ test('butterflies perch on separate flowers and lift between them with mirrored 
   const flowers = Array.from({ length: 13 }, (_, i) => new T.Vector3(i, 0.39, 0))
   const body = new T.Group(),
     wings = [new T.Group(), new T.Group()]
+  const perchedX = []
+  // 9.2s cycle with 0.34 perch pause and 3.7-cycle stagger between butterflies:
+  // i=0 perches at t=0 (clock=0.0) and lifts at t=6 (clock=0.652);
+  // i=1 perches at t=2.8 (clock=4.004) and lifts at t=0 (clock=3.7).
+  const timings = [
+    { perch: 0, flight: 6 },
+    { perch: 2.8, flight: 0 },
+  ]
   for (let i = 0; i < 2; i++) {
-    butterflyFlight(0, i, flowers, body, wings)
-    assert.equal(body.position.x, 6 * i)
+    butterflyFlight(timings[i].perch, i, flowers, body, wings)
+    perchedX.push(body.position.x)
     const height = body.position.y
-    butterflyFlight(2, i, flowers, body, wings)
+    butterflyFlight(timings[i].flight, i, flowers, body, wings)
     assert.ok(body.position.y > height + 0.32)
     assert.equal(wings[0].rotation.y, -wings[1].rotation.y)
   }
+  assert.notEqual(perchedX[0], perchedX[1])
 })

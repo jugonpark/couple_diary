@@ -126,18 +126,24 @@ export function butterflyFlight(
   body: T.Group,
   wings: T.Group[],
 ) {
-  const clock = t / 3.45 + index * (Math.floor(flowers.length / 2) + 0.12)
+  if (!flowers.length) return
+  // Gentle, realistic butterfly flight speed visiting nearby flowers with soft lazy wingbeats and perching pauses.
+  const n = flowers.length
+  const clock = t / 9.2 + index * 3.7
   const step = Math.floor(clock)
-  const start = flowers[step % flowers.length],
-    end = flowers[(step + 1) % flowers.length]
-  const phase = T.MathUtils.smoothstep(clock - step, 0.21, 1)
+  const start = flowers[(step + index * 4) % n]
+  const end = flowers[(step + 1 + index * 4) % n]
+  const phase = T.MathUtils.smoothstep(clock - step, 0.34, 1)
   const arc = sin(PI * phase)
   body.position.lerpVectors(start, end, phase)
-  body.position.y += 0.125 + arc * (0.59 + 0.113 * sin(5 * t))
-  body.position.x += 0.23 * arc * sin(3 * t + index)
-  body.position.z += 0.17 * arc * cos(2.3 * t)
-  body.rotation.set(0.13 * arc, PI / 4 + 0.29 * sin(2 * t + index), 0.24 * arc * sin(t * 3), 'YXZ')
-  const flap = 0.4 + 0.27 * arc + (0.16 + 0.42 * arc) * sin(25 * t + index)
+  body.position.y += 0.14 + arc * (0.58 + 0.12 * sin(2.6 * t + index))
+  body.position.x += 0.32 * arc * sin(1.5 * t + index * 1.9)
+  body.position.z += 0.26 * arc * cos(1.2 * t + index * 1.3)
+  const dx = end.x - start.x
+  const dz = end.z - start.z
+  const heading = Math.atan2(dx, dz)
+  body.rotation.set(0.12 * arc, heading + 0.24 * sin(1.3 * t + index), 0.18 * arc * sin(t * 1.9), 'YXZ')
+  const flap = 0.28 + 0.22 * arc + (0.12 + 0.38 * arc) * sin(13 * t + index)
   wings[0].rotation.y = flap
   wings[1].rotation.y = -flap
 }

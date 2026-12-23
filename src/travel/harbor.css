@@ -1,4 +1,4 @@
-dialog[aria-label='둘만의 집']:has(.house-view) {
+dialog[data-house]:has(.house-view) {
   --paper: var(--surface);
   --lift: var(--shadow-soft);
   width: 100vw;
@@ -276,7 +276,7 @@ dialog[aria-label='둘만의 집']:has(.house-view) {
   }
 }
 @media (max-width: 900px) {
-  dialog[aria-label='둘만의 집']:has(.house-view) {
+  dialog[data-house]:has(.house-view) {
     & h2 {
       font-size: 18px;
       padding: 6px 12px;
@@ -374,7 +374,7 @@ dialog[aria-label='둘만의 집']:has(.house-view) {
   }
 }
 @media (max-height: 730px) and (max-width: 900px) {
-  dialog[aria-label='둘만의 집']:has(.house-view) {
+  dialog[data-house]:has(.house-view) {
     & .house-tabs {
       width: 110px;
       grid-template-columns: 1fr 1fr;
@@ -393,7 +393,7 @@ dialog[aria-label='둘만의 집']:has(.house-view) {
   }
 }
 @media (max-height: 550px) and (orientation: landscape) {
-  dialog[aria-label='둘만의 집']:has(.house-view) {
+  dialog[data-house]:has(.house-view) {
     & h2 {
       font-size: 16px;
       padding: 5px 8px;

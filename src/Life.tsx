@@ -6,7 +6,6 @@ import {
   MessageCircleHeart,
   Footprints,
   TicketCheck,
-  LockKeyhole,
   ChevronRight,
   Shell,
   Flower2,
@@ -16,7 +15,7 @@ import {
 } from 'lucide-react'
 import type { DiaryState } from './journal/useDiary'
 import { IslandHunt } from './components/IslandHunt'
-import { sites, stamps, nearbySite, journey, discoveries, fishing } from './travel/trails'
+import { sites, stamps, nearbySite, discoveries, fishing } from './travel/trails'
 import { destinations, traveler } from './game'
 import { Portrait, ParcelKey, ProfileCard, JourneyList } from './components/Explorer'
 import type { TripController } from './main'
@@ -152,20 +151,18 @@ export function TrailGuide({
 }) {
   const pair = d.walking ? d.pair : null
   const home = pair?.house ?? d.house
-  const count = stamps(home)
   const location = position()
   const near =
     location?.stage === stage ? sites.findIndex((_, i) => nearbySite(stage, i, location.point)) : -1
   const [msg, say] = useState('')
-  const [busy, wait] = useState(false)
   const role = pair?.role ?? 0
-  const quest = journey(home, stage, role)
   const [spot, updateSpot] = useState(() =>
     discoveries.findIndex(
       (_, j) => location?.stage === stage && nearbySite(stage, j + fishing, location.point),
     ),
   )
-  const [explore, tab] = useState<boolean|'book'>(spot >= 0)
+  // Default to live exploration (fishing pier + random shoreline foraging) instead of the legacy locked checklist.
+  const [explore, tab] = useState<boolean | 'book'>(true)
   useEffect(() => {
     const id = window.setInterval(() => {
       const pos = position()
@@ -175,82 +172,58 @@ export function TrailGuide({
     }, 250)
     return () => window.clearInterval(id)
   }, [stage, position])
+  const landmarkName = ['반딧불이 등불', '도심 야경 망원경', '등대 전망대'][stage] ?? '전망대'
+  const landmarkHint = [
+    '저녁이 되면 공원 남쪽 나무 등불에 따뜻한 빛이 들어와요.',
+    '밤이 되면 한강 건너 도심 야경과 강물 반사를 망원경 앞에서 감상해 보세요.',
+    '밤이 되면 해변 등대가 불빛을 비추며 파도를 밝혀요.',
+  ][stage]
+  const exploreDone = discoveries.filter((_, i) => home.marks?.[stage + '-' + (i + fishing)]).length
   return (
     <div className="trail-guide">
       <b>
         <Footprints size={20} />
-        {destinations[stage]} · 도장 {count}개
+        {destinations[stage]}
       </b>
       <div className="hunt-tabs">
-        <button aria-pressed={!explore} onClick={() => tab(false)}>
-          여행 퀘스트
+        <button aria-pressed={explore === true} onClick={() => tab(true)}>
+          탐색 · 낚시 ({exploreDone}/5)
         </button>
-        <button aria-pressed={explore==='book'} onClick={()=>tab('book')}>생물 도감</button>
-        <button aria-pressed={explore===true} onClick={() => tab(true)}>
-          섬 탐험 · {discoveries.filter((_, i) => home.marks?.[stage + '-' + (i + fishing)]).length}/5
+        <button aria-pressed={explore === 'book'} onClick={() => tab('book')}>
+          생물 도감
+        </button>
+        <button aria-pressed={!explore} onClick={() => tab(false)}>
+          명소 기록
         </button>
       </div>
-      {explore==='book' ? <NatureBook home={home} role={role} now={pair?.serverNow??Date.now()} stage={stage}/> : explore ? (
+      {explore === 'book' ? (
+        <NatureBook home={home} role={role} now={pair?.serverNow ?? Date.now()} stage={stage} />
+      ) : explore ? (
         <IslandHunt d={d} stage={stage} spot={spot} position={position} go={go} />
       ) : (
         <>
           <div className="quest-story" role="status">
-            <small>
-              {quest.complete ? '퀘스트 완료' : '여행 퀘스트'} · {quest.progress}/3
-            </small>
-            <h3>{quest.name}</h3>
-            <div>{quest.objective}</div>
-            {!quest.complete && <small>완료 칭호 · {quest.title}</small>}
+            <small>이곳의 명소 · 감상 포인트</small>
+            <h3>{landmarkName}</h3>
+            <div>{landmarkHint}</div>
+            <small>산책 중 들러 추억을 남기거나 사진을 찍어 보세요.</small>
           </div>
-          <p>장소를 누르면 걸어가요. 도착한 뒤 한 번 더 눌러 기념품을 다이어리에 남겨요.</p>
-          {sites.map((s, i) => {
-            const mark = home.marks?.[stage + '-' + i] ?? 0
-            const done = quest.done[i]
-            const locked = count < s.need
-            return (
-              <button
-                key={i}
-                disabled={busy || locked}
-                data-ready={near === i}
-                onClick={async () => {
-                  say('')
-                  if (near !== i) {
-                    if (!go(s.point)) say('이동 중인 장면이나 교감이 끝나면 다시 눌러 주세요.')
-                    return
-                  }
-                  if (done) {
-                    say(s.finds[stage] + ' · 이미 다이어리에 남겼어요.')
-                    return
-                  }
-                  wait(true)
-                  const change = { type: 'collect' as const, stage, site: i }
-                  const ok = pair
-                    ? await d.command({ action: 'house', houseChange: change })
-                    : await d.household(change, 0)
-                  if (ok) {
-                    say(s.finds[stage] + ' · ' + (pair ? '우리' : '내') + ' 달력에 남겼어요! 별 조각 +10')
-                  }
-                  wait(false)
-                }}
-              >
-                {locked ? <LockKeyhole /> : <MapPinned />}
-                <span>
-                  {s.labels[stage]}
-                  <small>
-                    {done
-                      ? s.finds[stage] + (mark === 3 ? ' · 둘이 완성' : ' · 획득')
-                      : mark
-                        ? '상대가 먼저 찾았어요 · 함께 완성하면 +2'
-                        : '새 기념품 · +1'}
-                  </small>
-                </span>
-                <strong>
-                  {locked ? '도장 ' + s.need + '개' : near === i ? (done ? '보기' : '수집') : '가보기'}
-                </strong>
-              </button>
-            )
-          })}
-          <p role="status">{d.error || msg || '도장 1개로 두 번째 길, 3개로 등대까지 열려요.'}</p>
+          <button
+            data-ready={near === 2}
+            onClick={() => {
+              say('')
+              if (!go(sites[2].point)) say('이동 중인 장면이나 교감이 끝나면 다시 눌러 주세요.')
+              else say(landmarkName + ' 앞으로 걸어가요.')
+            }}
+          >
+            <MapPinned />
+            <span>
+              {landmarkName} 앞으로 가기
+              <small>이 공간의 대표 랜드마크로 바로 이동해요</small>
+            </span>
+            <strong>{near === 2 ? '도착' : '가보기'}</strong>
+          </button>
+          <p role="status">{d.error || msg || '억지 수집 대신, 걸으며 낚시·자연 채집·야경 감상을 즐겨 보세요.'}</p>
         </>
       )}
     </div>

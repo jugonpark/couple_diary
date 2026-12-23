@@ -49,6 +49,7 @@ import { WalkBar } from '../journal/WalkBar'
 import { LayoutGrid, Images, HouseHeart } from 'lucide-react'
 import { CareFan, Bond, Invitation } from '../Interaction'
 import { CampDinnerHud, CampWorldHints } from '../cooking/CampDinnerUI'
+import { publicRoom } from '../spaces'
 import type { TripController } from '../main'
 const momentIcons = {
   hug: HeartHandshake,
@@ -151,12 +152,53 @@ const nearbyLabels = {
   bench: ['벤치로', Armchair],
   sit: ['앉기', Armchair],
   stand: ['일어나기', PersonStanding],
-  garden: ['꽃밭으로', Flower2],
-  pick: ['꽃 따기', Flower2],
+  garden: ['풀숲으로', Flower2],
+  pick: ['식물 채집', Flower2],
   approach: ['다가가기', Footprints],
   hold: ['손잡기', Handshake],
   hug: ['포옹하기', HeartHandshake],
 } as const
+
+function PartnerVisit({trip}: {trip: TripController}) {
+  const {diary,visitReason} = trip
+  const [busy,setBusy] = useState(false)
+  const [failed,setFailed] = useState(false)
+  const pair=diary.pair
+  const published=pair?.spaces?.published
+  async function request(kind:'visit'|'publish'|'hide') {
+    if (busy) return
+    setBusy(true)
+    setFailed(false)
+    try {
+      const space=kind==='publish' ? {kind, view: publicRoom(diary.house)} as const : {kind}
+      const ok=await diary.command({action:'space',space})
+      if (!ok) {
+        setFailed(true)
+        await diary.command({action:'sync'})
+      } else if (kind==='visit' && document.getElementById('trip-menu')?.matches(':popover-open')) {
+        trip.showPartner()
+      }
+    } catch {
+      setFailed(true)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return <section className="partner-visit">
+    <button className="m-primary" disabled={busy||!!visitReason} aria-describedby="visit-note"
+      onClick={()=>void request('visit')}><HouseHeart/>상대 집에 놀러가기</button>
+    <p id="visit-note" role="status">{visitReason || (failed?'공개 상태를 다시 확인해 주세요.':
+      '공개한 집과 마당만 구경해요. 함께 꾸미는 커플 집은 우리 공간에서 열어요.')}</p>
+    {!trip.mobile && pair && !pair.invite && !pair.departed &&
+      <details>
+        <summary>내 집 공개 설정 · {published?'공개 중':'비공개'}</summary>
+        <p>현재 집과 마당 꾸밈만 상대에게 공개해요. 변경 사항은 다시 공개할 때 반영돼요.</p>
+        <button className="m-secondary" disabled={busy} onClick={()=>void request('publish')}>
+          {published?'공개 배치 업데이트':'내 집 공개하기'}</button>
+        {published && <button className="m-secondary" disabled={busy} onClick={()=>void request('hide')}>공개 취소</button>}
+      </details>}
+  </section>
+}
 
 export function TripMenu({ trip }: { trip: TripController }) {
   const {
@@ -224,12 +266,13 @@ export function TripMenu({ trip }: { trip: TripController }) {
             <X size={19} />
           </button>
         </div>
+        {home && trip.personal && <PartnerVisit trip={trip} />}
         <section>
           <h3>기록</h3>
           <div className="trip-grid">
             <button
               onClick={() => {
-                diary.share(!!diary.pair)
+                diary.share(home ? !trip.personal : !!diary.pair)
                 openDiary()
               }}
             >
@@ -305,23 +348,6 @@ export function TripMenu({ trip }: { trip: TripController }) {
               캐릭터 바꾸기
             </button>
           </div>
-          <button
-            className="plaza-key"
-            disabled={running || !!together?.proposal || !!together?.moment}
-            onClick={() => {
-              leave()
-              world.current?.visitPlaza()
-              message(
-                together
-                  ? '광장에서 만나면 둘이 함께할 수 있어요.'
-                  : plazas[place].name + '에서 함께 놀아요!',
-              )
-            }}
-          >
-            <Sparkles size={18} />
-            {plazas[place].name} 가기
-            <ChevronRight size={16} />
-          </button>
           <CampDinnerHud
             controller={campDinner}
             profiles={profiles}
@@ -339,20 +365,16 @@ export function TripMenu({ trip }: { trip: TripController }) {
         <section>
           <h3>우리 공간</h3>
           <div className="trip-grid">
-            <button
-              className="house-launch"
-              aria-label="우리 집 바로가기"
-              onClick={() =>
-                home ? document.getElementById('trip-menu')?.hidePopover() : openHouse(!!diary.pair)
-              }
-            >
-              <HouseHeart />
-              우리 집
+            <button className="house-launch" onClick={() => openHouse(false)}>
+              <HouseHeart />내 집
+            </button>
+            <button onClick={() => openHouse(true)}>
+              <HeartHandshake />커플 집
             </button>
             <button
               onClick={() => {
                 leave()
-                enterGarden(!!diary.pair)
+                enterGarden(home ? !trip.personal : !!diary.pair)
               }}
             >
               <Flower2 />
@@ -381,14 +403,6 @@ export function TripMenu({ trip }: { trip: TripController }) {
             <button onClick={() => openDiary(true)}>
               <HeartHandshake />
               커플 공간
-            </button>
-            <button
-              onClick={() => {
-                document.getElementById('trip-menu')?.hidePopover()
-                openHouse(false)
-              }}
-            >
-              <HouseHeart />내 집
             </button>
             {!home && !together && (
               <button
@@ -886,11 +900,11 @@ export function HudLayout({ trip }: { trip: TripController }) {
                     className="growth-launch"
                     onClick={() => {
                       document.getElementById('moments')?.hidePopover()
-                      openHouse(!!diary.pair)
+                      openHouse(true)
                     }}
                   >
                     <BookHeart size={18} />
-                    둘만의 집<ChevronRight size={16} />
+                    커플 집<ChevronRight size={16} />
                   </button>
                 </>
               }
@@ -946,6 +960,15 @@ export function HudLayout({ trip }: { trip: TripController }) {
             </button>
           </div>
         </div>
+        {game.commands?.some(e=>e.kind==='finish') ? (
+          <p role="status">집중 기록 저장됨 · 별 조각 확인 대기 중이에요. 연결되면 자동으로 다시 확인해요.</p>
+        ) : game.focusId ? (
+          <p role="status">{game.commands?.some(e=>'key' in e && e.key===game.focusId)
+            ? '서버 확인 중 · 별 조각 적립은 아직 확정되지 않았어요.'
+            : '서버 시작 확인 · 일시정지를 제외한 25분 후 적립돼요.'}</p>
+        ) : game.focusResult && (
+          <p role="status">{game.focusResult==='credited'?'집중 완료 · 별 조각 30개 적립됨':'집중 기록은 저장했어요. 서버에서 25분을 확인하지 못해 별 조각은 적립되지 않았어요.'}</p>
+        )}
         <div className="todo glass">
           <div className="flex items-center justify-between">
             <h2 className="flex items-center gap-2">

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Cloud, KeyRound, LogOut, Copy, Download, ShieldCheck, Smartphone, ChevronRight } from 'lucide-react'
 import {Support} from './Support'
-import { viewer, authCall, keepDevice, loginRequired, inviteRequired } from './account'
+import { viewer, authCall, keepDevice, rememberGuest, loginRequired, inviteRequired } from './account'
 import './online.css'
 
 export function LeaveRoom() {
@@ -104,6 +104,7 @@ export function AccountPanel({ legacy, status }: { legacy: string | null; status
       setPass('')
       setCode('')
       setBetaKey('')
+      if (action === 'login' && result.user) rememberGuest(result.user.id)
       if (action === 'register' && result.user) {
         try {
           keepDevice(result.user.id)

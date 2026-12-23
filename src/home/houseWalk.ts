@@ -1,34 +1,76 @@
 import { size, type Spot } from '../shop/interior.ts'
-import { yardPoint } from './yard.ts'
+import { canWalk } from './homeZone.ts'
+import type { Zone } from './sceneContract.ts'
 type Point = [number, number]
-// Search the actual floor plan once per destination, including rotated furniture.
-export function walkTo(plan: Spot[], goal: Spot, start: Point, side: number, floor = false): Point[] {
-  const obstacles = plan.filter((s) => s.room === goal.room).map((s) => ({ s, extent: size(s) }))
+let cachedOutdoorGrid: { cells: Point[]; index: Map<number, number> } | null = null
+function outdoorGrid() {
+  if (cachedOutdoorGrid) return cachedOutdoorGrid
+  const cells: Point[] = []
+  for (let i = -46; i < 85; i++)
+    for (let j = -12; j < 100; j++) {
+      const x = i * 0.25 - 4.75,
+        z = j * 0.25 - 2.75
+      if (!canWalk('outdoor', 'living', { x, z }, true)) continue
+      cells.push([x, z])
+    }
+  const index = new Map(cells.map(([x, z], i) => [x * 128 + z, i]))
+  cachedOutdoorGrid = { cells, index }
+  return cachedOutdoorGrid
+}
+// Search the actual floor plan once per destination, strictly within the active zone.
+export function walkTo(
+  plan: Spot[],
+  goal: Spot,
+  start: Point,
+  side: number,
+  floor = false,
+  zone?: Zone,
+): Point[] {
+  const activeZone: Zone = zone ?? (start[1] > 3.25 || goal.z > 3.25 ? 'outdoor' : 'indoor')
+  const outside = activeZone === 'outdoor'
+  const obstacles = outside
+    ? []
+    : plan.filter((s) => s.room === goal.room).map((s) => ({ s, extent: size(s) }))
   const [w, d] = size(goal)
   const free = (x: number, z: number) =>
     !obstacles.some(
       ({ s, extent: [width, depth] }) =>
         Math.abs(x - s.x) < width / 2 + 0.14 && Math.abs(z - s.z) < depth / 2 + 0.12,
     )
-  const cells: Point[] = []
+  let cells: Point[]
+  let index: Map<number, number>
   let first = 0,
     nearest = Infinity
-  const outside = start[1] > 3 || goal.z > 3
-  for (let i = outside ? -15 : 0; i < (outside ? 54 : 39); i++)
-    for (let j = 0; j < (outside ? 94 : 25); j++) {
-      const x = i * 0.25 - 4.75,
-        z = j * 0.25 - 2.75
-      if (!yardPoint(x, z)) continue
-      if (!free(x, z)) continue
+  if (outside) {
+    const grid = outdoorGrid()
+    cells = grid.cells
+    index = grid.index
+    for (let i = 0; i < cells.length; i++) {
+      const [x, z] = cells[i]
       const distance = Math.hypot(x - start[0], z - start[1])
       if (distance < nearest) {
-        first = cells.length
+        first = i
         nearest = distance
       }
-      cells.push([x, z])
     }
+  } else {
+    cells = []
+    for (let i = -14; i < 54; i++)
+      for (let j = 0; j < 25; j++) {
+        const x = i * 0.25 - 4.75,
+          z = j * 0.25 - 2.75
+        if (!canWalk(activeZone, goal.room, { x, z }, true)) continue
+        if (!free(x, z)) continue
+        const distance = Math.hypot(x - start[0], z - start[1])
+        if (distance < nearest) {
+          first = cells.length
+          nearest = distance
+        }
+        cells.push([x, z])
+      }
+    index = new Map(cells.map(([x, z], i) => [x * 128 + z, i]))
+  }
   if (!cells.length) return [start]
-  const index = new Map(cells.map(([x, z], i) => [x * 128 + z, i]))
   const parent = new Map<number, number>([[first, -1]])
   const queue = [first]
   let best = first,

@@ -1,5 +1,7 @@
 import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto'
 import type { GameDB } from './database/postgres.ts'
+import {rememberCharacter} from './personalCharacter.ts'
+import {starStore} from './stars.ts'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 
 export const digest = (s: string) => createHash('sha256').update(s).digest('hex')
@@ -252,6 +254,8 @@ export function accounts(db: GameDB) {
       }
       if (leaving) {
         if (!u?.member || live?.id !== u.id || current(req)?.member !== u.member) throw Error(invalid)
+        starStore(db).account(u)
+        rememberCharacter(db,u.id,u.member,input.room as string)
         // Never reuse the old seat or expose a previous couple's diary to a new invitee.
         // Personal user_spaces and private entries (owner_id = u.id, visibility = 'private') stay preserved.
         db.prepare(

@@ -10,7 +10,7 @@ const SAFE_KEY = /^[a-zA-Z0-9_-]+\.webp$/
 export type PhotoStorage = {
   save(image: string | null | undefined): string | null
   read(stored: string | null | undefined): Buffer | null
-  remove(stored: string | null | undefined): void
+  remove(stored: string | null | undefined): 'removed' | 'missing' | 'failed'
   uploadsDir: string | null
 }
 
@@ -108,26 +108,31 @@ export function createPhotoStorage(dbFile: string, customDir?: string, inlineByt
     return null
   }
 
-  function remove(stored: string | null | undefined): void {
+  function remove(stored: string | null | undefined): ReturnType<PhotoStorage['remove']> {
     if (stored?.startsWith(DATA_URL_PREFIX)) {
       used -= Buffer.from(stored.slice(DATA_URL_PREFIX.length), 'base64').length
-      return
+      return 'removed'
     }
-    if (!stored || !stored.startsWith(FILE_KEY_PREFIX)) return
+    if (!stored || !stored.startsWith(FILE_KEY_PREFIX)) return 'missing'
     const filename = stored.slice(FILE_KEY_PREFIX.length)
-    if (!SAFE_KEY.test(filename)) return
+    if (!SAFE_KEY.test(filename)) return 'failed'
     if (uploadsDir) {
       try {
         const size = statSync(join(uploadsDir, filename)).size
         unlinkSync(join(uploadsDir, filename))
         used -= size
-      } catch {
-        // Ignore already-deleted files
+      } catch (error) {
+        const code = (error as NodeJS.ErrnoException).code
+        if (code === 'ENOENT') return 'missing'
+        console.warn('photo removal failed', code && /^E[A-Z]+$/.test(code) ? code : 'IO')
+        return 'failed'
       }
     } else {
-      used -= memoryStore.get(filename)?.length ?? 0
+      if (!memoryStore.has(filename)) return 'missing'
+      used -= memoryStore.get(filename)!.length
       memoryStore.delete(filename)
     }
+    return 'removed'
   }
 
   return { save, read, remove, uploadsDir }

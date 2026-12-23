@@ -67,7 +67,12 @@ export function journeyRewards(db: GameDB) {
     input: RequestData,
     onComplete: () => void,
     amounts = prizes,
+    award?: (amount:number)=>void,
   ) {
+    function grant(amount:number) {
+      if(award) award(amount)
+      else if(!credit.run(amount,room,role).changes) throw Error('별 조각 동기화 후 다시 시도해 주세요.')
+    }
     db.exec('BEGIN IMMEDIATE')
     try {
       const pass = state(room, role, day)
@@ -76,19 +81,14 @@ export function journeyRewards(db: GameDB) {
         const i = input.milestone
         if ((i !== 0 && i !== 1) || pass.stamps.toString(2).split('1').length - 1 < (i + 1) * 2)
           throw Error('도장을 더 모아 주세요.')
-        if (
-          claim.run(room, role, 'stamp' + i, 'passport').changes &&
-          !credit.run(passportPrizes[i], room, role).changes
-        )
-          throw Error('별 조각 동기화 후 다시 시도해 주세요.')
+        if (claim.run(room, role, 'stamp' + i, 'passport').changes) grant(passportPrizes[i])
       } else if (input.action === 'claimPrize') {
         if (input.answerDay !== day || !prize || typeof prize !== 'string' || !Object.hasOwn(prizes, prize))
           throw Error('오늘의 보상을 다시 확인해 주세요.')
         if ((prize === 'quest' && !pass.done) || (prize === 'week' && pass.count < weeklyGoal))
           throw Error('먼저 둘이 목표를 마쳐 주세요.')
         if (claim.run(room, role, prize, prize === 'week' ? pass.start : day).changes) {
-          if (!credit.run(amounts[prize], room, role).changes)
-            throw Error('별 조각 동기화 후 다시 시도해 주세요.')
+          grant(amounts[prize])
         }
       } else if (input.action === 'wearRibbon') {
         if (!unlocked(total, 3) || typeof ribbon !== 'boolean') throw Error('친밀도 3부터 입을 수 있어요.')

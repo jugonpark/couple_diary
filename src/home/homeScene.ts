@@ -3,14 +3,18 @@ import { footfalls } from '../characters/footfall'
 import { ceilingLamp } from './skyLamp'
 import { shelfX, type Recall } from './display'
 import { cottageLight } from './cottageLight'
-import { cottage } from '../travel/shore'
+import { createIndoorScene } from './indoorScene'
+import { createOutdoorScene } from './outdoorScene'
+import { mergeStaticMeshes } from './mergeStatic'
+import { canWalk, decodeStep } from './homeZone'
+import type { Point, Zone } from './sceneContract'
 import { createEncounter } from '../encounterScene'
 import { idleTogether } from '../characters/idleTogether'
 import { sampleWalk } from '../characters/handWalk'
 import type { Encounter } from '../characters/affection'
 import { makeBedding, pillowX } from './bedtime'
 import { figureHeights, isNewAnimal } from '../characters/cast'
-import { yardPoint, yardStop, initialYard } from './yard'
+import { yardPoint, yardStop, initialYard, sanitizeIslandTier } from './yard'
 import * as T from 'three'
 import { dishImage } from '../cooking/campDinnerArt'
 import { cottageTextures } from './cottageTextures'
@@ -41,7 +45,12 @@ type View = {
   moveHands: (point: [number, number]) => void
   encounter?: Encounter
   clockOffset: number
+  zone: Zone
   outside: boolean
+  onDoor?: (source: 'mesh' | 'button') => void
+  onRoomDoor?: (next: Room) => void
+  visibleRoles?: [boolean, boolean]
+  actorAnchors?: [Point | null, Point | null]
   bubble: { current: HTMLDivElement | null }
   touch?: (i: number, pet?: boolean) => void
   speaker: number | null
@@ -76,26 +85,23 @@ export function buildHouse(
   renderer.shadowMap.autoUpdate = false
   renderer.shadowMap.needsUpdate = true
   renderer.setPixelRatio(Math.min(1.5, devicePixelRatio))
-  const scene = new T.Scene(),
-    cam = new T.OrthographicCamera(-5.6, 5.6, 3.85, -3.85, 0.1, 65)
-  const projector = ceilingLamp(scene, canvas)
-  cam.position.set(0, 14, 20)
-  cam.lookAt(0, 1.87, 0)
-  const light = new T.DirectionalLight(0xffebd0, 1.95)
-  light.position.set(-4, 9, 5)
-  light.castShadow = true
-  Object.assign(light.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8 })
-  light.shadow.mapSize.set(1024, 1024)
-  light.shadow.normalBias = 0.025
-  const sky = new T.HemisphereLight(0xfff7ea, 0xffdbd1, 2)
-  scene.add(light, sky)
   const textiles = cottageTextures()
+  const indoor = createIndoorScene()
+  const outdoor = createOutdoorScene(textiles.wash)
+  const scene = indoor.scene,
+    cam = indoor.camera,
+    light = indoor.light,
+    sky = indoor.sky
+  const projector = ceilingLamp(scene, canvas)
   const steps = footfalls(scene)
-  const tide = cottage(scene, textiles.wash)
+  const tide = outdoor.tide
   const contact = contactMap(),
     poses = poseLibrary(),
     book = storyBook(),
     wear = createAccessories(scene, contact)
+  let activeZone: Zone = read().zone
+  let activeScene: T.Scene = activeZone === 'outdoor' ? outdoor.scene : indoor.scene
+  let activeCam: T.OrthographicCamera = activeZone === 'outdoor' ? outdoor.camera : indoor.camera
   const wood = 0xaf6847,
     honey = 0xe5a36b,
     milk = 0xfff1d6,
@@ -226,7 +232,7 @@ export function buildHouse(
       flowers.setMatrixAt(
         i,
         matrix.makeTranslation(
-          (side ? 5.25 : -5.25) + Math.sin(a) * offset,
+          (side ? 8.5 : -8.5) + Math.sin(a) * offset,
           1.06 + Math.cos(a) * offset,
           2.75 - step * 0.59 + (center ? 0.09 : 0),
         ),
@@ -273,25 +279,25 @@ export function buildHouse(
       dot(g, cx, cy + r * 0.05, cz + r * 0.12, r * 0.195, 0xffba43)
     }
   }
-  box(scene, 0, -0.24, 0, 10.75, 0.46, 7.18, wood, 0.18)
-  for (let j = 0; j < 16; j++) {
-    box(scene, 0, 0.01, j * 0.438 - 3.28, 10.55, 0.09, 0.43, boards[j % 3], 0.014)
-    for (let i = 0; i < 3; i++)
-      box(scene, -4.95 + i * 3.5 + (j % 3) * 1.08, 0.056, j * 0.438 - 3.28, 0.014, 0.004, 0.41, 0xc78b62, 0)
+  box(scene, 0, -0.24, 0.36, 17.25, 0.46, 7.9, wood, 0.18)
+  for (let j = 0; j < 18; j++) {
+    box(scene, 0, 0.01, j * 0.438 - 3.28, 17.05, 0.09, 0.43, boards[j % 3], 0.014)
+    for (let i = 0; i < 6; i++)
+      box(scene, -7.5 + i * 2.95 + (j % 3) * 0.85, 0.056, j * 0.438 - 3.28, 0.014, 0.004, 0.41, 0xc78b62, 0)
   }
-  box(scene, 0, 1.96, -3.45, 10.7, 4, 0.21, wall)
+  box(scene, 0, 2.43, -3.45, 17.2, 4.95, 0.21, wall)
   // Painted dado below the floral paper.
-  box(scene, 0, 0.78, -3.3, 10.38, 1.42, 0.09, trim)
-  for (let j = -12; j <= 12; j++) box(scene, j * 0.42, 0.8, -3.237, 0.032, 1.26, 0.038, milk, 0.012)
-  box(scene, 0, 1.43, -3.22, 10.42, 0.102, 0.16, milk)
-  box(scene, 0, 1.34, -3.237, 10.4, 0.046, 0.128, honey)
+  box(scene, 0, 0.78, -3.3, 16.88, 1.42, 0.09, trim)
+  for (let j = -20; j <= 20; j++) box(scene, j * 0.41, 0.8, -3.237, 0.032, 1.26, 0.038, milk, 0.012)
+  box(scene, 0, 1.43, -3.22, 16.92, 0.102, 0.16, milk)
+  box(scene, 0, 1.34, -3.237, 16.9, 0.046, 0.128, honey)
   for (const s of [-1, 1]) {
-    box(scene, 5.25 * s, 0.45, 0, 0.18, 0.87, 7.14, honey)
-    box(scene, 5.25 * s, 0.91, 0, 0.25, 0.14, 7.16, milk)
-    box(scene, 5.25 * s, 2, -3.32, 0.22, 4, 0.26, wood)
+    box(scene, 8.5 * s, 0.45, 0.36, 0.18, 0.87, 7.86, honey)
+    box(scene, 8.5 * s, 0.91, 0.36, 0.25, 0.14, 7.88, milk)
+    box(scene, 8.5 * s, 2.48, -3.32, 0.22, 4.95, 0.26, wood)
   }
-  box(scene, 0, 4, -3.44, 10.8, 0.18, 0.33, honey)
-  box(scene, 0, 0.32, -3.26, 10.4, 0.54, 0.2, honey)
+  box(scene, 0, 4.95, -3.44, 17.3, 0.18, 0.33, honey)
+  box(scene, 0, 0.32, -3.26, 16.9, 0.54, 0.2, honey)
   const lantern = new T.MeshBasicMaterial({ color: 0xffdb99 })
   const attic = new T.MeshBasicMaterial({ color: 0xb7deea })
   const sconces = new T.Group()
@@ -300,15 +306,12 @@ export function buildHouse(
     const x = s * 2.98
     const pane = new T.Group()
     scene.add(pane)
-    pane.position.set(x, 5.08, -2.675)
-    pane.rotation.x = -0.54
+    pane.position.set(x, 4.42, -3.3)
+    pane.rotation.x = -0.12
     dot(pane, 0, 0, 0, 0.435, attic, 0.435, 0.092)
     box(pane, 0, 0, 0.098, 0.067, 0.924, 0.063, milk)
     box(pane, 0, 0, 0.098, 0.93, 0.067, 0.063, milk)
-    for (const [x, y, z] of [
-      [s * 5.21, 1.71, 3.36],
-      [s * 4.96, 2.94, -2.91],
-    ]) {
+    for (const [x, y, z] of [[s * 6.85, 2.94, -2.91]]) {
       box(sconces, x, y, z, 0.34, 0.53, 0.32, lantern, 0.075)
       for (const end of [-1, 1]) {
         box(sconces, x, y + end * 0.3, z, 0.46, 0.1, 0.45, wood)
@@ -325,9 +328,15 @@ export function buildHouse(
     dot(scene, s * 1.72, 1.888, -2.62, 0.067, honey, 0.104)
   }
   const glass = new T.MeshBasicMaterial({ color: 0xbde9ff })
+  const winHillBackMat = new T.MeshStandardMaterial({ color: 0x75ac9d, map: textiles.wash, roughness: 1 })
+  const winHillFrontMat = new T.MeshStandardMaterial({ color: 0x80ab79, map: textiles.wash, roughness: 1 })
+  const winHillAltMat = new T.MeshStandardMaterial({ color: 0xb1cd78, map: textiles.wash, roughness: 1 })
+  const winTreeDarkMat = new T.MeshStandardMaterial({ color: 0x427b6d, map: textiles.wash, roughness: 1 })
+  const winTreeLightMat = new T.MeshStandardMaterial({ color: 0x80ab79, map: textiles.wash, roughness: 1 })
   box(scene, 0, 2.56, -3.2, 3.6, 2.27, 0.24, milk, 0.16)
   box(scene, 0, 2.56, -3.06, 3.24, 2, 0.07, glass)
-  const sun = dot(scene, 0.72, 2.98, -2.99, 0.29, new T.MeshBasicMaterial({ color: 0xffebaa }), 0.29, 0.06)
+  const sunMat = new T.MeshBasicMaterial({ color: 0xffebaa })
+  const sun = dot(scene, 0.72, 2.98, -2.99, 0.29, sunMat, 0.29, 0.06)
   const viewStars = new T.Group(),
     clouds = new T.Group()
   scene.add(viewStars, clouds)
@@ -346,7 +355,7 @@ export function buildHouse(
   for (let j = 0; j < 3; j++)
     dot(clouds, -0.94 + j * 0.21, 2.88 + (j % 2) * 0.083, -2.998, 0.24, milk, 0.094 + (j % 2) * 0.055, 0.024)
   for (const side of [-1, 1]) {
-    dot(scene, side * 0.37, 1.91, -3.009, 0.98, 0x75ac9d, 0.452, 0.029)
+    dot(scene, side * 0.37, 1.91, -3.009, 0.98, winHillBackMat, 0.452, 0.029)
     for (let j = 0; j < 3; j++) {
       const x = side * (0.57 + j * 0.258)
       mesh(
@@ -355,10 +364,10 @@ export function buildHouse(
         x,
         2.07 + j * 0.035,
         -2.972,
-        j % 2 ? green : 0x427b6d,
+        j % 2 ? winTreeLightMat : winTreeDarkMat,
       ).scale.z = 0.19
     }
-    dot(scene, 0.8 * side, 1.82, -2.99, 0.81, side < 0 ? green : 0xb1cd78, 0.25, 0.09)
+    dot(scene, 0.8 * side, 1.82, -2.99, 0.81, side < 0 ? winHillFrontMat : winHillAltMat, 0.25, 0.09)
     for (let j = 0; j < 3; j++)
       box(scene, side * (1.4 + j * 0.19), 2.56, -2.85, 0.24, 2.25, 0.24, j % 2 ? trim : fabric, 0.1)
     box(scene, side * 1.6, 2.25, -2.71, 0.64, 0.14, 0.12, milk)
@@ -420,11 +429,13 @@ export function buildHouse(
     }
     return g
   })
+  const yardBlossoms = new T.Group()
   const yardObjects = Array.from({ length: 4 }, (_, i) => {
     const g = new T.Group()
-    scene.add(g)
+    outdoor.scene.add(g)
     shade(g, 0, 0.02, 0, 0.68, 0.45)
     if (i === 0) {
+      g.add(yardBlossoms)
       pot(g, 0, 0, 0, 0.36, 0xd58660)
       for (let k = 0; k < 5; k++) {
         const x = 0.23 * Math.cos(k * 2.5),
@@ -432,14 +443,15 @@ export function buildHouse(
         box(g, x, 0.49, 0, 0.035, 0.46, 0.04, 0x68a877)
         for (let j = 0; j < 5; j++)
           dot(
-            g,
+            yardBlossoms,
             x + Math.cos(j * 1.257) * 0.091,
             y + Math.sin(j * 1.257) * 0.091,
             0.11,
             0.074,
             k % 2 ? accents : petals,
           )
-        dot(g, x, y, 0.174, 0.06, 0xffd964)
+        dot(yardBlossoms, x, y, 0.174, 0.06, 0xffd964)
+        dot(g, x, y - 0.12, 0, 0.09, green, 0.14, 0.08)
       }
     } else if (i === 1) {
       box(g, 0, 0.52, 0, 0.135, 1.04, 0.15, wood)
@@ -515,6 +527,7 @@ export function buildHouse(
     const loader = new T.TextureLoader()
     let current: string | undefined
     return {
+      group,
       update(src: string | undefined, visible: boolean) {
         if (src !== current) {
           current = src
@@ -768,6 +781,24 @@ export function buildHouse(
         g.add(fish)
         shoal.push(fish)
       }
+    } else if (name === 'bayWindow') {
+      // Placeable scenic window: shows live outside sky, seasonal hills, trees & sun/moon!
+      box(g, 0, 1.85, 0, 1.92, 1.62, 0.24, milk, 0.1)
+      box(g, 0, 1.85, 0.07, 1.66, 1.36, 0.06, glass)
+      dot(g, 0.42, 2.15, 0.115, 0.17, sunMat, 0.17, 0.04)
+      dot(g, -0.25, 1.44, 0.105, 0.56, winHillBackMat, 0.28, 0.02)
+      dot(g, 0.34, 1.39, 0.115, 0.48, winHillAltMat, 0.21, 0.04)
+      for (const tx of [-0.46, -0.18, 0.32]) {
+        mesh(g, new T.ConeGeometry(0.11, 0.34, 8), tx, 1.56, 0.125, tx < 0 ? winTreeDarkMat : winTreeLightMat).scale.z = 0.18
+      }
+      // Mullions, warm wooden windowsill & mini plant
+      box(g, 0, 1.85, 0.145, 0.065, 1.42, 0.06, milk)
+      box(g, 0, 1.85, 0.145, 1.72, 0.065, 0.06, milk)
+      box(g, 0, 1.02, 0.12, 2.08, 0.12, 0.36, honey)
+      plant(g, -0.62, 1.09, 0.14, 0.12)
+      for (const s of [-1, 1]) {
+        box(g, s * 0.88, 1.85, 0.15, 0.2, 1.56, 0.14, fabric, 0.06)
+      }
     } else if (name === 'plants') {
       plant(g, 0, 0.12, -0.18, 0.58)
       plant(g, 0.79, 0.12, 0.3, 0.3)
@@ -909,6 +940,47 @@ export function buildHouse(
     }
     return g
   })
+  // Losslessly merge static meshes by material to cut indoor WebGL draw calls (~635 -> ~120) with identical visuals.
+  {
+    const dynamicSceneRoots = new Set<T.Object3D>([
+      indoor.doorArt.root,
+      ...indoor.sideDoorHits().map((h) => h.parent!).filter(Boolean),
+      sun,
+      viewStars,
+      clouds,
+      extension,
+      ledge,
+      tv,
+      shelfWall,
+      wallDecor[0],
+      wallDecor[1],
+      bedroom,
+      kitchen,
+      ...blooms,
+      ...rain,
+      ...souvenirs.map((s) => s.g),
+      ...pictures.map((p) => p.group),
+      ...groups,
+    ])
+    for (const child of scene.children) {
+      if (child.name === 'indoor-side-door-left' || child.name === 'indoor-side-door-right') {
+        dynamicSceneRoots.add(child)
+      }
+    }
+    mergeStaticMeshes(scene, dynamicSceneRoots)
+    mergeStaticMeshes(shelfWall, new Set([wallDecor[0]]))
+    mergeStaticMeshes(wallDecor[0])
+    mergeStaticMeshes(wallDecor[1])
+    mergeStaticMeshes(bedroom)
+    mergeStaticMeshes(kitchen)
+    mergeStaticMeshes(viewStars)
+    mergeStaticMeshes(clouds)
+    const dynamicFurniture = new Set<T.Object3D>([...notes, ...shoal, ...tankDecor.flat()])
+    for (const g of groups) mergeStaticMeshes(g, dynamicFurniture)
+    mergeStaticMeshes(yardObjects[0], new Set([yardBlossoms]))
+    mergeStaticMeshes(yardBlossoms)
+    for (let i = 1; i < yardObjects.length; i++) mergeStaticMeshes(yardObjects[i])
+  }
   const lighting = cottageLight(
     scene,
     sky,
@@ -983,73 +1055,167 @@ export function buildHouse(
   ring.rotation.x = -Math.PI / 2
   ring.scale.y = 0.71
   const panel = canvas.closest('.house-view')?.querySelector<HTMLElement>('.house-panel')
+  let lastW = 0,
+    lastH = 0,
+    lastSidebar = -1
   const resize = () => {
     const w = canvas.clientWidth,
       h = canvas.clientHeight
     if (!w || !h) return
     const compact = w <= 900 && !(w > h && h <= 550)
     const sidebar = !compact && panel?.parentElement?.dataset.dock === 'false' ? panel.offsetWidth + 24 : 0
-    const half = Math.max(6.75, ((compact ? 6.32 : sidebar ? 7.45 : 8.85) * h) / (w - sidebar))
-    cam.left = (-half * (w - sidebar)) / h
-    cam.right = (half * (w + sidebar)) / h
-    cam.top = half
-    cam.bottom = -half
-    cam.updateProjectionMatrix()
+    if (w === lastW && h === lastH && sidebar === lastSidebar) return
+    lastW = w
+    lastH = h
+    lastSidebar = sidebar
+    const indoorHalf = compact ? Math.min(7.8, (3.6 * h) / w) : 3.55
+    const outdoorHalf = Math.max(6.2, ((compact ? 6.65 : sidebar ? 7.35 : 8.15) * h) / (w - sidebar))
+    for (const [c, half] of [
+      [indoor.camera, indoorHalf],
+      [outdoor.camera, outdoorHalf],
+    ] as const) {
+      c.left = (-half * (w - sidebar)) / h
+      c.right = (half * (w + sidebar)) / h
+      c.top = half
+      c.bottom = -half
+      c.updateProjectionMatrix()
+    }
     renderer.setSize(w, h, false)
   }
   let prepared = false
+  const previewUrls: string[] = []
   function photographs() {
+    const queue = groups.filter((g) => !!product(g.name))
+    const images: Record<string, string> = {}
+    const thumbCanvas = document.createElement('canvas')
+    thumbCanvas.width = 96
+    thumbCanvas.height = 96
+    const thumbRenderer = new T.WebGLRenderer({
+      canvas: thumbCanvas,
+      alpha: true,
+      antialias: false,
+      preserveDrawingBuffer: true,
+      powerPreference: 'low-power',
+    })
+    thumbRenderer.setPixelRatio(1)
+    thumbRenderer.setSize(96, 96, false)
+    thumbRenderer.outputColorSpace = T.SRGBColorSpace
+    thumbRenderer.toneMapping = T.ACESFilmicToneMapping
+    thumbRenderer.toneMappingExposure = 1.06
     const studio = new T.Scene()
     const fill = new T.DirectionalLight(0xfff4de, 2)
     fill.position.set(-2, 5, 4)
     studio.add(fill, new T.HemisphereLight(0xfff9ef, 0xe0be9e, 1.9))
-    const images: Record<string, string> = {}
-    const ratio = renderer.getPixelRatio()
-    renderer.setPixelRatio(1)
-    renderer.setSize(144, 144, false)
-    try {
-      for (const g of groups) {
-        if (!product(g.name)) continue
-        const model = g.clone()
-        model.visible = true
-        model.position.set(0, 0, 0)
-        model.rotation.set(0, 0, 0)
-        studio.add(model)
-        const bounds = new T.Box3().setFromObject(model)
-        const center = bounds.getCenter(new T.Vector3())
-        const dim = bounds.getSize(new T.Vector3())
-        const r = Math.max(dim.x + dim.z * 0.25, dim.y + dim.z * 0.38) * 0.57
-        const camera = new T.OrthographicCamera(-r, r, r, -r, 0.1, 30)
-        camera.position.copy(center).add(new T.Vector3(2.5, 3, 9))
-        camera.lookAt(center)
-        renderer.render(studio, camera)
-        images[g.name] = canvas.toDataURL('image/webp', 0.92)
-        studio.remove(model)
+    const cam = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 30)
+    const bounds = new T.Box3()
+    const center = new T.Vector3()
+    const dim = new T.Vector3()
+    const camOffset = new T.Vector3(2.5, 3, 9)
+    const lambertCache = new WeakMap<T.Material, T.Material>()
+    const toThumbMat = (m: T.Material): T.Material => {
+      const cached = lambertCache.get(m)
+      if (cached) return cached
+      if (m instanceof T.MeshStandardMaterial) {
+        const lightMat = new T.MeshLambertMaterial({
+          color: m.color,
+          map: m.map,
+          transparent: m.transparent,
+          opacity: m.opacity,
+          depthWrite: m.depthWrite,
+        })
+        lambertCache.set(m, lightMat)
+        return lightMat
       }
-      read().preview(images)
-    } finally {
-      renderer.setPixelRatio(ratio)
-      resize()
+      return m
     }
+    const thumbMats: T.Material[] = []
+    let idx = 0
+    const nextSlice = () => {
+      if (disposed) {
+        thumbMats.forEach((m) => m.dispose())
+        thumbRenderer.dispose()
+        return
+      }
+      if (idx >= queue.length) {
+        thumbMats.forEach((m) => m.dispose())
+        thumbRenderer.dispose()
+        read().preview(images)
+        return
+      }
+      const g = queue[idx++]
+      const model = g.clone()
+      model.visible = true
+      model.position.set(0, 0, 0)
+      model.rotation.set(0, 0, 0)
+      model.traverse((obj) => {
+        if (obj instanceof T.Mesh && !Array.isArray(obj.material)) {
+          const nextM = toThumbMat(obj.material)
+          if (nextM !== obj.material) {
+            if (!thumbMats.includes(nextM)) thumbMats.push(nextM)
+            obj.material = nextM
+          }
+        }
+      })
+      studio.add(model)
+      bounds.setFromObject(model)
+      bounds.getCenter(center)
+      bounds.getSize(dim)
+      const r = Math.max(dim.x + dim.z * 0.25, dim.y + dim.z * 0.38) * 0.57
+      cam.left = -r
+      cam.right = r
+      cam.top = r
+      cam.bottom = -r
+      cam.position.copy(center).add(camOffset)
+      cam.lookAt(center)
+      cam.updateProjectionMatrix()
+      thumbRenderer.render(studio, cam)
+      studio.remove(model)
+      thumbCanvas.toBlob(
+        (blob) => {
+          if (blob && !disposed) {
+            const url = URL.createObjectURL(blob)
+            previewUrls.push(url)
+            images[g.name] = url
+          }
+          window.setTimeout(() => requestAnimationFrame(nextSlice), 48)
+        },
+        'image/webp',
+        0.86,
+      )
+    }
+    window.setTimeout(() => requestAnimationFrame(nextSlice), 64)
   }
   const observer = new ResizeObserver(resize)
   observer.observe(canvas)
   if (panel) observer.observe(panel)
   resize()
   const ray = new T.Raycaster()
+  const pickNdc = new T.Vector2()
+  const pickPlane = new T.Plane(new T.Vector3(0, 1, 0), -0.1)
+  const pickPoint = new T.Vector3()
+  const pickBox = new T.Box3()
+  const bubbleOffset = new T.Vector3(0, 1.55, 0)
+  const bubbleProj = new T.Vector3()
   function aim(e: PointerEvent) {
     const r = canvas.getBoundingClientRect()
-    ray.setFromCamera(
-      new T.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2),
-      cam,
-    )
+    pickNdc.set(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2)
+    ray.setFromCamera(pickNdc, activeCam)
   }
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
   const hops = [-10, -10]
   const stroked = [-10, -10]
   let stroke: { id: number; index: number; x: number; y: number } | undefined
   let pointer: number | null = null
+  let doorPointer: { id: number; x: number; y: number; zone: Zone; sideRoom?: Room } | null = null
+  let doorCooldown = 0
+  let lastRoom: Room = read().room
   function drag(e: PointerEvent) {
+    if (doorPointer?.id === e.pointerId) {
+      if (Math.hypot(e.clientX - doorPointer.x, e.clientY - doorPointer.y) >= 12) {
+        doorPointer = null
+      }
+      return
+    }
     if (stroke?.id === e.pointerId) {
       if (Math.hypot(e.clientX - stroke.x, e.clientY - stroke.y) >= 16) {
         const v = read()
@@ -1063,14 +1229,16 @@ export function buildHouse(
     }
     if (pointer !== e.pointerId) return
     aim(e)
-    const point = ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), -0.1), new T.Vector3())
+    pickPlane.constant = -0.1
+    const point = ray.ray.intersectPlane(pickPlane, pickPoint)
     if (point) read().move(point.x, point.z)
   }
   function pick(e: PointerEvent) {
     aim(e)
     const v = read()
     if (v.encounter) {
-      const floor = ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), -0.13), new T.Vector3())
+      pickPlane.constant = -0.13
+      const floor = ray.ray.intersectPlane(pickPlane, pickPoint)
       if (v.encounter.walk && floor) v.moveHands([floor.x, floor.z])
       return
     }
@@ -1080,10 +1248,34 @@ export function buildHouse(
       drag(e)
       return
     }
+    // Prioritize active door hit (front door or side room doors) before actor/floor in live mode.
+    if (!v.editing) {
+      if (v.onDoor) {
+        const activeDoor =
+          activeZone === 'outdoor'
+            ? outdoor.exteriorArt.doorAnchor
+            : indoor.doorArt.root.visible
+              ? indoor.doorArt.doorAnchor
+              : null
+        if (activeDoor && ray.intersectObject(activeDoor, false).length > 0) {
+          doorPointer = { id: e.pointerId, x: e.clientX, y: e.clientY, zone: activeZone }
+          return
+        }
+      }
+      if (activeZone === 'indoor' && v.onRoomDoor) {
+        const sideHits = ray.intersectObjects(indoor.sideDoorHits(), false)
+        const targetRoom = sideHits[0]?.object.userData.targetRoom as Room | undefined
+        if (targetRoom) {
+          doorPointer = { id: e.pointerId, x: e.clientX, y: e.clientY, zone: activeZone, sideRoom: targetRoom }
+          return
+        }
+      }
+    }
     if (v.touch) {
       const index = actors.findIndex(
         (a) =>
-          a.paper?.root.visible &&
+          a.paper?.root.parent === activeScene &&
+          a.paper.root.visible &&
           a.paper.cutout.visible &&
           ray.intersectObject(a.paper.mesh, false).length > 0,
       )
@@ -1095,12 +1287,20 @@ export function buildHouse(
         return
       }
     }
-    const hit = ray
-      .intersectObjects(
-        groups.filter((g) => g.visible),
-        true,
-      )
-      .find((h) => !(h.object as T.Mesh).geometry?.type.includes('Circle'))
+    // Furniture hits exist ONLY in the indoor scene. Coarse Box3 filter skips triangle raycasts on floor clicks.
+    const hit =
+      activeZone === 'indoor'
+        ? ray
+            .intersectObjects(
+              groups.filter((g) => {
+                if (!g.visible) return false
+                pickBox.setFromObject(g)
+                return ray.ray.intersectsBox(pickBox)
+              }),
+              true,
+            )
+            .find((h) => !(h.object as T.Mesh).geometry?.type.includes('Circle'))
+        : undefined
     if (hit) {
       let node = hit.object
       while (node.parent && node.parent !== scene) node = node.parent
@@ -1111,23 +1311,59 @@ export function buildHouse(
       } else if (pieces.includes(node.name as Piece)) v.choose(node.name as Piece)
       else v.select(node.name as Item)
     } else if (!v.editing) {
-      const point = ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), -0.1), new T.Vector3())
-      if (point && point.z > 3.25) ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), 0.17), point)
-      if (point && yardPoint(point.x, point.z) && (point.z <= 3.25 || v.room === 'living'))
+      pickPlane.constant = activeZone === 'outdoor' ? 0.17 : -0.1
+      const point = ray.ray.intersectPlane(pickPlane, pickPoint)
+      if (point && canWalk(activeZone, v.room, { x: point.x, z: point.z }, !!v.home.expanded)) {
         v.walk(point.x, point.z)
+      }
+    }
+  }
+  const finishDoor = (e: PointerEvent) => {
+    if (!doorPointer || doorPointer.id !== e.pointerId) return
+    const dp = doorPointer
+    doorPointer = null
+    if (dp.zone !== activeZone) return
+    if (Math.hypot(e.clientX - dp.x, e.clientY - dp.y) >= 12) return
+    aim(e)
+    const v = read()
+    if (v.editing || v.draft || v.encounter) return
+    if (dp.sideRoom && v.onRoomDoor) {
+      const sideHits = ray.intersectObjects(indoor.sideDoorHits(), false)
+      const targetRoom = sideHits[0]?.object.userData.targetRoom as Room | undefined
+      if (targetRoom === dp.sideRoom) {
+        doorCooldown = t + 1.4
+        v.onRoomDoor(targetRoom)
+      }
+      return
+    }
+    if (!v.onDoor) return
+    const activeDoor =
+      activeZone === 'outdoor'
+        ? outdoor.exteriorArt.doorAnchor
+        : indoor.doorArt.root.visible
+          ? indoor.doorArt.doorAnchor
+          : null
+    if (activeDoor && ray.intersectObject(activeDoor, false).length > 0) {
+      doorCooldown = t + 1.4
+      v.onDoor('mesh')
     }
   }
   const release = (e: PointerEvent) => {
+    if (doorPointer?.id === e.pointerId) doorPointer = null
     if (stroke?.id === e.pointerId) stroke = undefined
     if (pointer === e.pointerId) pointer = null
   }
   canvas.addEventListener('pointerdown', pick)
   canvas.addEventListener('pointermove', drag)
+  canvas.addEventListener('pointerup', finishDoor)
   canvas.addEventListener('lostpointercapture', release)
   let disposed = false
   const cast = profiles.map((p) => p.species)
   for (const group of ['walk', 'run', 'sleep']) poses.preload(group, cast)
+  // Preload directional walk sheets ahead of time so the first ArrowLeft/ArrowRight/click never stalls on sprite slicing.
+  for (const dir of ['walk-front', 'walk-back', 'walk-left', 'walk-right']) poses.get(dir)
   for (const id of cast) {
+    poses.get('walk-diag-' + id)
     if (isNewAnimal(id)) poses.get('cozy')
     else {
       poses.get('dining')
@@ -1158,10 +1394,61 @@ export function buildHouse(
       }
       actor.map = sheet.map
       actor.paper = createPaper(sheet, figureHeights[p.species], cam, book, p.species, poses)
-      scene.add(actor.paper.root)
+      activeScene.add(actor.paper.root)
     })
     return actor
   })
+  const syncActiveZone = (nextZone: Zone, frame: View) => {
+    if (nextZone === activeZone) return
+    const prevPort = activeZone === 'outdoor' ? outdoor : indoor
+    const nextPort = nextZone === 'outdoor' ? outdoor : indoor
+    prevPort.deactivate()
+    activeZone = nextZone
+    activeScene = nextPort.scene
+    activeCam = nextPort.camera
+    doorCooldown = t + 1.5
+    // Clear all transient input, drag, and walk state so actors never walk across zone boundaries.
+    heldKeys.clear()
+    keyVx = 0
+    keyVz = 0
+    stroke = undefined
+    pointer = null
+    doorPointer = null
+    story = undefined
+    // Move shared actor roots and shadows into the active scene only.
+    actors.forEach((a, i) => {
+      a.route = []
+      a.stop = null
+      a.target = ''
+      a.rest = 0
+      const anchor = frame.actorAnchors?.[i as 0 | 1]
+      const decoded = decodeStep(frame.home.steps?.[i as 0 | 1], !!frame.home.expanded)
+      if (anchor) {
+        a.x = anchor.x
+        a.z = anchor.z
+      } else if (decoded && decoded.zone === activeZone) {
+        a.x = decoded.x
+        a.z = decoded.z
+      } else if (activeZone === 'outdoor') {
+        a.x = i === 0 ? -0.5 : 0.5
+        a.z = 5.25
+      } else {
+        a.x = i === 0 ? -0.5 : 0.5
+        a.z = 2.95
+      }
+      if (a.paper) activeScene.add(a.paper.root)
+      activeScene.add(a.shadow)
+      activeScene.add(hatHooks[i])
+      steps.feet[i].ready = false
+    })
+    const focusActor = actors[frame.role]
+    nextPort.activate(
+      activeZone === 'outdoor'
+        ? { zone: 'outdoor', room: 'living', x: focusActor.x, z: focusActor.z }
+        : { zone: 'indoor', room: frame.room, x: focusActor.x, z: focusActor.z },
+    )
+    renderer.shadowMap.needsUpdate = true
+  }
   let lastHandKey = 0
   const moveKeys = new Set(['ArrowRight', 'KeyD', 'ArrowLeft', 'KeyA', 'ArrowDown', 'KeyS', 'ArrowUp', 'KeyW'])
   const heldKeys = new Set<string>()
@@ -1183,7 +1470,7 @@ export function buildHouse(
     const a = actors[v.role]
     const x = Math.round((a.x + dx) * 20) / 20,
       z = Math.round((a.z + dz) * 20) / 20
-    if (yardPoint(x, z) && (z <= 3.25 || v.room === 'living')) v.walk(x, z)
+    if (canWalk(activeZone, v.room, { x, z }, !!v.home.expanded)) v.walk(x, z)
   }
   const keys = (e: KeyboardEvent) => {
     const v = read()
@@ -1238,7 +1525,16 @@ export function buildHouse(
     theme = '',
     period = '',
     shadowKey = '',
+    envKey = '',
+    souvenirKey = '',
+    tankKey = '',
+    planKey = '',
+    cachedPlan: Spot[] = [],
+    wasWet = true,
+    wasSpeaker = true,
     lastArrived = ''
+  const lastDomSync = [0, 0]
+  const aquariumIndex = names.indexOf('aquarium')
   const placed = new Map<T.Group, { key: string; start: number }>()
   function pop(g: T.Group, key: string, preview = false) {
     if (preview || reduced.matches) {
@@ -1336,10 +1632,11 @@ export function buildHouse(
         ribbon.color.set({ berry: 0xc63557, honey: 0xffbb32, lilac: 0xa56aca }[delivery.wrap.ribbon])
       }
     }
+    yardBlossoms.visible = frame.season === '봄' || frame.season === '여름'
     const colors = palette[frame.season]
     petals.color.setHex(colors[0])
     accents.color.setHex(colors[1])
-    const count = room === 'living' ? Math.min(10, frame.memories) : 0
+    const count = room === 'living' && yardBlossoms.visible ? Math.min(10, frame.memories) : 0
     blooms[0].count = Math.ceil(count / 2) * 5
     blooms[1].count = Math.floor(count / 2) * 5
     blooms[2].count = count
@@ -1353,19 +1650,56 @@ export function buildHouse(
     extension.visible = room === 'living' && !!(frame.shelf[0] || frame.shelf[9])
     fillings.forEach((g, i) => (g.visible = bottle?.[0] === i))
     trimPieces.forEach((g, i) => (g.visible = bottle?.[1] === i))
-    yardObjects.forEach((g, i) => {
-      g.visible = room === 'living' && !!((home.yard ?? 3) & (1 << i))
-      const spot = home.yardSpots?.[i] ?? initialYard[i]
-      g.position.set(spot.x, -0.2, spot.z)
-      g.rotation.y = (-spot.turn * Math.PI) / 2
-      pop(g, (home.yard ?? 3) & (1 << i) ? [spot.x, spot.z, spot.turn].join() : '')
-    })
-    const follow = actors[read().role]
-    const pan = room === 'living' && (read().outside || follow.z > 3.25) && !draft && !read().encounter
-    const ahead = pan ? T.MathUtils.smoothstep(follow.z, 2.9, 6.8) : 0
-    cam.position.x = T.MathUtils.damp(cam.position.x, follow.x * ahead, 5, dt)
-    cam.position.z = T.MathUtils.damp(cam.position.z, 20 + (follow.z + 2.1) * ahead, 5, dt)
-    cam.updateMatrixWorld()
+    syncActiveZone(frame.zone, frame)
+    if (canvas.dataset.zone !== activeZone) canvas.dataset.zone = activeZone
+    if (room !== lastRoom) {
+      lastRoom = room
+      doorCooldown = t + 1.4
+      if (activeZone === 'indoor') {
+        const a = actors[frame.role]
+        const anchor = frame.actorAnchors?.[frame.role]
+        const decoded = decodeStep(home.steps?.[frame.role], !!home.expanded)
+        if (anchor) {
+          a.x = anchor.x
+          a.z = anchor.z
+        } else if (decoded && decoded.zone === 'indoor' && decoded.room === room) {
+          a.x = decoded.x
+          a.z = decoded.z
+        }
+        a.route = []
+        a.stop = null
+        a.target = ''
+        steps.feet[frame.role].ready = false
+        indoor.activate({ zone: 'indoor', room, x: a.x, z: a.z })
+      }
+    }
+    const raining = where.includes('rain')
+    if (activeZone === 'indoor') {
+      indoor.setRoom(room, !!home.expanded)
+      indoor.doorArt.update(dt)
+    } else {
+      outdoor.exteriorArt.update(dt)
+      outdoor.updateLighting(time)
+      outdoor.updateLighthouse(t, time, reduced.matches)
+      outdoor.updateWeather(t, dt, frame.season, raining, reduced.matches)
+      outdoor.updateIslandTier(sanitizeIslandTier(home.islandTier))
+      outdoor.syncYardProps(home.yardProps)
+    }
+    if (activeZone === 'outdoor') {
+      yardObjects.forEach((g, i) => {
+        g.visible = !!((home.yard ?? 3) & (1 << i))
+        const spot = home.yardSpots?.[i] ?? initialYard[i]
+        g.position.set(spot.x, -0.2, spot.z)
+        g.rotation.y = (-spot.turn * Math.PI) / 2
+        pop(g, (home.yard ?? 3) & (1 << i) ? [spot.x, spot.z, spot.turn].join() : '')
+      })
+    }
+    const follow = actors[frame.role]
+    if (activeZone === 'outdoor') {
+      outdoor.trackCamera(follow.x, follow.z, dt)
+    } else {
+      indoor.trackCamera(draft ? draft.x : follow.x, dt)
+    }
     if (theme !== home.theme + room) {
       theme = home.theme + room
       const [a, b, c] = {
@@ -1389,17 +1723,35 @@ export function buildHouse(
       shadowKey = nextShadow
       renderer.shadowMap.needsUpdate = true
     }
-    lighting.update(time, dt)
-    const plan = positions(home)
-    for (const { g, base, key } of souvenirs) {
-      const mark = home.marks?.[key]
-      const slot = frame.shelf.indexOf(key)
-      g.visible = room === 'living' && !!mark && slot >= 0
-      if (g.visible) {
-        g.position.x = shelfX[slot]
-        g.scale.setScalar(1.19)
+    lighting.update(time, dt, where.includes('rain'))
+    const nextPlanKey = [
+      home.revision ?? 0,
+      home.expanded ? 1 : 0,
+      home.layout.join(','),
+      home.places?.length ?? 0,
+    ].join(':')
+    if (nextPlanKey !== planKey) {
+      planKey = nextPlanKey
+      cachedPlan = positions(home)
+    }
+    const plan = cachedPlan
+    const nextSouvenirKey = [
+      room,
+      frame.shelf.join(','),
+      home.marks ? Object.entries(home.marks).map(([k, v]) => k + v).join(',') : '',
+    ].join(':')
+    if (nextSouvenirKey !== souvenirKey) {
+      souvenirKey = nextSouvenirKey
+      for (const { g, base, key } of souvenirs) {
+        const mark = home.marks?.[key]
+        const slot = frame.shelf.indexOf(key)
+        g.visible = room === 'living' && !!mark && slot >= 0
+        if (g.visible) {
+          g.position.x = shelfX[slot]
+          g.scale.setScalar(1.19)
+        }
+        base.material = mark === 3 ? glow : mat(honey)
       }
-      base.material = mark === 3 ? glow : mat(honey)
     }
     for (const g of groups) {
       const spot = draft && draft.item === g.name ? draft : plan.find((p) => p.item === g.name)
@@ -1409,31 +1761,46 @@ export function buildHouse(
       g.position.set(spot.x, 0, spot.z)
       g.rotation.y = (spot.turn * Math.PI) / 2
     }
-    const meals = home.fish?.meals ?? 0
-    tankDecor.forEach((items, i) =>
-      items.forEach((obj, k) => {
-        obj.visible = home.decorTank?.[i] === k + 1
-      }),
-    )
-    shoal.forEach((fish, j) => {
-      const u = t * 1.34 + j * 2
-      const specimen = byId.get(home.tank?.[j] ?? '')
-      fish.visible = home.tank?.length ? !!specimen : meals >= j * 3
-      bodies[j].material = mat(specimen?.tint ?? [0xff9548, milk, rose][j])
-      fish.position.set(
-        0.57 * Math.sin(u),
-        (home.tank?.length === 1 ? 1.41 : 1.21 + j * 0.21) + 0.08 * Math.sin(u * 2),
-        0.49,
-      )
-      const scale = (specimen?.legendary ? 1.42 : specimen ? 1.02 : 0.77) + 0.065 * Math.min(6, meals)
-      fish.scale.set(scale * Math.sign(Math.cos(u)), scale, 1)
-    })
-    notes.forEach((note, j) => {
-      const u = (t * 0.7 + j / 3) % 1
-      note.visible = where.includes('speaker')
-      note.position.set(0.42 * Math.sin(t * 3 + j * 2), 1.15 + u * 1.35, 0.14)
-      note.scale.setScalar(Math.sin(Math.PI * u))
-    })
+    if (activeZone === 'indoor' && groups[aquariumIndex].visible) {
+      const meals = home.fish?.meals ?? 0
+      const nextTankKey = [meals, home.tank?.join(',') ?? '', home.decorTank?.join(',') ?? ''].join(':')
+      if (nextTankKey !== tankKey) {
+        tankKey = nextTankKey
+        tankDecor.forEach((items, i) =>
+          items.forEach((obj, k) => {
+            obj.visible = home.decorTank?.[i] === k + 1
+          }),
+        )
+        shoal.forEach((fish, j) => {
+          const specimen = byId.get(home.tank?.[j] ?? '')
+          fish.visible = home.tank?.length ? !!specimen : meals >= j * 3
+          bodies[j].material = mat(specimen?.tint ?? [0xff9548, milk, rose][j])
+        })
+      }
+      shoal.forEach((fish, j) => {
+        if (!fish.visible) return
+        const u = t * 1.34 + j * 2
+        const specimen = byId.get(home.tank?.[j] ?? '')
+        fish.position.set(
+          0.57 * Math.sin(u),
+          (home.tank?.length === 1 ? 1.41 : 1.21 + j * 0.21) + 0.08 * Math.sin(u * 2),
+          0.49,
+        )
+        const scale = (specimen?.legendary ? 1.42 : specimen ? 1.02 : 0.77) + 0.065 * Math.min(6, meals)
+        fish.scale.set(scale * Math.sign(Math.cos(u)), scale, 1)
+      })
+    }
+    const speakerPlaying = activeZone === 'indoor' && where.includes('speaker')
+    if (speakerPlaying || wasSpeaker) {
+      wasSpeaker = speakerPlaying
+      notes.forEach((note, j) => {
+        note.visible = speakerPlaying
+        if (!speakerPlaying) return
+        const u = (t * 0.7 + j / 3) % 1
+        note.position.set(0.42 * Math.sin(t * 3 + j * 2), 1.15 + u * 1.35, 0.14)
+        note.scale.setScalar(Math.sin(Math.PI * u))
+      })
+    }
     tv.visible = groups[names.indexOf('windowSeat')].visible && where.includes('tv')
     pictures.forEach((picture, i) => {
       picture.update(frame.frames[i]?.image, room === 'living' && !tv.visible)
@@ -1445,16 +1812,54 @@ export function buildHouse(
     if (tv.visible) broadcast(t)
     const wet = room === 'living' && where.includes('rain')
     viewStars.visible = time === 'night' && !wet
+    if (viewStars.visible && !reduced.matches) {
+      starlight.color.setHex(Math.sin(t * 2.6) > 0 ? 0xfff6cf : 0xffe4a0)
+    }
     clouds.visible = time !== 'night'
-    sun.visible = !wet
-    glass.color.set(
-      time === 'night' ? (wet ? 0x775e70 : 0x59548e) : wet ? 0x7795b3 : time === 'dusk' ? 0xffba9a : 0xafe4fa,
-    )
-    rain.forEach((drop, j) => {
-      drop.visible = wet
-      drop.position.y = 3.43 - ((t * 1.9 + j * 0.73) % 1.75)
-      drop.rotation.z = -0.19
-    })
+    if (clouds.visible && !reduced.matches) {
+      clouds.position.x = Math.sin(t * 0.22) * 0.42
+    }
+    const nextEnvKey = [frame.season, time, wet ? 1 : 0].join(':')
+    if (nextEnvKey !== envKey) {
+      envKey = nextEnvKey
+      sun.visible = !wet
+      if (time === 'dusk') {
+        sun.position.set(0.86, 2.38, -2.99)
+        sunMat.color.setHex(0xffb86b)
+      } else if (time === 'night') {
+        sun.position.set(0.64, 3.04, -2.99)
+        sunMat.color.setHex(0xfffbe7)
+      } else {
+        sun.position.set(0.72, 2.98, -2.99)
+        sunMat.color.setHex(0xffe791)
+      }
+      // Sync window outdoor hills & trees with current season
+      const seasonView =
+        frame.season === '봄'
+          ? [0x7eb8a2, 0x8cc27e, 0xf2b5c8, 0x548d72, 0xf5b9cb]
+          : frame.season === '가을'
+            ? [0x9e8468, 0xc98b54, 0xe0a958, 0x9b533b, 0xd88342]
+            : frame.season === '겨울'
+              ? [0xaec4d4, 0xdce8f0, 0xeef5fa, 0x52737c, 0x7c9ca6]
+              : [0x75ac9d, 0x80ab79, 0xb1cd78, 0x427b6d, 0x80ab79]
+      winHillBackMat.color.setHex(seasonView[0])
+      winHillFrontMat.color.setHex(seasonView[1])
+      winHillAltMat.color.setHex(seasonView[2])
+      winTreeDarkMat.color.setHex(seasonView[3])
+      winTreeLightMat.color.setHex(seasonView[4])
+      glass.color.set(
+        time === 'night' ? (wet ? 0x5c526e : 0x3b4172) : wet ? 0x7795b3 : time === 'dusk' ? 0xffae88 : 0xa5e0fa,
+      )
+    }
+    if (wet || wasWet) {
+      wasWet = wet
+      rain.forEach((drop, j) => {
+        drop.visible = wet
+        if (!wet) return
+        drop.position.y = 3.43 - ((t * 1.9 + j * 0.73) % 1.75)
+        drop.rotation.z = -0.19
+      })
+    }
     const active = draft?.item ?? selected
     ring.visible = !!active
     if (active) {
@@ -1571,22 +1976,39 @@ export function buildHouse(
         group = name ? groups[names.indexOf(name)] : null,
         spot = group?.position,
         side = i ? 1 : -1
+      const anchor = frame.actorAnchors?.[i as 0 | 1]
+      const rawStep = home.steps?.[i as 0 | 1]
+      const decodedStep = decodeStep(rawStep, !!home.expanded)
+      // Never let a temporary indoor start anchor override an explicit furniture activity (e.g. sofa, bed, table, stove)!
+      const useAnchor = !!anchor && (activeZone === 'outdoor' || (!action && home.activities[i as 0 | 1] === 'auto'))
       const manual =
         seeking || celebrating
           ? { room, x: 0, z: 3 }
           : looking
             ? { room, x: looking.memory.x, z: -0.65 }
-            : home.steps?.[i as 0 | 1]
-      const visible = manual
-        ? manual.room === room
-        : action === 'rain'
-          ? room === 'living'
-          : group
-            ? group.visible
-            : room === 'living'
+            : useAnchor
+              ? { room: activeZone === 'outdoor' ? ('living' as const) : room, x: anchor.x, z: anchor.z }
+              : decodedStep && decodedStep.zone === activeZone
+                ? { room: decodedStep.room, x: decodedStep.x, z: decodedStep.z }
+                : undefined
+      const roleAllowed = frame.visibleRoles ? frame.visibleRoles[i as 0 | 1] : true
+      const visible =
+        roleAllowed &&
+        (activeZone === 'outdoor'
+          ? !!(useAnchor || (decodedStep && decodedStep.zone === 'outdoor'))
+          : manual
+            ? manual.room === room
+            : decodedStep && decodedStep.zone === 'outdoor'
+              ? false
+              : action === 'rain'
+                ? room === 'living'
+                : group
+                  ? group.visible
+                  : room === 'living')
       paper.root.visible = visible
       a.shadow.visible = visible
       hatHooks[i].visible = visible
+      buttons[i].disabled = !visible
       if (!visible) {
         steps.feet[i].ready = false
         bedding.tuck(i, false, t, dt)
@@ -1612,7 +2034,7 @@ export function buildHouse(
       const x = dining
           ? table.position.x + seatX
           : spot
-            ? T.MathUtils.clamp(spot.x + depth * forward + across * lateral, -4.7, 4.7)
+            ? T.MathUtils.clamp(spot.x + depth * forward + across * lateral, -7.9, 7.9)
             : side * 0.84,
         z = dining
           ? table.position.z + across * forward - depth * lateral
@@ -1625,7 +2047,7 @@ export function buildHouse(
       const keyDriving = i === frame.role && heldKeys.size > 0 && !draft && !frame.encounter
       const keyCoasting =
         i === frame.role && !keyDriving && !draft && !frame.encounter && Math.hypot(keyVx, keyVz) > 0.08
-      const target = [room, name, x, z, manual?.x, manual?.z, home.revision, !!draft].join(':')
+      const target = [activeZone, room, name, x, z, manual?.x, manual?.z, home.revision, !!draft].join(':')
       if (!keyDriving && !keyCoasting && target !== a.target) {
         a.target = target
         a.stop = null
@@ -1635,10 +2057,10 @@ export function buildHouse(
             a.route = []
             a.stop = [manual.x, manual.z]
           } else {
-            a.route = walkTo(plan, { ...manual, item: 'table', turn: 0 }, [a.x, a.z], side, true)
+            a.route = walkTo(plan, { ...manual, item: 'table', turn: 0 }, [a.x, a.z], side, true, activeZone)
             a.stop = a.route.pop()!
           }
-        } else if (goal && seated && !draft) {
+        } else if (goal && seated && !draft && activeZone === 'indoor') {
           const front = dining ? 0.95 : name === 'bed' ? 1.34 : 1.11
           a.route = walkTo(
             plan,
@@ -1646,13 +2068,14 @@ export function buildHouse(
             [a.x, a.z],
             side,
             true,
+            'indoor',
           )
-        } else if (product(name) && goal && !draft && name !== 'pouf') {
-          a.route = walkTo(plan, goal, [a.x, a.z], side)
+        } else if (product(name) && goal && !draft && name !== 'pouf' && activeZone === 'indoor') {
+          a.route = walkTo(plan, goal, [a.x, a.z], side, false, 'indoor')
           a.stop = a.route.pop()!
-        } else if (a.z > 3.25) {
-          a.route = walkTo(plan, { room, x, z, item: 'table', turn: 0 }, [a.x, a.z], side, true)
-          a.stop = a.route.pop()!
+        } else if (activeZone === 'outdoor') {
+          a.route = []
+          a.stop = [a.x, a.z]
         } else {
           const front = a.z > 0.52,
             toFront = z > 0.52
@@ -1684,16 +2107,18 @@ export function buildHouse(
         keyVz = T.MathUtils.damp(keyVz, kdz * 3.25, dampRate, dt)
         const coastStopped = !keyDriving && Math.hypot(keyVx, keyVz) <= 0.08
         if (coastStopped) keyVx = keyVz = 0
-        const obstacles = plan
-          .filter((s) => s.room === room)
-          .map((s) => ({ s, extent: size(s) }))
-          .filter(
-            ({ s, extent: [w, d] }) =>
-              !(Math.abs(a.x - s.x) < w / 2 + 0.14 && Math.abs(a.z - s.z) < d / 2 + 0.12),
-          )
+        const obstacles =
+          activeZone === 'outdoor'
+            ? []
+            : plan
+                .filter((s) => s.room === room)
+                .map((s) => ({ s, extent: size(s) }))
+                .filter(
+                  ({ s, extent: [w, d] }) =>
+                    !(Math.abs(a.x - s.x) < w / 2 + 0.14 && Math.abs(a.z - s.z) < d / 2 + 0.12),
+                )
         const canStep = (px: number, pz: number) =>
-          yardPoint(px, pz) &&
-          (pz <= 3.25 || room === 'living') &&
+          canWalk(activeZone, room, { x: px, z: pz }, !!home.expanded) &&
           !obstacles.some(
             ({ s, extent: [w, d] }) =>
               Math.abs(px - s.x) < w / 2 + 0.14 && Math.abs(pz - s.z) < d / 2 + 0.12,
@@ -1850,6 +2275,37 @@ export function buildHouse(
         a.y + result.lift + (!moving && name === 'speaker' ? Math.max(0, Math.sin(t * 6.28)) * 0.09 : 0),
         a.z,
       )
+      // Walk-to-door auto-triggers (front door <-> yard, and side room doors when expanded)
+      if (
+        i === frame.role &&
+        (manual || keyDriving) &&
+        t >= doorCooldown &&
+        !draft &&
+        !frame.encounter &&
+        !frame.editing
+      ) {
+        if (activeZone === 'indoor' && room === 'living' && Math.abs(a.x) < 0.92 && a.z >= 3.08 && frame.onDoor) {
+          doorCooldown = t + 1.6
+          frame.onDoor('mesh')
+        } else if (activeZone === 'outdoor' && Math.abs(a.x) < 0.92 && a.z <= 4.35 && frame.onDoor) {
+          doorCooldown = t + 1.6
+          frame.onDoor('mesh')
+        } else if (activeZone === 'indoor' && home.expanded && frame.onRoomDoor && Math.abs(a.z + 0.28) < 1.05) {
+          if (a.x <= -7.65) {
+            const nextRoom: Room | null = room === 'living' ? 'bedroom' : room === 'kitchen' ? 'living' : null
+            if (nextRoom) {
+              doorCooldown = t + 1.6
+              frame.onRoomDoor(nextRoom)
+            }
+          } else if (a.x >= 7.65) {
+            const nextRoom: Room | null = room === 'living' ? 'kitchen' : room === 'bedroom' ? 'living' : null
+            if (nextRoom) {
+              doorCooldown = t + 1.6
+              frame.onRoomDoor(nextRoom)
+            }
+          }
+        }
+      }
       const tucked = bedding.tuck(i, pose === 'sleep', t, dt)
       paper.cutout.visible = !tucked
       if (tucked) a.shadow.visible = false
@@ -1862,8 +2318,13 @@ export function buildHouse(
       )
       a.shadow.scale.x = seated && settling ? 0.49 : 0.68
       a.shadow.scale.y = seated && settling ? 0.28 : 0.48
-      buttons[i].dataset.location = [a.x.toFixed(2), a.z.toFixed(2)].join(',')
-      buttons[i].dataset.artHeight = result.artHeight.toFixed(3)
+      if (!moving || stamp - lastDomSync[i] >= 150) {
+        lastDomSync[i] = stamp
+        const locStr = a.x.toFixed(2) + ',' + a.z.toFixed(2)
+        if (buttons[i].dataset.location !== locStr) buttons[i].dataset.location = locStr
+        const artHStr = result.artHeight.toFixed(3)
+        if (buttons[i].dataset.artHeight !== artHStr) buttons[i].dataset.artHeight = artHStr
+      }
       a.gear.set(outfits[i])
       a.gear.animate(
         paper,
@@ -1888,12 +2349,9 @@ export function buildHouse(
     if (bubble.current) {
       bubble.current.hidden = !talking?.visible
       if (talking?.visible) {
-        const projected = talking.position
-          .clone()
-          .add(new T.Vector3(0, 1.55, 0))
-          .project(cam)
-        bubble.current.style.setProperty('--bx', (projected.x + 1) * 50 + '%')
-        bubble.current.style.setProperty('--by', (1 - projected.y) * 50 + '%')
+        bubbleProj.copy(talking.position).add(bubbleOffset).project(activeCam)
+        bubble.current.style.setProperty('--bx', (bubbleProj.x + 1) * 50 + '%')
+        bubble.current.style.setProperty('--by', (1 - bubbleProj.y) * 50 + '%')
       }
     }
     if (read().shopping && !prepared) {
@@ -1901,9 +2359,12 @@ export function buildHouse(
       photographs()
     }
     steps.update(dt, respond)
-    tide(t, time, frame.season, steps.feet, dt, respond)
-    projector.update(!frame.outside && !draft ? frame.projection : undefined)
-    renderer.render(scene, cam)
+    if (activeZone === 'outdoor') {
+      tide(t, time, frame.season, steps.feet, dt, respond)
+    } else {
+      projector.update(!draft ? frame.projection : undefined)
+    }
+    renderer.render(activeScene, activeCam)
     const nextArrived = arrived.join('|')
     if (nextArrived !== lastArrived) {
       lastArrived = nextArrived
@@ -1912,6 +2373,7 @@ export function buildHouse(
   })
   return () => {
     disposed = true
+    previewUrls.forEach((u) => URL.revokeObjectURL(u))
     window.removeEventListener('keydown', keys)
     window.removeEventListener('keyup', keyUp)
     window.removeEventListener('blur', clearKeys)
@@ -1919,6 +2381,7 @@ export function buildHouse(
     observer.disconnect()
     canvas.removeEventListener('pointerdown', pick)
     canvas.removeEventListener('pointermove', drag)
+    canvas.removeEventListener('pointerup', finishDoor)
     canvas.removeEventListener('lostpointercapture', release)
     projector.dispose()
     film.dispose()
@@ -1934,16 +2397,30 @@ export function buildHouse(
     book.dispose()
     textiles.dispose()
     contact.dispose()
-    scene.traverse((o) => {
-      if (o instanceof T.InstancedMesh) o.dispose()
-      if (o instanceof T.Mesh) {
-        o.geometry.dispose()
-        o.material.dispose()
-      }
-    })
+    indoor.dispose()
+    outdoor.dispose()
+    const disposedGeos = new Set<T.BufferGeometry>()
+    const disposedMats = new Set<T.Material>()
+    for (const rootScene of [indoor.scene, outdoor.scene]) {
+      rootScene.traverse((o) => {
+        if (o instanceof T.InstancedMesh) o.dispose()
+        if (o instanceof T.Mesh) {
+          if (!disposedGeos.has(o.geometry)) {
+            disposedGeos.add(o.geometry)
+            o.geometry.dispose()
+          }
+          const ms = Array.isArray(o.material) ? o.material : [o.material]
+          for (const m of ms) {
+            if (m && !disposedMats.has(m)) {
+              disposedMats.add(m)
+              m.dispose()
+            }
+          }
+        }
+      })
+    }
     pictures.forEach((p) => p.dispose())
     lighting.dispose()
-    light.shadow.dispose()
     renderer.dispose()
   }
 }

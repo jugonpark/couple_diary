@@ -12,13 +12,17 @@ import {
   Footprints,
   ChevronRight,
   X,
+  Expand,
   Flower2,
   Users,
   Menu,
   Gift,
 } from 'lucide-react'
 import type { TripController } from '../main'
-import { YardEditor, type Decorate } from './YardEditor'
+import { YardEditor, type Decorate, type YardPropAction } from './YardEditor'
+import type { YardPropOwner } from '../home/yard'
+import type { YardPropItemId } from '../shop/yardCatalog'
+import type { YardActionOutcome } from '../shop/pendingYard'
 import { moods, traces } from '../spaces'
 import {
   Mail,
@@ -40,6 +44,7 @@ import { Talk, CoupleKey } from './Couple'
 import { deviceKey } from '../account'
 
 import { BookTitle, BookDock, NameEditor, TodayCard } from './BookHome'
+import HomeDoorControl from './HomeDoorControl'
 import { SkyKey } from './SkyBook'
 export function Sheet({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -152,9 +157,9 @@ function DiaryKey({ trip }: { trip: TripController }) {
     </button>
   )
 }
-function MenuKey() {
+function MenuKey({home=false}:{home?:boolean}) {
   return (
-    <button className="m-icon" aria-label="전체 메뉴" popoverTarget="trip-menu">
+    <button className="m-icon" aria-label={home ? "메뉴" : "전체 메뉴"} popoverTarget="trip-menu">
       <Menu />
     </button>
   )
@@ -168,7 +173,17 @@ export function HomeBar({
   back,
   stroll,
   edit,
+  expand,
   decorate,
+  onYardProp,
+  onBuyYardProp,
+  onExpandIsland,
+  onRefreshYard,
+  yardStars,
+  canBuyYard,
+  yardAccountId,
+  yardRoomId,
+  yardOwner,
   exhibit,
   tools,
   toggle,
@@ -182,8 +197,18 @@ export function HomeBar({
   back: () => void
   stroll: () => void
   edit: () => void
+  expand?: () => void
   exhibit: () => void
   decorate: Decorate
+  onYardProp?: YardPropAction
+  onBuyYardProp?: (item: YardPropItemId, requestId: string) => Promise<YardActionOutcome>
+  onExpandIsland?: (targetTier: 2 | 3, requestId: string) => Promise<YardActionOutcome>
+  onRefreshYard?: () => Promise<boolean>
+  yardStars?: number
+  canBuyYard?: boolean
+  yardAccountId?: string | null
+  yardRoomId?: string | null
+  yardOwner?: YardPropOwner
   tools: boolean
   toggle: () => void
   disabled: boolean
@@ -191,7 +216,7 @@ export function HomeBar({
   const { diary: d } = trip,
     p = d.pair,
     s = p?.spaces
-  const [sheet, show] = useState<'yard' | 'home' | 'inbox' | 'mood' | 'quests' | null>(null)
+  const [sheet, show] = useState<'yard' | 'home' | 'inbox' | 'mood' | 'quests' | 'travel' | 'bottle' | null>(null)
   const [chat, setChat] = useState(false)
   const [writing, write] = useState(false)
   const [note, setNote] = useState('')
@@ -205,7 +230,7 @@ export function HomeBar({
   const moodIcons = [Coffee, Moon, Heart, BriefcaseBusiness]
   const partner = moods[s?.partnerMood ?? -1]
   const bottle = s?.bottle && bottleName(s.bottle)
-  const travel = () => trip.travel(trip.game.stage)
+  const travel = () => show('travel')
   async function action(space: import('../spaces').SpaceAction, ok?: () => void) {
     if (busy) return
     wait(true)
@@ -221,84 +246,24 @@ export function HomeBar({
         <div className="space-top">
           <div className="space-name">
             <small>방문 중 · 구경하는 중</small>
-            {p.profiles[1 - p.role].nickname}의 집
+            <span className="visit-title">
+              <bdi>{p.profiles[1 - p.role].nickname}</bdi><span>의 집</span>
+            </span>
           </div>
-          <button
-            className="m-icon"
-            aria-label="편지와 선물 남기기"
-            onClick={() => {
-              write(true)
-              markSent(false)
-            }}
-          >
-            <Mail />
-          </button>
           <span className="space-lock">
             <Lock size={16} />
-            편집 불가
+            읽기 전용
           </span>
         </div>
-        {writing && (
-          <Sheet title="편지와 선물" close={() => write(false)}>
-            {sent ? (
-              <p role="status">선물과 편지를 상대의 우편함에 넣었어요.</p>
-            ) : (
-              <>
-                <textarea
-                  aria-label="편지 내용"
-                  disabled={busy}
-                  rows={4}
-                  maxLength={160}
-                  placeholder="오늘 네 생각이 났어…"
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                />
-                <p>편지에 붙일 선물 스티커를 골라 주세요 · {note.length}/160</p>
-                {keepsakes.map((name, i) => {
-                  const Icon = [Leaf, CakeSlice, Gem][i]
-                  return (
-                    <button
-                      key={name}
-                      className="m-secondary"
-                      aria-pressed={gift === i}
-                      disabled={busy}
-                      onClick={() => pickGift(i)}
-                    >
-                      <Icon />
-                      {name}
-                    </button>
-                  )
-                })}
-                <button
-                  className="m-primary"
-                  disabled={busy || !note.trim()}
-                  onClick={() =>
-                    action({ kind: 'mail', text: note, gift }, () => {
-                      markSent(true)
-                      setNote('')
-                    })
-                  }
-                >
-                  <Mail />
-                  {busy ? '편지 보내는 중…' : '편지 보내기'}
-                </button>
-                {d.error && <p role="alert">{d.error}</p>}
-              </>
-            )}
-          </Sheet>
-        )}
         <div className="space-dock">
-          <button className="m-primary return-home" onClick={back}>
-            <HouseHeart />내 집으로 돌아가기
-          </button>
-          <button
-            className="m-secondary"
-            disabled={busy || waved}
-            onClick={() => action({ kind: 'greet' }, () => wave(true))}
-          >
-            <Hand />
-            {waved ? '인사 완료' : '인사 남기기'}
-          </button>
+          <HomeDoorControl
+            zone={outside ? 'outdoor' : 'indoor'}
+            room="living"
+            scope="visit"
+            busy={disabled}
+            onDoor={stroll}
+            onReturnHome={back}
+          />
         </div>
       </>
     )
@@ -312,7 +277,7 @@ export function HomeBar({
         )}
         {outside ? (
           <div className="space-name">
-            <small>외출</small>집 앞 마당
+            <small>외출 · 집 앞</small>집 앞 마당
           </div>
         ) : (
           <button
@@ -342,15 +307,27 @@ export function HomeBar({
         {outside && (
           <>
             <DiaryKey trip={trip} />
-            <button className="m-secondary" onClick={travel}>
-              여행역 <ChevronRight />
+            <button className="m-secondary travel-gate" aria-label="여행 떠나기" onClick={travel}>
+              <Compass size={17} />
+              여행 <ChevronRight size={16} />
             </button>
           </>
         )}
-        <MenuKey />
+        <MenuKey home />
       </div>
       {!outside && <div className="book-wash" aria-hidden />}
       {!outside && <BookTitle trip={trip} profile={() => show('mood')} />}
+      {!outside && !trip.personal && s && bottle && (
+        <button
+          className="m-secondary bottle-shelf-pill"
+          aria-label={'공동 기념품 · ' + bottle}
+          onClick={() => show('bottle')}
+        >
+          <Shell size={16} />
+          <span>{bottle}</span>
+          <ChevronRight size={15} />
+        </button>
+      )}
       {chat && linked && (
         <Sheet title="우리 대화" close={() => setChat(false)}>
           <Talk d={d} />
@@ -366,7 +343,7 @@ export function HomeBar({
             </button>
             <button
               className="m-secondary"
-              disabled={!linked || !s?.guestRoom || busy}
+              disabled={!!trip.visitReason || busy}
               title={s?.guestRoom ? '방문하기' : '상대방의 공개 동의가 필요해요'}
               onClick={() => {
                 write(false)
@@ -382,6 +359,7 @@ export function HomeBar({
             trip={trip}
             profile={() => show('mood')}
             quests={() => show('quests')}
+            travel={travel}
             edit={() => show('home')}
             stroll={stroll}
             disabled={disabled}
@@ -392,7 +370,7 @@ export function HomeBar({
       {sheet && (
         <Sheet
           title={
-            sheet === 'quests'
+            sheet === 'travel' ? '여행지 고르기' : sheet === 'quests'
               ? '오늘'
               : sheet === 'mood'
                 ? '내 프로필'
@@ -400,11 +378,13 @@ export function HomeBar({
                   ? '다녀간 흔적'
                   : sheet === 'yard'
                     ? '마당 꾸미기'
-                    : '집 꾸미기'
+                    : sheet === 'bottle'
+                      ? '우리 공동 기념품'
+                      : '집 꾸미기'
           }
           close={() => show(null)}
         >
-          {sheet === 'quests' ? (
+          {sheet === 'travel' ? <JourneyList trip={trip} /> : sheet === 'quests' ? (
             <>
               <TodayCard trip={trip} />
               <h3 className="book-routes">여행 지도</h3>
@@ -505,16 +485,80 @@ export function HomeBar({
             </div>
           ) : sheet === 'yard' ? (
             <>
-              <YardEditor home={home} decorate={decorate} disabled={disabled} />
-              <button className="m-secondary" onClick={toggle}>
+              <YardEditor
+                home={home}
+                decorate={decorate}
+                onYardProp={onYardProp}
+                onBuyProp={onBuyYardProp}
+                onExpandIsland={onExpandIsland}
+                onRefreshYard={onRefreshYard}
+                stars={yardStars}
+                canPurchase={canBuyYard}
+                accountId={yardAccountId}
+                roomId={yardRoomId}
+                owner={yardOwner}
+                disabled={disabled}
+              />
+              <button
+                className="m-secondary"
+                onClick={() => {
+                  show(null)
+                  toggle()
+                }}
+              >
                 산책길 · 정원 · 선착장
+              </button>
+            </>
+          ) : sheet === 'bottle' ? (
+            <>
+              {s && bottle ? (
+                <BottleCard parts={s.bottle} />
+              ) : (
+                <p className="cozy-note">바닷가에서 둘이 함께 유리병을 완성하면 이곳에 전시돼요.</p>
+              )}
+              <button
+                className="m-secondary"
+                disabled={disabled}
+                onClick={() => {
+                  show(null)
+                  exhibit()
+                }}
+              >
+                <Gift />
+                사진 액자 · 기념품 선반 관리
               </button>
             </>
           ) : (
             <>
               <button className="m-secondary" onClick={edit}>
                 <Palette />
-                가구 배치 · 벽지 · 상점
+                실내 가구 배치 · 벽지 · 상점
+              </button>
+              {!home.expanded && expand ? (
+                <button
+                  className="m-secondary"
+                  disabled={disabled}
+                  onClick={() => {
+                    show(null)
+                    expand()
+                  }}
+                >
+                  <Expand />
+                  방 3개로 넓히기 (거실·침실·주방 · 무료)
+                </button>
+              ) : (
+                <p className="cozy-note">방 확장 완료 · 상단 방 버튼으로 거실·침실·주방을 오가요.</p>
+              )}
+              <button
+                className="m-secondary"
+                disabled={disabled}
+                onClick={() => {
+                  show(null)
+                  stroll()
+                }}
+              >
+                <Leaf />
+                마당으로 나가 꾸미기
               </button>
               <button
                 className="m-secondary"
@@ -527,15 +571,20 @@ export function HomeBar({
                 <Gift />
                 사진 액자 · 기념품 선반
               </button>
-              <button className="m-secondary" onClick={toggle}>
+              <button
+                className="m-secondary"
+                onClick={() => {
+                  show(null)
+                  toggle()
+                }}
+              >
                 {tools ? '간단히 보기' : '캐릭터 · 요리 · 생활 동작'}
               </button>
               <button
                 className="m-secondary"
                 onClick={() => trip.openHouse(trip.personal)}
-                disabled={trip.personal && !linked}
               >
-                {trip.personal ? '둘만의 집으로' : '내 집으로'}
+                {trip.personal ? '커플 집으로' : '내 집으로'}
               </button>
               <button
                 className="m-secondary"
@@ -607,9 +656,7 @@ export function TravelBar({ trip }: { trip: TripController }) {
   const bottle = linked ? (p.spaces?.bottle ?? [null, null]) : draft
   const name = bottleName(bottle)
   const home = () => {
-    const role = p?.role ?? 0
-    if ((d.house.steps?.[role]?.z ?? 0) > 3.25)
-      void d.household({ type: 'step', room: 'living', x: 0, z: 2.95 }, role)
+    // Always return to personal indoor living room after travel without mutating stored steps.
     trip.openHouse(false)
   }
   async function pick(value: number) {

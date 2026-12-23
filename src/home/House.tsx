@@ -1,7 +1,7 @@
 import { Tank } from '../components/NatureBook'
 import { fedToday } from '../travel/wildlife'
 import { waitingAtDoor } from './doorstep'
-import { deviceKey } from '../account'
+import { deviceKey, viewer } from '../account'
 import { useRef, useEffect, useState, useMemo } from 'react'
 import { outings } from './yard'
 import { Footprints, Ship, Sandwich as Picnic } from 'lucide-react'
@@ -20,6 +20,9 @@ import {
   Palette,
   Check,
   ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
+  Leaf,
   Shuffle,
   Sparkles,
 } from 'lucide-react'
@@ -56,6 +59,7 @@ import {
   Store,
   Star,
   RotateCw,
+  AppWindow,
   Package,
   CloudRain,
   Tv,
@@ -96,6 +100,7 @@ const uses = {
   pouf: '푸프에 앉기',
   drawer: '옷 고르기',
   cactus: '선인장 돌보기',
+  bayWindow: '창밖 풍경 구경',
 }
 const symbols = {
   lamp: LampFloor,
@@ -106,6 +111,7 @@ const symbols = {
   mirror: RectangleVertical,
   pouf: Bean,
   cactus: Sprout,
+  bayWindow: AppWindow,
 }
 const icons = {
   stove: CookingPot,
@@ -124,6 +130,7 @@ const doing = {
   pouf: '푸프에서 휴식',
   drawer: '옷 고르는 중',
   cactus: '선인장 돌보기',
+  bayWindow: '창밖 풍경 구경 중',
   tv: 'TV 보는 중',
   rain: '창가에서 비 구경',
   stove: '요리 중',
@@ -142,8 +149,13 @@ const acts = {
   shelf: '독서하기',
 }
 import type { TripController } from '../main'
-import { HomeBar } from '../components/MobileSpaces'
+import { HomeBar, Sheet } from '../components/MobileSpaces'
+import HomeDoorControl from '../components/HomeDoorControl'
+import { YardEditor, type Decorate } from '../components/YardEditor'
 import { guestHome, bottleName } from '../spaces'
+import { useHomeNavigation } from './useHomeNavigation'
+import { canWalk, locationsEqual, resolveRoleLocation } from './homeZone'
+import type { Scope } from './sceneContract'
 export default function House({
   trip,
   visit,
@@ -167,15 +179,16 @@ export default function House({
   running: boolean
   now: number
 }) {
-  const [guest, setGuest] = useState(false)
+  const [yardEditing, editYard] = useState(false)
   const [tools, setTools] = useState(false)
   const [guestStep, setGuestStep] = useState<Home['steps']>({})
   const viewOnly = d.pair?.spaces?.guestRoom
-  const viewing = guest && !!viewOnly
+  const viewing = trip.visitingPartner && !!viewOnly
   const pair = !viewing && d.atHome === 'shared' ? d.pair : null
   const home = viewing ? { ...guestHome(viewOnly), steps: guestStep } : (pair?.house ?? d.house)
   const bottle = viewing || d.pair?.departed ? undefined : d.pair?.spaces?.bottle
   const [exhibiting, exhibit] = useState(false)
+  const scope: Scope = viewing ? 'visit' : pair ? 'shared' : 'personal'
   const snapshots = useSnapshots(trip.game)
   const photos = useMemo(() => {
     if (viewing) return []
@@ -193,25 +206,9 @@ export default function House({
     d.setError('')
     exhibit(true)
   }
-  useEffect(() => {
-    if (guest && !viewOnly) {
-      setGuest(false)
-      stroll(0, 2.95)
-    }
-  }, [guest, !!viewOnly])
-  useEffect(() => {
-    if (trip.mobile && trip.personal && d.pair) select(d.pair.role)
-  }, [trip.personal, d.pair?.role])
   const [selected, select] = useState<Role>(0)
   const role = pair?.role ?? selected
   const [mode, modeTo] = useState<'live' | 'edit' | 'food' | 'shop' | 'arrange'>('live')
-  const [room, enter] = useState<Room>(home.steps?.[role]?.room ?? 'living')
-  const outside =
-    !viewing &&
-    (home.steps?.[role]?.z ?? 0) > 3.25 &&
-    room === 'living' &&
-    mode === 'live' &&
-    !pair?.encounter
   const [draft, setDraft] = useState<Spot | null>(null)
   const [revision, remember] = useState(0)
   const [wanted, want] = useState<ProductId | null>(null)
@@ -231,6 +228,64 @@ export default function House({
   const itemName = (id: Item) => product(id)?.name ?? furniture[id as Piece]
   const currentRoom = (id: string | null) => list.find((s) => s.item === id)?.room ?? 'living'
   const leisure = home.activities.filter((a) => a === 'rain' || a === 'tv')
+  const nav = useHomeNavigation({
+    scope,
+    role,
+    home,
+    commitStep: async (change) => {
+      const ok = await send(
+        change,
+        change.z > 3.25 ? '마당으로 나왔어요' : '집 안으로 들어왔어요',
+      )
+      return ok
+    },
+    onBlocked: (reason) => flash(reason),
+  })
+  const zone = nav.zone
+  const room = nav.room
+  const outside = zone === 'outdoor'
+  const doorFade = nav.overlay
+  // Focus an indoor room locally when a furniture activity already committed state (never commit a conflicting step!).
+  const enter = (nextRoom: Room) => {
+    nav.focusRoom(nextRoom)
+  }
+  // Cut visit fade/hit immediately if visit consent is revoked or partner disconnects.
+  const wasViewing = useRef(viewing)
+  useEffect(() => {
+    if (wasViewing.current && !viewing) {
+      nav.forcePersonalIndoor()
+      changeMode('live')
+    }
+    wasViewing.current = viewing
+  }, [viewing])
+  // ESC / Back key priority: sheet/edit -> pending transition -> visit exit -> outdoor to indoor.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      if (exhibiting) {
+        e.preventDefault()
+        exhibit(false)
+      } else if (yardEditing) {
+        e.preventDefault()
+        editYard(false)
+      } else if (mode !== 'live') {
+        e.preventDefault()
+        changeMode('live')
+      } else if (nav.busy) {
+        e.preventDefault()
+        nav.cancelPending()
+      } else if (viewing) {
+        e.preventDefault()
+        nav.forcePersonalIndoor()
+        trip.openHouse(false)
+      } else if (outside) {
+        e.preventDefault()
+        void nav.requestDoor('button')
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [exhibiting, yardEditing, mode, nav.busy, viewing, outside])
   function arrange(id: Item) {
     if (busy) return
     changeMode('arrange')
@@ -276,7 +331,7 @@ export default function House({
   const tabs = useRef<HTMLDivElement>(null)
   const stamp = pair?.serverNow ?? now,
     day = gardenDay(stamp)
-  const entry = (pair?.entries ?? d.personal).find(
+  const entry = viewing ? undefined : (pair?.entries ?? d.personal).find(
     (e) => e.day === day.replaceAll('-', '.') && e.kind === '일기',
   )
   const tree = (pair ?? d).life.tree
@@ -377,6 +432,7 @@ export default function House({
       ? pending
       : undefined
   const compact = mode === 'live' && !outside && !recipe && !(placed.length && extras) && !interaction.menu
+  const canScenic = compact || (outside && mode === 'live' && !yardEditing && !interaction.menu)
   useEffect(() => {
     if (!compact) {
       setMore(false)
@@ -418,13 +474,14 @@ export default function House({
     clearTimeout(timer.current)
     timer.current = window.setTimeout(() => say(''), 2900)
   }
-  async function send(change: HomeChange, line: string, actor = role) {
-    if (busy || viewing) return
-    wait(true)
+  async function send(change: HomeChange, line: string, actor = role): Promise<boolean> {
+    if (busy || viewing) return false
+    const localStep = !pair && change.type === 'step'
+    if (!localStep) wait(true)
     try {
       const ok = await d.household(change, actor)
       if (ok) {
-        flash(line)
+        if (!localStep) flash(line)
         if (change.type === 'place' || (change.type === 'yard' && change.spot))
           reactTo({
             speaker: role,
@@ -436,6 +493,20 @@ export default function House({
           setDraft(null)
           modeTo('live')
         }
+        if (
+          change.type === 'step' ||
+          change.type === 'act' ||
+          change.type === 'use' ||
+          change.type === 'leisure' ||
+          change.type === 'cook' ||
+          change.type === 'join' ||
+          change.type === 'serve'
+        ) {
+          nav.clearAnchor(actor)
+          if (!pair && (change.type === 'leisure' || (change.type === 'use' && change.value === 'mirror'))) {
+            nav.clearAnchor((1 - actor) as Role)
+          }
+        }
         if (change.type === 'use') enter(currentRoom(change.value))
         if (change.type === 'serve') enter(currentRoom('table'))
         if (change.type === 'cook' || change.type === 'join') enter(currentRoom('stove'))
@@ -446,8 +517,9 @@ export default function House({
         mark(null)
         if (change.type === 'place' || change.type === 'remove') setDraft(null)
       }
+      return ok
     } finally {
-      wait(false)
+      if (!localStep) wait(false)
     }
   }
   function choose(name: Piece) {
@@ -486,9 +558,35 @@ export default function House({
   }
   const clockOffset = useMemo(() => (pair ? pair.serverNow - Date.now() : 0), [pair?.serverNow])
   const lastMessageIsFresh = lastMessage && pair && !pair.departed && pair.serverNow - lastMessage.time < 8500
+  const partnerRole = (1 - role) as Role
+  const partnerLoc = resolveRoleLocation(home, partnerRole)
+  const partnerSamePlace = locationsEqual(partnerLoc, nav.location)
+  const visibleRoles: [boolean, boolean] = viewing
+    ? [role === 0, role === 1]
+    : pair
+      ? [
+          role === 0 ? true : !!pair.partnerHome && partnerSamePlace,
+          role === 1 ? true : !!pair.partnerHome && partnerSamePlace,
+        ]
+      : [true, true]
+  const doorDisabledReason = chef
+    ? '요리를 먼저 마쳐 주세요.'
+    : interaction.here
+      ? '교감을 먼저 마쳐 주세요.'
+      : draft
+        ? '배치 중인 가구를 먼저 저장하거나 취소해 주세요.'
+        : mode !== 'live'
+          ? '꾸미기 모드를 먼저 닫아 주세요.'
+          : undefined
+  const partnerLocationLabel =
+    pair && pair.partnerHome && !partnerSamePlace
+      ? partnerLoc.zone === 'outdoor'
+        ? '상대는 마당에 있어요'
+        : `상대는 ${rooms[partnerLoc.room]}에 있어요`
+      : null
   const frame = {
     moods: feelings.map(f => f.mood),
-    idleAllowed: !viewing && !outside && !pair?.partnerHome && !quiet && !running && !busy &&
+    idleAllowed: !viewing && !outside && !pair?.partnerHome && !quiet && !running && !busy && !nav.busy &&
       !tools && !cook && !chef && !recipe && !exhibiting && !interaction.here && !interaction.menu &&
       mode === 'live' && room === 'living' && home.activities.every(a => a === 'auto') &&
       !home.steps?.[0] && !home.steps?.[1],
@@ -504,6 +602,7 @@ export default function House({
       !outside &&
       room === 'living' &&
       !busy &&
+      !nav.busy &&
       !cook &&
       !running &&
       !quiet &&
@@ -529,7 +628,13 @@ export default function House({
     bottle,
     encounter: interaction.active,
     moveHands: interaction.moveHands,
+    zone,
     outside,
+    onDoor: (source: 'mesh' | 'button') => {
+      void nav.requestDoor(source, { disabledReason: doorDisabledReason })
+    },
+    visibleRoles,
+    actorAnchors: nav.anchors,
     touch:
       mode === 'live' && !viewing && !running
         ? (i: number, pet = false) => {
@@ -560,17 +665,21 @@ export default function House({
     shopping: mode === 'shop' && !Object.keys(pictures).length,
     role,
     walk: (x: number, z: number) => {
+      if (!canWalk(zone, room, { x, z }, !!home.expanded)) return
       if (viewing) {
-        if (z <= 3.25) setGuestStep({ [role]: { room, x, z } })
+        setGuestStep({ [role]: { room, x, z } })
+        nav.clearAnchor(role)
         return
       }
-      if (mode === 'live' && !busy && !chef && !interaction.here)
+      if (mode === 'live' && !busy && !nav.busy && !chef && !interaction.here) {
         void send(
-          { type: 'step', room, x, z },
-          z > 3.25 ? '섬을 산책해요' : profiles[role].nickname + ' · 여기서 잠깐 쉬어요.',
+          { type: 'step', room: zone === 'outdoor' ? 'living' : room, x, z },
+          zone === 'outdoor' ? '마당을 산책해요' : profiles[role].nickname + ' · 여기서 잠깐 쉬어요.',
         )
+      }
     },
     home,
+    onRoomDoor: (next: Room) => moveRoom(next),
     where,
     selected: first?.name ?? null,
     outfits,
@@ -618,15 +727,55 @@ export default function House({
     d.setError('')
   }
   const destination = outings.findIndex((_, i) => arrivals.split('|')[role] === 'yard' + i)
-  function stroll(x: number, z: number) {
-    changeMode('live')
-    enter('living')
-    void send({ type: 'step', room: 'living', x, z }, z > 3.25 ? '섬을 산책해요' : '집에 돌아왔어요')
+  function moveRoom(next: Room) {
+    if (next === room || !home.expanded || busy || nav.busy || chef || interaction.here) return
+    if (mode !== 'live' && !viewing) {
+      void nav.requestRoom(next, { label: rooms[room] + ' → ' + rooms[next] })
+      mark(null)
+      if (draft) setDraft(suggestSpot(draft.item, next, home))
+      return
+    }
+    void nav.requestRoom(next, {
+      label: rooms[room] + ' → ' + rooms[next],
+      disabledReason: doorDisabledReason,
+    })
   }
+  function stroll(x: number, z: number) {
+    const goingOut = z > 3.25
+    if (goingOut !== outside) {
+      void nav.requestDoor('button', {
+        disabledReason: doorDisabledReason,
+        onSuccess: () => changeMode('live'),
+      })
+      return
+    }
+    if (viewing) {
+      setGuestStep({ [role]: { room: 'living', x, z } })
+      nav.clearAnchor(role)
+      return
+    }
+    void send(
+      { type: 'step', room: 'living', x, z },
+      goingOut ? '마당을 산책해요' : '집 안으로 들어왔어요',
+    )
+  }
+  const decorate: Decorate = (index, spot) =>
+    void send({ type: 'yard', index, spot, revision: home.yardRevision ?? 0 }, '마당을 꾸몄어요')
+  const yardOwner = pair ? 'shared' : 'personal'
+  const yardStars = pair ? (pair.pinkStars ?? 0) : trip.game.stars
+  const canBuyYard = pair ? !pair.invite && !pair.departed : !!viewer
+  const yardAccountId = viewer?.id ?? null
+  const yardRoomId = pair ? (viewer?.room ?? null) : null
+  const handleBuyYardProp = (item: import('../shop/yardCatalog').YardPropItemId, requestId: string) =>
+    trip.buyYardProp(item, yardOwner, requestId)
+  const handleExpandIsland = (targetTier: 2 | 3, requestId: string) =>
+    trip.expandIsland(yardOwner, targetTier, requestId)
+  const handleRefreshYard = () => trip.refreshYardState(yardOwner)
   return (
     <div
       className="house-view"
       data-space={viewing ? 'partner-home' : outside ? 'yard' : 'home'}
+      data-zone={zone}
       data-bottle={(bottle && bottleName(bottle)) || undefined}
       data-tools={tools || undefined}
       data-simple={
@@ -643,7 +792,7 @@ export default function House({
       data-mode={mode}
       data-dock={outside || (mode === 'live' && !recipe && !(placed.length && extras))}
       data-theme={home.theme}
-      data-scenic={compact && scenic}
+      data-scenic={canScenic && scenic}
     >
       {exhibiting && !viewing && (
         <DisplayEditor
@@ -659,43 +808,90 @@ export default function House({
       )}
       {(trip.mobile || viewing) && (
         <HomeBar
-          key={String(tools) + outside + mode + trip.personal}
+          key={viewing ? 'guest' : String(trip.personal)}
           trip={trip}
           home={home}
           exhibit={openDisplay}
           guest={viewing}
           outside={outside}
-          disabled={busy || !!chef || !!interaction.here}
-          visit={() => {
-            if (!trip.personal) trip.openHouse(false)
-            setGuestStep({})
-            setGuest(true)
-            enter('living')
-          }}
+          disabled={busy || nav.busy || !!chef || !!interaction.here}
+          visit={trip.showPartner}
           back={() => {
-            setGuest(false)
             setTools(false)
-            if (viewing) void d.household({ type: 'step', room: 'living', x: 0, z: 2.95 }, role)
-            else stroll(0, 2.95)
+            if (viewing) {
+              nav.forcePersonalIndoor()
+              trip.openHouse(false)
+            } else {
+              void nav.requestDoor('button', { disabledReason: doorDisabledReason })
+            }
           }}
-          stroll={() => stroll(role ? 0.5 : -0.5, 8)}
+          stroll={() => void nav.requestDoor('button', { disabledReason: doorDisabledReason })}
           edit={() => {
             setTools(false)
             changeMode('edit')
           }}
-          decorate={(index, spot) =>
-            void send({ type: 'yard', index, spot, revision: home.yardRevision ?? 0 }, '마당을 꾸몄어요')
+          expand={() => void send({ type: 'expand' }, '거실 · 침실 · 주방으로 방을 넓혔어요.')}
+          decorate={decorate}
+          yardOwner={yardOwner}
+          yardStars={yardStars}
+          canBuyYard={canBuyYard}
+          yardAccountId={yardAccountId}
+          yardRoomId={yardRoomId}
+          onBuyYardProp={viewing ? undefined : handleBuyYardProp}
+          onExpandIsland={viewing ? undefined : handleExpandIsland}
+          onRefreshYard={viewing ? undefined : handleRefreshYard}
+          onYardProp={
+            viewing
+              ? undefined
+              : (change) =>
+                  void send(
+                    change,
+                    change.op === 'remove'
+                      ? '마당 소품을 보관함에 넣었어요.'
+                      : change.op === 'move'
+                        ? '마당 소품 위치를 옮겼어요.'
+                        : '마당에 소품을 놓았어요.',
+                  )
           }
           tools={tools}
           toggle={() => setTools(!tools)}
         />
+      )}
+      {!viewing && <>
+      {!trip.mobile && outside && yardEditing && (
+        <Sheet title="마당 꾸미기" close={() => editYard(false)}>
+          <YardEditor
+            home={home}
+            decorate={decorate}
+            owner={yardOwner}
+            stars={yardStars}
+            canPurchase={canBuyYard}
+            accountId={yardAccountId}
+            roomId={yardRoomId}
+            onBuyProp={handleBuyYardProp}
+            onExpandIsland={handleExpandIsland}
+            onRefreshYard={handleRefreshYard}
+            onYardProp={(change) =>
+              void send(
+                change,
+                change.op === 'remove'
+                  ? '마당 소품을 보관했어요.'
+                  : change.op === 'move'
+                    ? '마당 소품 위치를 옮겼어요.'
+                    : '마당에 새 소품을 놓았어요.',
+              )
+            }
+            disabled={busy || !!chef}
+          />
+          {d.error && <p role="alert">{d.error}</p>}
+        </Sheet>
       )}
       {trip.mobile && mode === 'live' && tools && (
         <button className="m-secondary close-tools" onClick={() => setTools(false)}>
           생활 접기
         </button>
       )}
-      {compact && (
+      {canScenic && (
         <button
           className="scene-toggle"
           aria-label={scenic ? '메뉴 보이기' : '메뉴 숨기기'}
@@ -706,13 +902,20 @@ export default function House({
         </button>
       )}
       {mode === 'live' && !outside && !interaction.here && (
-        <button
-          className="yard-launch"
-          disabled={busy || !!chef}
-          onClick={() => stroll(role ? 0.5 : -0.5, 8)}
-        >
-          <Footprints size={18} />섬 산책
-        </button>
+        <div className="yard-launch">
+          <HomeDoorControl
+            zone={zone}
+            room={room}
+            scope={scope}
+            busy={busy || nav.busy}
+            disabledReason={doorDisabledReason}
+            onDoor={() => void nav.requestDoor('button', { disabledReason: doorDisabledReason })}
+            onReturnHome={() => {
+              nav.forcePersonalIndoor()
+              trip.openHouse(false)
+            }}
+          />
+        </div>
       )}
       <div className="house-nav" hidden={outside} inert={!!interaction.here}>
         {home.expanded ? (
@@ -720,11 +923,7 @@ export default function House({
             <button
               key={key}
               aria-pressed={room === key}
-              onClick={() => {
-                enter(key)
-                mark(null)
-                if (draft) setDraft(suggestSpot(draft.item, key, home))
-              }}
+              onClick={() => moveRoom(key)}
             >
               {rooms[key]}
             </button>
@@ -741,7 +940,8 @@ export default function House({
           <Store size={17} />
           가구 상점{' '}
           <span>
-            <Star size={14} fill="#ffca48" />
+            <Star size={14} fill={pair?'#ff86a5':'#ffca48'} />
+            {pair?'핑크별 ':'별 조각 '}
             {shop.stars}
           </span>
         </button>
@@ -749,12 +949,47 @@ export default function House({
       </div>
       <div className="house-place">
         <HouseHeart size={16} />
-        {pair ? (pair.partnerHome ? '둘이 함께 있어요' : '우리 집 · 나만 접속 중') : '나의 집'}
+        {pair
+          ? partnerLocationLabel ?? (pair.partnerHome ? '둘이 함께 있어요' : '우리 집 · 나만 접속 중')
+          : '나의 집'}
       </div>
+      {home.expanded && trip.mobile && compact && !tools && !viewing && (
+        <nav className="room-doors-bar" aria-label="방 이동">
+          {(['bedroom', 'living', 'kitchen'] as Room[]).map((key) => {
+            const active = room === key
+            return (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={active}
+                disabled={busy || !!chef || !!doorFade}
+                onClick={() => moveRoom(key)}
+              >
+                {key === 'bedroom' && !active && <ChevronLeft size={14} aria-hidden />}
+                <span>{rooms[key]}</span>
+                {key === 'kitchen' && !active && <ChevronRight size={14} aria-hidden />}
+              </button>
+            )
+          })}
+        </nav>
+      )}
+      {doorFade && (
+        <div className="door-transition" data-kind={doorFade.kind} role="status" aria-live="polite">
+          <div className="door-transition-pill">
+            {doorFade.kind === 'out' ? (
+              <Leaf size={18} aria-hidden />
+            ) : (
+              <HouseHeart size={18} aria-hidden />
+            )}
+            <span>{doorFade.label}</span>
+          </div>
+        </div>
+      )}
+      </>}
       <div className="house-stage">
         <canvas
           ref={canvas}
-          aria-label="둘만의 집 가구 배치"
+          aria-label={viewing ? '상대 집과 마당 구경' : '둘만의 집 가구 배치'}
           style={{ touchAction: draft || frame.touch ? 'none' : 'auto' }}
         />
         <div ref={bubble} aria-hidden="true" hidden className="room-bubble">
@@ -769,18 +1004,21 @@ export default function House({
         </div>
         {failed && <p role="alert">3D 화면을 열 수 없어요. 아래 메뉴에서 가구를 선택할 수 있어요.</p>}
       </div>
-      <div className="house-tabs" ref={tabs}>
+      {/* The scene uses both tab elements as animation anchors even in read-only mode. */}
+      <div className="house-tabs" ref={tabs} hidden={viewing} inert={viewing}>
         {profiles.map((p, i) => {
           const spot = where[i]
+          const actorLoc = resolveRoleLocation(home, i as Role)
+          const inCurrentPlace =
+            nav.anchors[i as Role] !== null || locationsEqual(actorLoc, nav.location)
           return (
             <button
               key={i}
               aria-pressed={i === role}
-              disabled={(!!pair && i !== role) || busy || !!interaction.here}
+              disabled={(!!pair && i !== role) || (!pair && !inCurrentPlace) || busy || nav.busy || !!interaction.here}
               onClick={() => {
+                if (!inCurrentPlace) return
                 select(i as Role)
-                if (home.steps?.[i as Role]) enter(home.steps[i as Role]!.room)
-                else if (spot) enter(currentRoom(spot === 'tv' ? 'windowSeat' : spot))
                 changeMode('live')
               }}
             >
@@ -791,6 +1029,8 @@ export default function House({
                 <small>
                   {interaction.active ? (
                     '함께 교감 중'
+                  ) : actorLoc.zone === 'outdoor' ? (
+                    '마당 산책 중'
                   ) : (
                     <>
                       {home.expanded
@@ -800,13 +1040,11 @@ export default function House({
                         : home.activities[i] === 'auto' && !home.steps?.[i as Role]
                           ? '자동 · '
                           : ''}
-                      {(home.steps?.[i as Role]?.z ?? 0) > 3.25
-                        ? '섬 산책 중'
-                        : spot === 'table' && home.meal
-                          ? '식사 중'
-                          : spot
-                            ? doing[spot]
-                            : '쉬는 중'}
+                      {spot === 'table' && home.meal
+                        ? '식사 중'
+                        : spot
+                          ? doing[spot]
+                          : '쉬는 중'}
                     </>
                   )}
                 </small>
@@ -815,6 +1053,7 @@ export default function House({
           )
         })}
       </div>
+      {!viewing && <>
       {outside ? (
         <div className="house-panel yard-panel">
           <div className="house-note" role="status">
@@ -823,10 +1062,21 @@ export default function House({
                 ? outings[destination].name + '에 도착했어요'
                 : '길을 누르거나 방향키로 걸어 보세요')}
           </div>
-          <button onClick={() => stroll(0, 2.95)} disabled={busy}>
-            <HouseHeart />
-            집으로
-          </button>
+          <HomeDoorControl
+            zone={zone}
+            room={room}
+            scope={scope}
+            busy={busy || nav.busy}
+            disabledReason={doorDisabledReason}
+            onDoor={() => void nav.requestDoor('button', { disabledReason: doorDisabledReason })}
+            onReturnHome={() => {
+              nav.forcePersonalIndoor()
+              trip.openHouse(false)
+            }}
+          />
+          {!trip.mobile && (
+            <button disabled={busy || !!chef} onClick={() => editYard(true)}>마당 꾸미기</button>
+          )}
           {outings.map((place, index) => {
             const Icon = [Flower2, Picnic, Ship][index]
             return (
@@ -907,7 +1157,7 @@ export default function House({
                           '의 취향은 ' +
                           tastes[profiles[role].species].food +
                           '!'
-                        : '오늘 첫 상차림 · 혼자 별 10개, 둘이 요리하면 각자 20개'
+                        : pair?'오늘 첫 상차림 · 핑크별 10개, 둘이 요리하면 20개':'오늘 첫 상차림 · 별 조각 10개'
                       : notice || moods[feelings[role].mood].line)}
           </div>
           {mode === 'shop' ? (
@@ -936,7 +1186,7 @@ export default function House({
                             '보유 · 배치하기'
                           ) : (
                             <>
-                              <Star size={13} fill="#ffca48" />
+                              <Star size={13} fill={pair?'#ff86a5':'#ffca48'} />
                               {p.price}
                             </>
                           )}
@@ -953,8 +1203,8 @@ export default function House({
                   onClick={() => purchase(wanted)}
                 >
                   {shop.stars < product(wanted)!.price
-                    ? '별 조각 ' + (product(wanted)!.price - shop.stars) + '개 부족'
-                    : itemName(wanted) + ' 구매 · ' + product(wanted)!.price + '개'}
+                    ? (pair?'핑크별 ':'별 조각 ') + (product(wanted)!.price - shop.stars) + '개 부족'
+                    : itemName(wanted) + ' 구매 · ' + (pair?'핑크별 ':'별 조각 ') + product(wanted)!.price + '개'}
                 </button>
               )}
             </>
@@ -1271,6 +1521,7 @@ export default function House({
           )}
         </div>
       )}
+      </>}
     </div>
   )
 }

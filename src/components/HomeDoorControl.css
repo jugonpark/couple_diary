@@ -1,0 +1,68 @@
+.home-door-control {
+  position: relative;
+  z-index: 20;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.home-door-control__btn {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 15px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(124, 78, 52, 0.22);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(92, 58, 40, 0.14);
+  transition: transform 0.14s ease, background-color 0.14s ease, opacity 0.14s ease;
+}
+
+.home-door-control__btn--door {
+  background: rgba(255, 249, 238, 0.94);
+  color: #5b3826;
+}
+
+.home-door-control__btn--door:hover:not(:disabled) {
+  background: #fff4df;
+  transform: translateY(-1px);
+}
+
+.home-door-control__btn--return {
+  background: #6c8d6a;
+  border-color: rgba(58, 92, 56, 0.3);
+  color: #fffdf8;
+}
+
+.home-door-control__btn--return:hover:not(:disabled) {
+  background: #5d7e5b;
+  transform: translateY(-1px);
+}
+
+.home-door-control__btn:focus-visible {
+  outline: 3px solid #e08245;
+  outline-offset: 2px;
+}
+
+.home-door-control__btn:disabled {
+  opacity: 0.56;
+  cursor: not-allowed;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-door-control__btn {
+    transition: none;
+  }
+}

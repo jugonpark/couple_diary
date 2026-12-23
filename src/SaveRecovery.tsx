@@ -3,9 +3,11 @@ import type { RequestData } from './pair'
 import { viewer } from './account'
 
 export class SaveRejected extends Error {}
+export class SessionChanged extends Error {}
 
 function supported(data: RequestData) {
   return (
+    ['createPrivate','updatePrivate','deletePrivate'].includes(data.action) ||
     data.action === 'write' ||
     data.action === 'copyEntry' ||
     (data.action === 'space' && data.space?.kind === 'mail')
@@ -16,11 +18,11 @@ function scope() {
   return viewer?.room ? 'pending-save:' + viewer.id + ':' + viewer.room : null
 }
 
-function readPending() {
-  const key = scope()
+function readPending(key: string | null, personal: boolean) {
   try {
     const data = key && JSON.parse(sessionStorage.getItem(key) || 'null')
-    if (data && supported(data) && typeof data.requestId === 'string') return data as RequestData
+    if (data && supported(data) && data.action.endsWith('Private') === personal &&
+        typeof data.requestId === 'string') return data as RequestData
   } catch {}
   return null
 }
@@ -38,16 +40,17 @@ function persist(key: string | null, data: RequestData | null) {
 
 type Choice = { request: RequestData; persisted: boolean; decide: (retry: boolean) => void }
 
-export function useReliableSave() {
+export function useReliableSave(personal = false) {
+  const currentKey = () => personal ? (viewer ? 'pending-private:' + viewer.id : null) : scope()
   const busy = useRef(false)
-  const [restored, restore] = useState(readPending)
+  const [restored, restore] = useState(() => readPending(currentKey(), personal))
   const [choice, show] = useState<Choice | null>(null)
   const [checking, check] = useState(false)
 
   async function send<T>(input: RequestData, submit: (request: RequestData) => Promise<T>) {
     if (!supported(input)) return submit(input)
     if (busy.current || (restored && restored !== input)) throw Error('앞선 저장 결과를 먼저 확인해 주세요.')
-    const key = scope()
+    const key = currentKey()
     const request = { ...input, requestId: input.requestId ?? crypto.randomUUID() }
     busy.current = true
     const persisted = persist(key, request)
@@ -59,6 +62,8 @@ export function useReliableSave() {
           persist(key, null)
           return result
         } catch (error) {
+          // Keep the scoped request until the original account and room return.
+          if (error instanceof SessionChanged) throw error
           if (error instanceof SaveRejected) {
             persist(key, null)
             throw error
@@ -76,7 +81,7 @@ export function useReliableSave() {
             }
             check(true)
           }
-          if (key !== scope()) throw Error('연결된 방이 바뀌었어요.')
+          if (key !== currentKey()) throw Error('연결된 계정이나 방이 바뀌었어요.')
         }
       }
     } finally {
@@ -94,7 +99,7 @@ export function useReliableSave() {
         decide: (retry: boolean) => {
           if (retry) void command(restored)
           else {
-            persist(scope(), null)
+            persist(currentKey(), null)
             restore(null)
           }
         },

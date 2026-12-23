@@ -1,13 +1,13 @@
 import { useState, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { Fish, Shell, X } from 'lucide-react'
+import { Fish, Leaf, Mail, Sailboat, Shell, X } from 'lucide-react'
 import type { Home, HomeChange } from '../home/home'
 import { seasonAt } from '../garden/gardenLife'
 import { ornaments, species, conditions, habitats, found, rareAt, type Species } from '../travel/wildlife'
 import './natureBook.css'
 
 function Badge({ s, known }: { s: Species; known: boolean }) {
-  const Icon = s.fish ? Fish : Shell
+  const Icon = s.fish ? Fish : s.site === 6 ? Mail : s.stage === 0 ? Leaf : s.stage === 1 ? Sailboat : Shell
   return (
     <i
       className="specimen"

@@ -8,6 +8,7 @@ import { defaultProfiles } from '../src/pair.ts'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { unlinkSync } from 'node:fs'
+import {collectPinkStars} from './pinkFixtures.mjs'
 import { randomUUID } from 'node:crypto'
 
 const add = (item = 'duck', u = 0.5, v = 3) => ({
@@ -90,23 +91,26 @@ test('room shares designs without double-debit, checks spending both ways and re
     sync(c, 0)
     const place = (token) => run(token, 'gardenLife', { change: add() })
     assert.throws(() => place(a))
-    assert.deepEqual(purchase(a, 'duck').gardenItems, ['duck'])
+    assert.throws(()=>purchase(a,'duck'),/핑크별/)
+    collectPinkStars(run,a,b)
+    assert.deepEqual(purchase(a, 'duck').sharedItems, ['duck'])
     assert.deepEqual(purchase(b, 'duck').gardenItems, [])
-    assert.deepEqual(purchase(a, 'duck').gardenItems, ['duck'])
-    assert.throws(() => run(a, 'buyBeret'))
+    assert.equal(purchase(a, 'duck').pinkStars,20)
+    run(a, 'buyBeret')
     run(b, 'buyBeret')
-    assert.throws(() => purchase(b, 'potted'))
+    assert.throws(() => purchase(b, 'pine'))
     assert.throws(() => purchase(b, 'missing'))
     purchase(b, 'pinwheel')
     assert.throws(() => place(c))
     assert.equal(place(b).life.layout.length, 1)
-    assert.deepEqual(sync(a, 70 - good('pine').price, ['pine']).gardenItems, ['duck'])
+    assert.deepEqual(sync(a, 70 - good('pine').price, ['pine']).gardenItems, [])
     assert.deepEqual(run(a).sharedItems.sort(), ['duck', 'pinwheel'])
     s.close()
     s = createPairService(file)
     assert.equal(run(a).life.layout[0].item, 'duck')
     assert.equal(run(a).wallet.earned, 70)
-    assert.deepEqual(run(b).gardenItems, ['pinwheel'])
+    assert.deepEqual(run(b).gardenItems, [])
+    assert.equal(run(b).pinkStars,10)
   } finally {
     s.close()
     unlinkSync(file)

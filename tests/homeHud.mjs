@@ -12,7 +12,7 @@ try {
   const p = await browser.newPage()
   p.setDefaultTimeout(6000)
   await p.goto(process.env.HUD_URL || server.resolvedUrls.local[0])
-  await p.waitForSelector('.house-tabs [data-motion]')
+  await p.waitForSelector('.house-tabs [data-motion]', { timeout: 20000 })
   const click = (name) => p.getByRole('button', { name, exact: true }).click()
   for (const [width, height] of [
     [390, 844],

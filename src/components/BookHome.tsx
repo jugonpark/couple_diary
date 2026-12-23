@@ -16,6 +16,7 @@ import {
 } from 'lucide-react'
 import { validProfile, type Profiles } from '../pair'
 import type { TripController } from '../main'
+import { deviceKey } from '../account'
 import { coupleDay } from '../coupleStatus'
 import { traveler } from '../game'
 import { Presence } from './Couple'
@@ -23,11 +24,12 @@ import { SkyKey } from './SkyBook'
 import { artwork } from '../characters/paper'
 
 export function NameEditor({ trip }: { trip: TripController }) {
-  const pair = trip.diary.pair
-  const [names, setNames] = useState(() => trip.profiles.map((p) => p.nickname))
+  const pair = trip.personal ? null : trip.diary.pair
+  const profiles = trip.personal ? trip.personalCast : trip.profiles
+  const [names, setNames] = useState(() => profiles.map((p) => p.nickname))
   const [saving, wait] = useState(false)
   const [status, say] = useState('')
-  const next: Profiles = [{ ...trip.profiles[0] }, { ...trip.profiles[1] }]
+  const next: Profiles = [{ ...profiles[0] }, { ...profiles[1] }]
   next.forEach((p, i) => {
     if (!pair || i === pair.role) p.nickname = names[i].trim()
   })
@@ -91,13 +93,15 @@ export function BookTitle({ trip, profile }: Props) {
   return (
     <button className="book-title explorer-key space-name" aria-label="내 프로필과 상태" onClick={profile}>
       <strong>
-        <span>{trip.profiles[0].nickname}</span>
-        <Heart size={19} />
-        <span>{trip.profiles[1].nickname}</span>
+        {trip.personal ? <span>{trip.personalCast[0].nickname}</span> : <>
+          <span>{trip.profiles[0].nickname}</span>
+          <Heart size={19} />
+          <span>{trip.profiles[1].nickname}</span>
+        </>}
       </strong>
       <small>
         <Presence d={trip.diary} />
-        {trip.personal ? '내 집' : '둘만의 집'} ·{' '}
+        {trip.personal ? '내 집' : '커플 집'} ·{' '}
         {days
           ? '함께한 지 ' + days + '일'
           : p && !p.invite && !p.departed
@@ -116,17 +120,36 @@ export function BookDock({
   stroll,
   disabled,
   quests,
+  travel,
   chat,
 }: Props & {
   edit: () => void
   stroll: () => void
   disabled: boolean
   quests: () => void
+  travel: () => void
   chat: () => void
 }) {
   const d = trip.diary,
     p = d.pair
   const [walk, focus] = useState(false)
+  const guideKey = deviceKey('trip-welcome-v1')
+  const [dismissed, dismiss] = useState(() => {
+    try {
+      return localStorage.getItem(guideKey) === 'done'
+    } catch {
+      return false
+    }
+  })
+  function finishGuide() {
+    dismiss(true)
+    try {
+      localStorage.setItem(guideKey, 'done')
+    } catch {
+      /* The guide stays closed for this visit. */
+    }
+  }
+  const welcome = !dismissed && !d.token && !d.personal.length && !trip.game.photos.length
   const last = p && !p.departed && !p.invite ? p.house.messages?.at(-1) : undefined
   const note = last && p && last.author !== p.role ? last : null
   return (
@@ -143,7 +166,23 @@ export function BookDock({
           </button>
         </div>
         <div className="book-note" data-letter={!!note}>
-          {note ? (
+          {welcome ? (
+            <>
+              <button
+                className="m-secondary"
+                onClick={() => {
+                  finishGuide()
+                  trip.openDiary(true)
+                }}
+              >
+                <Heart aria-hidden="true" />
+                <span>둘만의 방 만들기 · 초대받기</span>
+              </button>
+              <button className="m-secondary welcome-close" aria-label="시작 안내 닫기" onClick={finishGuide}>
+                닫기
+              </button>
+            </>
+          ) : note ? (
             <button className="m-secondary" onClick={chat}>
               <Mail />
               <span>
@@ -176,7 +215,7 @@ export function BookDock({
           <Sun />
           오늘
         </button>
-        <button className="m-secondary" aria-label="여행 떠나기" onClick={() => trip.travel(trip.game.stage)}>
+        <button className="m-secondary" aria-label="여행 떠나기" onClick={travel}>
           <Luggage />
           여행
         </button>

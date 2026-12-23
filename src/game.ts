@@ -14,9 +14,10 @@ import { good, gardenSpent, paidItems, type GoodId } from './shop/gardenShop.ts'
 import { product, furnitureOwned, furnitureSpent, type ProductId } from './shop/interior.ts'
 export const destinations = ['집 앞 공원', '한강 피크닉', '바닷가 캠핑']
 export const goal = 3
-import { deviceKey } from './account.ts'
+import { deviceKey, viewer } from './account.ts'
+import {starRewards,focusMillis,type Activity,type Command,type HomeActivity,type StarEvent} from './starWallet.ts'
 export const key = 'our-trip-v1'
-export const duration = (short: boolean) => (short ? 10000 : 1500000)
+export const duration = (short: boolean) => (short ? 10000 : focusMillis)
 export function dateKey(time: number) {
   const d = new Date(time)
   return [
@@ -34,7 +35,7 @@ export type Shot = {
   seconds: number
   reason: '여행지 도착' | '일일 목표 달성'
 }
-type Todo = { id: number; text: string; done: boolean }
+type Todo = { rewardKey?:string; id: number; text: string; done: boolean }
 export const careActions = { pet: '쓰다듬기', snack: '간식 주기', hello: '인사하기' }
 export type Care = keyof typeof careActions
 type Friendship = { total: number; day: string; done: (Care | 'journal')[] }
@@ -45,6 +46,13 @@ export function friendship(game: Game, friend: string): Friendship {
 }
 export const affectionLevel = (total: number) => 1 + Math.floor(total / 3)
 export type Game = {
+  starEvents?:StarEvent[]
+  commands?:Activity[]
+  focusId?:string
+  focusResult?:'credited'|'local'
+  starRevision?:number
+  travelXp?: number
+  growthPoints?: Record<string,number>
   friends: Record<string, Friendship>
   day: string
   stage: number
@@ -102,12 +110,12 @@ export type Action =
   | { type: 'check' | 'remove' | 'deletePhoto'; id: number }
   | { type: 'test' | 'toggle' | 'reset' | 'start' | 'pause' | 'tick' }
   | { type: 'visit'; stage: number }
-  | { type: 'lifeReward'; stars: number }
+  | { type: 'lifeReward'; stars: number; change?:HomeActivity; point?:import('./pair.ts').Point }
   | { type: 'shot'; id: number; image: string }
 export const completed = (g: Game) => g.todos.filter((t) => t.done)
 
 function award(g: Game, kind: 'check' | 'focus' | 'test') {
-  const stars = kind === 'check' ? 10 : kind === 'test' ? 0 : 30
+  if(kind!=='test')g=activity(g,kind)
   const gauge = g.gauge + (kind === 'check' ? 15 : 25)
   const tasks = completed(g).map((t) => t.text)
   const snapshots: Shot[] = []
@@ -131,7 +139,6 @@ function award(g: Game, kind: 'check' | 'focus' | 'test') {
   }
   return {
     ...g,
-    stars: g.stars + stars,
     gauge: gauge % 100,
     stage,
     serial,
@@ -142,10 +149,23 @@ function rollover(g: Game, now: number) {
   const day = dateKey(now)
   return day === g.day ? g : { ...g, day, todos: g.todos.filter((t) => !t.done), sessions: 0, seconds: 0 }
 }
+// XP is granted by activities. A deposit, gift, purchase or balance refresh never grants XP.
+const experience={check:10,focus:30,discover:10}
+function activity(g:Game,kind:StarEvent['kind'],stars=starRewards[kind]):Game {
+  return {...g,stars:g.stars+(viewer?0:stars),travelXp:travelExperience(g)+experience[kind]}
+}
+function enqueue(g:Game,command:Command):Game{
+  return viewer?{...g,commands:[...(g.commands??[]),{...command,id:crypto.randomUUID()}]}:g
+}
+function timer(g:Game,kind:'finish'|'pause'|'reset'):Game{
+  if(!g.focusId)return viewer&&kind==='finish'?{...g,focusResult:'local'}:g
+  const next=enqueue(g,{kind,key:g.focusId})
+  return kind==='pause'?next:{...next,focusId:undefined}
+}
 export function update(prev: Game, action: Action, now: number): Game {
   let g = prev
   if (g.end !== null && g.end <= now) {
-    g = rollover(g, g.end)
+    g = rollover(timer(g,'finish'), g.end)
     const length = duration(g.short)
     g = award(
       { ...g, end: null, remaining: length, sessions: g.sessions + 1, seconds: g.seconds + length / 1000 },
@@ -189,33 +209,49 @@ export function update(prev: Game, action: Action, now: number): Game {
     case 'tick':
       return g
     case 'lifeReward':
-      return { ...g, stars: g.stars + action.stars }
+      if(action.change)g=enqueue(g,{kind:'home',change:action.change,point:action.point?.slice() as typeof action.point})
+      return action.stars>0?activity(g,'discover',action.stars):g
     case 'test':
       return award(g, 'test')
     case 'visit':
       return destinations[action.stage] ? { ...g, stage: action.stage } : g
     case 'toggle':
+      g=timer(g,'reset')
       return { ...g, short: !g.short, end: null, remaining: duration(!g.short) }
     case 'start':
+      if(viewer&&!g.short&&g.end===null){
+        const key=g.focusId??crypto.randomUUID()
+        g=enqueue({...g,focusId:key,focusResult:undefined},{kind:g.focusId?'resume':'start',key})
+      }
       return g.end === null ? { ...g, end: now + g.remaining } : g
     case 'pause':
+      if(g.end!==null)g=timer(g,'pause')
       return g.end === null ? g : { ...g, end: null, remaining: g.end - now }
     case 'reset':
+      g=timer(g,'reset')
       return { ...g, end: null, remaining: duration(g.short) }
     case 'add': {
       const text = action.text.trim().slice(0, 60)
       if (!text) return g
-      return { ...g, serial: g.serial + 1, todos: [...g.todos, { id: g.serial + 1, text, done: false }] }
+      const rewardKey=viewer?crypto.randomUUID():undefined
+      if(rewardKey)g=enqueue(g,{kind:'add',key:rewardKey})
+      return { ...g, serial: g.serial + 1, todos: [...g.todos, { id: g.serial + 1, text, done: false, rewardKey }] }
     }
     case 'check': {
-      if (!g.todos.some((t) => t.id === action.id && !t.done)) return g
+      const todo=g.todos.find(t=>t.id===action.id&&!t.done)
+      if(!todo)return g
+      if(todo.rewardKey||todo.id<=2)g=enqueue(g,{kind:'check',key:todo.rewardKey??String(todo.id)})
       return award(
         { ...g, todos: g.todos.map((t) => (t.id === action.id ? { ...t, done: true } : t)) },
         'check',
       )
     }
-    case 'remove':
+    case 'remove': {
+      const todo=g.todos.find(t=>t.id===action.id&&!t.done)
+      if(todo&&(todo.rewardKey||todo.id<=2))g=enqueue(g,{kind:'remove',key:todo.rewardKey??String(todo.id)})
+
       return { ...g, todos: g.todos.filter((t) => t.id !== action.id || t.done) }
+    }
     case 'deletePhoto':
       return { ...g, photos: g.photos.filter((p) => p.id !== action.id) }
     case 'shot': {
@@ -241,6 +277,8 @@ export function restore(now: number) {
   g.furniture = furnitureOwned(g.furniture)
   if (!Number.isSafeInteger(g.purchaseOffset)) delete g.purchaseOffset
   g.friends ??= {}
+  // Backfill only pre-XP saves. Never recalculate an existing level from the wallet.
+  g.travelXp ??= wallet(g).earned
   return update(g, { type: 'tick' }, now)
 }
 export function wallet(g: Game) {
@@ -260,7 +298,10 @@ export function wallet(g: Game) {
 }
 
 // Spending stars never lowers a traveler's level.
+export function travelExperience(game:Game) {
+  return game.travelXp ?? 0
+}
 export function traveler(game: Game) {
-  const earned = wallet(game).earned
+  const earned = travelExperience(game)
   return { level: 1 + Math.floor(earned / 50), progress: earned % 50 }
 }

@@ -215,6 +215,12 @@ main[data-mobile] .house-view[data-space='home'] {
     justify-content: start;
     border-radius: 10px;
   }
+  & .book-note button.welcome-close.m-secondary {
+    flex: 0 0 44px;
+    min-height: 44px;
+    justify-content: center;
+    padding: 0;
+  }
   & .book-note button svg {
     flex: none;
   }
@@ -343,7 +349,7 @@ main[data-mobile] .book-today {
 }
 @media (max-height: 670px) {
   main[data-mobile] .house-view[data-space='home'] {
-    & .book-note {
+    & .book-note:not(:has(.welcome-close)) {
       display: none;
     }
     & .book-title {
@@ -655,4 +661,43 @@ main[data-season='가을'] .house-view[data-space='home'] .book-wash:after {
         26px 108px;
     }
   }
+}
+
+main[data-mobile] .bottle-shelf-pill {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 130px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 13;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: linear-gradient(115deg, #fff5e2ee, #fffdf7f2);
+  border: 1px solid #d9b98c88;
+  box-shadow: 0 4px 12px #5c3a2216;
+  color: var(--book-ink);
+  font: 700 13px/1 var(--book-font);
+  white-space: nowrap;
+}
+main[data-mobile] .house-view:not([data-simple='true']) .bottle-shelf-pill {
+  display: none;
+}
+main[data-mobile] .space-top .travel-gate {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 12px;
+  font-weight: 700;
+}
+main[data-mobile] .house-view[data-space='home'] .room-doors-bar {
+  top: calc(env(safe-area-inset-top) + 136px);
+  z-index: 14;
+}
+main[data-mobile] .house-view[data-space='home'] .room-doors-bar button {
+  min-height: 44px;
+  padding: 6px 10px;
 }

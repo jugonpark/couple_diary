@@ -1,11 +1,12 @@
+import {viewer} from '../account'
 import { Fragment } from 'react'
 import { Pier } from './Pier'
 import { useEffect, useMemo, useState } from 'react'
 import { available } from '../travel/wildlife'
-import { Fish, Shell, LockKeyhole, Sparkles } from 'lucide-react'
+import { Fish, Leaf, Mail, Sailboat, Shell, LockKeyhole, Sparkles } from 'lucide-react'
 import type { DiaryState } from '../journal/useDiary'
 import type { Point } from '../pair'
-import { discoveries, fishing, secret, biteDelay, biteEnd, nearbySite, trailOpen } from '../travel/trails'
+import { discoveries, fishing, secret, biteDelay, biteEnd, nearbySite, sitePoint, trailOpen } from '../travel/trails'
 import './islandHunt.css'
 
 export function IslandHunt({
@@ -60,8 +61,8 @@ export function IslandHunt({
       s = discoveries[j],
       p = position()
     if (busy) return
-    if (!p || p.stage !== stage || !nearbySite(stage, site, p.point)) {
-      if (!go(s.point)) say('교감이나 이동을 마친 뒤 다시 시도해 주세요.')
+    if (!p || p.stage !== stage || !nearbySite(stage, site, p.point, now)) {
+      if (!go(sitePoint(stage, site, now))) say('교감이나 이동을 마친 뒤 다시 시도해 주세요.')
       return
     }
     if (markDone(site)) return
@@ -81,7 +82,7 @@ export function IslandHunt({
         say(
           casting
             ? '찌가 잠기면 낚아채세요!'
-            : (bonus ? '희귀 발견! ' + bonus.name : s.finds[stage]) + ' · 다이어리 기록 · 별 조각 +10',
+            : (bonus ? '희귀 발견! ' + bonus.name : s.finds[stage]) + ' · 다이어리 기록 · ' + (viewer?'적립 확인 중':(pair?'핑크별':'별 조각')+' +10'),
         )
       }
     } finally {
@@ -92,7 +93,15 @@ export function IslandHunt({
   return (
     <section className="island-hunt">
       <div className="hunt-note" role="status">
-        <strong>{open ? '비밀길이 열렸어요!' : '물고기 한 마리와 조개 세 종류'}</strong>
+        <strong>
+          {open
+            ? '비밀길이 열렸어요!'
+            : stage === 0
+              ? '연못 낚시와 공원 자연 채집'
+              : stage === 1
+                ? '한강 부두 낚시와 강변 보물'
+                : '갯바위 낚시와 해안가 보물(조개·편지 병)'}
+        </strong>
         <small>
           {d.error ||
             (spot === 0 &&
@@ -101,10 +110,12 @@ export function IslandHunt({
               '물고기가 달아났어요. 다시 던져 볼까요?') ||
             note ||
             (open
-              ? '금빛 조개터 아래 금빛 돌길을 따라가세요.'
-              : pair
-                ? '둘이 각자 찾은 단서도 함께 모여요.'
-                : '혼자서도 단서를 모두 모을 수 있어요.')}
+              ? '남쪽 산책길 아래 금빛 돌길을 따라가세요.'
+              : stage === 0
+                ? '서쪽 연못 부두에서 낚시하고, 공원을 걸으며 솔방울·도토리·쪽지를 주워 봐요.'
+                : stage === 1
+                  ? '한강 부두에서 낚시하고, 강변 산책로에서 조약돌·종이배·소원 병을 찾아봐요.'
+                  : '낚시는 부두에서, 조개와 편지 병은 해안가 모래사장에서 랜덤하게 발견할 수 있어요.')}
         </small>
       </div>
       {order.map((j) => {
@@ -113,7 +124,19 @@ export function IslandHunt({
           near = spot === j,
           done = markDone(i),
           locked = i === secret && !open
-        const Icon = locked ? LockKeyhole : i === fishing ? Fish : i === secret ? Sparkles : Shell
+        const Icon = locked
+          ? LockKeyhole
+          : i === fishing
+            ? Fish
+            : i === secret
+              ? Sparkles
+              : i === fishing + 3
+                ? Mail
+                : stage === 0
+                  ? Leaf
+                  : stage === 1
+                    ? Sailboat
+                    : Shell
         const rare = available(home, stage, i, role, now)
         const active = near && i === fishing && waiting
         return (
@@ -128,7 +151,7 @@ export function IslandHunt({
                 {locked ? '비밀 산책길' : s.labels[stage]}
                 <small>
                   {locked
-                    ? '낚시와 조개 채집을 마치면 공개돼요'
+                    ? '낚시와 자연 채집을 마치면 공개돼요'
                     : active
                       ? bite
                         ? '지금! 찌가 잠겼어요'

@@ -459,8 +459,43 @@ dialog[aria-label='다이어리'] {
   color: #9e3c49;
 }
 .pairing .notice {
-  color: #956b5c;
-  font-size: 12px;
+  color: #755444;
+  font-size: 14px;
+}
+.journal nav button,
+.pairing .invite button,
+.pairing .join input,
+.pairing .join button,
+.journal .writing-start button {
+  min-height: 44px;
+}
+.pairing .join small,.pairing .invite small {
+  font: 600 13px/1.55 'Pretendard Variable', sans-serif;
+  color: #674d41;
+}
+.pairing .invite button {
+  width: 100%;
+  background: #fffaf2;
+  border-radius: 12px;
+}
+.pairing .invite button.invite-message {
+  color: white;
+  background: #25594e;
+}
+.pairing .invite code {
+  font-size: clamp(14px, 4vw, 18px);
+  overflow-wrap: anywhere;
+}
+.pairing .join:has([aria-invalid="true"]) small {color:#912f47}
+.journal .writing-start button {
+  font-size: 14px;
+  color: #355d50;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.journal :is(input,textarea,button):focus-visible {
+  outline: 3px solid #286354;
+  outline-offset: 2px;
 }
 .walk-link {
   background: #ffede6;
